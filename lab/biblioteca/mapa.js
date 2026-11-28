@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-mapa></ocp-mapa>
-     <script src="/lab/biblioteca/mapa.js?v=2" defer></script>
+     <script src="/lab/biblioteca/mapa.js?v=3" defer></script>
 
    Atributos de <ocp-mapa>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -50,16 +50,19 @@ const CONFIG = {
   salto: 1.5,           // segundos que o caminhante leva de uma tag a outra
   pausa: .55,           // segundos que ele fica aceso em cada tag
   rastro: 10,           // quantas conexões o rastro guarda
+  centro: 2.6,          // força com que o globo gira para trazer o termo aceso ao centro
+  mostrar: 7,           // quantas conexões aparecem em "Closest connections"
 };
-// Cada corredor dá um tom ao fio (cores vivas do DS).
+// Cada corredor dá o tom do fio: a mesma passagem (de → para) dos corredores da biblioteca
+// (AISLES em biblioteca.js). Mudou lá, mude aqui.
 const CORREDORES = {
-  "Futures and Other Imaginations": "#a855ff",
-  "Social Transformation and Other Forms of Organization": "#2a3cff",
-  "Ancestry and Other Relationships with the Land": "#00b8b9",
-  "Other Human Relationships": "#ffc414",
-  "Identity and Other Subjectivities": "#ff3d9a",
-  "Technology and Other Extensions": "#2fcf5a",
-  "Creation and Other Ways of Seeing": "#ff3b2f",
+  "Futures and Other Imaginations": ["#a855ff", "#2a3cff"],
+  "Social Transformation and Other Forms of Organization": ["#ffc414", "#2a3cff"],
+  "Ancestry and Other Relationships with the Land": ["#ffc414", "#00d2d3"],
+  "Other Human Relationships": ["#ff3d9a", "#ffc414"],
+  "Identity and Other Subjectivities": ["#a855ff", "#ff3d9a"],
+  "Technology and Other Extensions": ["#00d2d3", "#a855ff"],
+  "Creation and Other Ways of Seeing": ["#ff3d9a", "#00d2d3"],
 };
 const SEM_COR = "#141414";
 
@@ -123,7 +126,7 @@ function buildGraph(rows) {
   const edges = [...E.values()];
   for (const e of edges) {
     e.s = e.books * 2 + e.cats.size;                                  // força da relação
-    e.colors = [...e.cats].map(c => CORREDORES[c] || SEM_COR); if (!e.colors.length) e.colors = [SEM_COR];
+    e.colors = [...e.cats].flatMap(c => CORREDORES[c] || [SEM_COR]); if (!e.colors.length) e.colors = [SEM_COR];
     nodes[e.a].links.push(e); nodes[e.b].links.push(e);
   }
   for (const n of nodes) n.links.sort((x, y) => y.s - x.s);
@@ -137,6 +140,7 @@ display:block;background:var(--papel);color:var(--tinta);font-family:var(--sans)
 *{box-sizing:border-box}
 .mapa{display:flex;flex-direction:column;align-items:center;padding:clamp(28px,5vw,56px) var(--gutter) clamp(24px,4vw,44px);user-select:none;-webkit-user-select:none}
 .topo{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.assinatura{font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:-.01em;line-height:1}
 .fagulha{width:34px;height:34px;overflow:visible}
 .fagulha path{fill:var(--tinta);transform-box:fill-box;transform-origin:center;animation:corte-a 2400ms step-end infinite}
 .fagulha .t2{animation-name:corte-b}
@@ -159,8 +163,12 @@ canvas.agarrando{cursor:grabbing}canvas.sobre{cursor:pointer}
 .lista{display:flex;flex-wrap:wrap;gap:6px}
 .lista button{font:inherit;font-size:13px;color:var(--tinta);background:var(--papel);border:1px solid var(--tinta);padding:7px 12px 7px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:9px}
 .lista button:hover{background:var(--tinta);color:var(--papel)}
-.tom{display:inline-flex;height:3px;width:22px;flex:none}
-.tom i{flex:1;display:block}
+.tom{display:inline-block;height:3px;width:26px;flex:none}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(20,20,20,.15);font-size:13px;color:var(--suave)}
+.legenda span{display:inline-flex;align-items:center;gap:8px}
+.legenda b{font-weight:500;color:var(--tinta)}
+.legenda em{font-family:var(--serif);font-style:italic;font-size:1.1em}
+.legenda .tom{width:22px;height:8px}
 .ico{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:square}
 .carregando{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:14px;color:var(--suave)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -174,6 +182,7 @@ function mount(host) {
   root.innerHTML = `<style>${STYLE}</style>
 <div class="mapa">
   <div class="topo">
+    <span class="assinatura">laborateliê</span>
     <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
     <p class="titulo">A New Thing <em>is Possible</em></p>
   </div>
@@ -192,7 +201,7 @@ function mount(host) {
   let G = null, W = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0, maxCount = 1, small = 1;
   let M = mmul(rotAxis([1, 0, 0], -.32), rotAxis([0, 1, 0], .4));
   let pos = [], anchors = [], anchorAxes = [];
-  let hover = -1, fixed = -1, drag = null, spin = [0, 0], visible = true, raf = 0, last = 0;
+  let holdUntil = 0, hover = -1, fixed = -1, drag = null, spin = [0, 0], visible = true, raf = 0, last = 0;
   let proj = [];
   // o caminhante
   const walk = { at: -1, prev: -1, edge: null, to: -1, t: 0, dwell: 0, trail: [] };
@@ -374,8 +383,18 @@ function mount(host) {
     raf = requestAnimationFrame(frame);
     if (!visible || !G) return;
     const dt = Math.min(.05, (time - (last || time)) / 1000); last = time;
+    // gira o globo para trazer ao centro o termo em destaque (o fixado, ou onde o caminhante está)
+    // (o caminhante é seguido ponto a ponto: a cabeça dele fica no centro e o globo gira por baixo)
+    let alvo = null;
+    if (fixed >= 0) alvo = pos[fixed];
+    else if (hover < 0 && walk.at >= 0) alvo = walk.dwell > 0 || walk.to < 0 ? pos[walk.at] : unit(add(mul(pos[walk.at], 1 - ease(walk.t)), mul(pos[walk.to], ease(walk.t))));
+    const centering = !!alvo && !drag && time > holdUntil;
+    if (centering) {
+      const p = apply(M, alvo), ax = cross(p, [0, 0, 1]), s = Math.hypot(ax[0], ax[1], ax[2]);
+      if (s > 1e-5) M = mmul(rotAxis(ax, Math.atan2(s, p[2]) * Math.min(1, CONFIG.centro * dt * (reduced.matches ? 50 : 1))), M);
+    }
     if (!reduced.matches && !drag) {
-      M = mmul(rotAxis([0, 1, 0], ((fixed < 0 && hover < 0 ? CONFIG.giro : 0) + spin[0]) * dt), M);
+      M = mmul(rotAxis([0, 1, 0], ((!centering && fixed < 0 && hover < 0 ? CONFIG.giro : 0) + spin[0]) * dt), M);
       if (spin[1]) M = mmul(rotAxis([1, 0, 0], spin[1] * dt), M);
       spin = spin.map(v => v * Math.pow(.08, dt));
     }
@@ -414,7 +433,7 @@ function mount(host) {
   });
   const end = e => {
     if (!drag || drag.id !== e.pointerId) return;
-    const moved = drag.moved; drag = null; canvas.classList.remove("agarrando");
+    const moved = drag.moved; drag = null; canvas.classList.remove("agarrando"); if (moved) holdUntil = performance.now() + 2500;
     if (!moved) { const [x, y] = local(e); const i = pick(x, y); if (i >= 0 || fixed >= 0) select(i); }
   };
   canvas.addEventListener("pointerup", end);
@@ -429,15 +448,18 @@ function mount(host) {
     if (fixed < 0 && prev >= 0) { walk.trail = []; startWalk(prev); }
     readout();
   }
+  const grad = cols => cols.length === 1 ? cols[0] : `linear-gradient(90deg,${cols.join(",")})`;
+  function aisleName(c) { const k = c.indexOf(" and Other "); return k < 0 ? `<b>${esc(c)}</b>` : `<b>${esc(c.slice(0, k))}</b> <em>${esc(c.slice(k + 1).toLowerCase())}</em>`; }
   function readout() {
     const el = $("leitura");
     if (fixed < 0) { el.classList.add("vazia"); el.innerHTML = ""; return; }
-    const n = G.nodes[fixed], top = n.links.slice(0, 10);
-    const tom = e => `<span class="tom" aria-hidden="true">${e.colors.map(c => `<i style="background:${c}"></i>`).join("")}</span>`;
+    const n = G.nodes[fixed], top = n.links.slice(0, CONFIG.mostrar);
+    const used = [...new Set(top.flatMap(e => [...e.cats]))].sort((a, b) => G.cats.indexOf(a) - G.cats.indexOf(b));
     el.classList.remove("vazia");
     el.innerHTML = `<div class="leitura-topo"><span class="rotulo">Closest connections</span><button class="fechar" data-fechar aria-label="Close">${ICON_X}</button></div>
 <p class="nome">${esc(n.name)}<em>${n.links.length} connections</em></p>
-<div class="lista">${top.map(e => { const j = other(e, fixed); return `<button type="button" data-i="${j}">${tom(e)}${esc(G.nodes[j].name)}</button>`; }).join("")}</div>`;
+<div class="lista">${top.map(e => { const j = other(e, fixed); return `<button type="button" data-i="${j}"><span class="tom" aria-hidden="true" style="background:${grad(e.colors)}"></span>${esc(G.nodes[j].name)}</button>`; }).join("")}</div>
+<div class="legenda">${used.map(c => `<span><i class="tom" style="background:${grad(CORREDORES[c] || [SEM_COR])}"></i>${aisleName(c)}</span>`).join("")}</div>`;
   }
   $("leitura").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
