@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-mapa></ocp-mapa>
-     <script src="/lab/biblioteca/mapa.js?v=3" defer></script>
+     <script src="/lab/biblioteca/mapa.js?v=4" defer></script>
 
    Atributos de <ocp-mapa>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -65,6 +65,8 @@ const CORREDORES = {
   "Creation and Other Ways of Seeing": ["#ff3d9a", "#00d2d3"],
 };
 const SEM_COR = "#141414";
+// Assinaturas de texto do DS da marca (lab/marca/arquivos/maia-oazem-regras-ia.md), escritas exatamente assim.
+const ASSINATURAS = ["Futures-Oriented Creativity", "Futures-Informed Creativity"];
 
 /* ================= UTILIDADES ================= */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -151,7 +153,7 @@ display:block;background:var(--papel);color:var(--tinta);font-family:var(--sans)
 .globo{position:relative;width:100%;height:clamp(380px,min(92vw,78vh),900px)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 canvas.agarrando{cursor:grabbing}canvas.sobre{cursor:pointer}
-.sub{margin:0;font-family:var(--mono);font-size:clamp(11px,1.2vw,13px);letter-spacing:.16em;text-transform:uppercase;text-align:center}
+.sub{transition:opacity .6s;margin:0;font-family:var(--mono);font-size:clamp(11px,1.2vw,13px);letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .leitura{width:min(100%,880px);min-height:132px;margin-top:22px;border-top:1px solid var(--tinta);padding-top:14px;transition:opacity .3s}
 .leitura.vazia{opacity:0;pointer-events:none}
 .leitura-topo{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
@@ -190,7 +192,7 @@ function mount(host) {
     <canvas id="tela" aria-hidden="true"></canvas>
     <div class="carregando" id="carregando">[loading]</div>
   </div>
-  <p class="sub">Futures Oriented Creativity</p>
+  <p class="sub" id="sub" aria-live="off">Futures-Oriented Creativity</p>
   <div class="leitura vazia" id="leitura" aria-live="polite"></div>
   <div class="sr-only" id="teclas" role="group" aria-label="Tags of the library"></div>
 </div>`;
@@ -201,7 +203,7 @@ function mount(host) {
   let G = null, W = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0, maxCount = 1, small = 1;
   let M = mmul(rotAxis([1, 0, 0], -.32), rotAxis([0, 1, 0], .4));
   let pos = [], anchors = [], anchorAxes = [];
-  let holdUntil = 0, hover = -1, fixed = -1, drag = null, spin = [0, 0], visible = true, raf = 0, last = 0;
+  let trocaSub = 0, holdUntil = 0, hover = -1, fixed = -1, drag = null, spin = [0, 0], visible = true, raf = 0, last = 0;
   let proj = [];
   // o caminhante
   const walk = { at: -1, prev: -1, edge: null, to: -1, t: 0, dwell: 0, trail: [] };
@@ -486,10 +488,15 @@ function mount(host) {
     await document.fonts?.load(`400 12px ${CONFIG.mono}`).catch(() => {});
     layout(); keys(); $("carregando").remove();
     startWalk(Math.floor(Math.random() * G.nodes.length));
+    // as duas assinaturas se revezam embaixo do globo (grafia do DS da marca)
+    let k = 0; const sub = $("sub");
+    trocaSub = setInterval(() => { k = (k + 1) % ASSINATURAS.length;
+      if (reduced.matches) { sub.textContent = ASSINATURAS[k]; return; }
+      sub.style.opacity = 0; setTimeout(() => { sub.textContent = ASSINATURAS[k]; sub.style.opacity = 1; }, 600); }, 4200);
     raf = requestAnimationFrame(frame);
   }
   init();
-  return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("keydown", onKey); };
+  return () => { clearInterval(trocaSub); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("keydown", onKey); };
 }
 
 class OcpMapa extends HTMLElement {

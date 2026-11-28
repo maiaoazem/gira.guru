@@ -49,6 +49,7 @@ Capas (CAP-01 a CAP-03), Páginas de texto (TXT-01 a TXT-06), Páginas de imagem
   - Artista Temporal
   - making it make sense / dándole sentido a las cosas
   - Criatividade Informada por Futuros / Futures-Informed Creativity / Creatividad Informada por Futuros
+  - Futures-Oriented Creativity (em inglês; com hífen, como Futures-Informed Creativity). Pode alternar com Futures-Informed Creativity na mesma peça.
 - O sistema não inventa citações, dados ou textos em nome de Maia. Nos modelos, o texto de exemplo descreve o próprio modelo.
 
 ### Logos
@@ -399,7 +400,7 @@ As demarcações que estruturam toda página. São elas, e não a cor, que dão 
 - **Ícones e ornamentos:** os ícones das editorias (componente Icones) acompanham o fio vertical e o nome da editoria; seta e asterisco (`.orn`) são os ornamentos de texto. No máximo dois por página, sempre em preto ou branco.
 - **Furos** (`.mo-furos`): três na lombada, na cor da `mesa`.
 - **Datilografia** (`codigo`, `texto-mono`): códigos de edição, caminhos de arquivo, datas, ou uma lauda inteira (TXT-03).
-- **Assinaturas de texto:** "laborateliê", "Maia Oazem", "Artista Temporal", "making it make sense / dándole sentido a las cosas", "Criatividade Informada por Futuros / Futures-Informed Creativity / Creatividad Informada por Futuros".
+- **Assinaturas de texto:** "laborateliê", "Maia Oazem", "Artista Temporal", "making it make sense / dándole sentido a las cosas", "Criatividade Informada por Futuros / Futures-Informed Creativity / Creatividad Informada por Futuros", "Futures-Oriented Creativity".
 
 Ornamentos em SVG (`viewBox="0 0 100 100"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="6"`, `stroke-linecap="square"`): seta `<path d="M8 50H88M60 22L88 50L60 78"/>` · seta que desce `<path d="M18 8V62H88M62 36L88 62L62 88"/>` · asterisco `<path d="M50 6V94M6 50H94M19 19L81 81M81 19L19 81"/>`.
 
