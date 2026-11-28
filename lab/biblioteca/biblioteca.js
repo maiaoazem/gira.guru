@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=1" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=2" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -85,6 +85,12 @@ const OKLCH = typeof CSS !== "undefined" && CSS.supports("background", "linear-g
 const colorStyle = a => `--pastel:${a.pastel};--end:${a.to};--end-ink:${a.ink};--passagem:linear-gradient(180deg${OKLCH ? " in oklch" : ""},${a.from},${a.to})`;
 const pen = () => '<svg class="pen" viewBox="0 0 180 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M 163,9 C 113,-3 23,-1 8,18 C -9,42 15,58 75,57 C 133,63 176,44 174,28 C 174,13 151,4 124,3"/></svg>';
 const aislePen = code => `<svg class="pen" viewBox="0 0 180 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="${AISLE_MARKS[Number(code) - 1]}"/></svg>`;
+// Ícones de seta em SVG (nunca caracteres: alguns sistemas trocam por emoji).
+const ICON = {
+  left: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg>',
+  right: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11.5M9 3.5 13.5 8 9 12.5"/></svg>',
+  out: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>',
+};
 // O selo Maia's Pick (DS): disco rosa, texto em versal correndo no anel, fio interno e um M em serifa itálica.
 const pickSeal = id => `<svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
 <circle cx="60" cy="60" r="59.5" fill="#ffc4e1"/>
@@ -161,6 +167,7 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 [hidden]{display:none!important}
 .mono{font-family:var(--mono);font-size:12px}
 .versal{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:500}
+.ico{width:1.05em;height:1.05em;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:square;vertical-align:-.15em}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .action{border:1px solid currentColor;padding:10px 13px;font-size:13px;display:inline-flex;gap:12px;align-items:center;white-space:nowrap;transition:background .2s,color .2s}
 .action:hover{background:var(--tinta);color:var(--papel)}
@@ -183,11 +190,16 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .stage:after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--papel);opacity:.55;pointer-events:none}
 .shelf-canvas{display:block;touch-action:none}
 .shelf-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-family:var(--serif);font-style:italic;color:var(--papel)}
-.aisles{background:var(--tinta);color:var(--papel);padding:16px var(--gutter) 24px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
-.aisle-grid{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
-.aisle-choice{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:36px;max-width:100%;padding:10px 14px;border:1px solid var(--papel);background:var(--pastel);color:var(--tinta);font-size:11px;letter-spacing:.045em;text-transform:uppercase;font-weight:500;line-height:1.25;text-align:center}
-.front-search{font-size:12px;display:flex;align-items:center;gap:14px;background:var(--mata);color:var(--ouro-vivo);border:1px solid var(--ouro-vivo);padding:9px 12px}
-.front-search:hover{background:var(--ouro-vivo);color:var(--tinta)}
+.aisles{background:var(--tinta);color:var(--papel);padding:18px var(--gutter) 28px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:baseline;justify-content:space-between}
+.aisle-grid{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;flex:1 1 560px}
+.aisle-choice{position:relative;isolation:isolate;padding:6px 2px;color:#9c978f;font-size:14px;line-height:1.2;text-align:left;transition:color .2s}
+.aisle-choice b{font-weight:500}
+.aisle-choice em{font-family:var(--serif);font-style:italic;font-size:1.12em;letter-spacing:-.01em}
+.aisle-choice:hover,.aisle-choice[aria-pressed=true]{color:var(--papel)}
+.aisle-choice .pen{inset:-4px -8px;width:calc(100% + 16px);height:calc(100% + 8px)}
+.aisle-choice .pen path{stroke:var(--pastel)}
+.front-search{font-size:13px;display:inline-flex;align-items:center;gap:8px;color:var(--ouro-vivo);padding:6px 0;border-bottom:1px solid currentColor}
+.front-search:hover{color:var(--papel)}
 
 /* livro */
 .view-light{background:var(--papel);color:var(--tinta);overflow-x:clip}
@@ -210,7 +222,7 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .cover-sub{font-size:clamp(10px,3.5cqw,16px);line-height:1.16;overflow-wrap:anywhere;margin-top:7px}
 .cover-gradient{flex:1 1 42%;min-height:36%;background:var(--passagem)}
 .cover-end{padding:4% 7%;display:flex;gap:5px;flex-direction:column;background:var(--end);color:var(--end-ink);font-size:clamp(9px,3.2cqw,13px);line-height:1.2;overflow-wrap:anywhere}
-.pick{position:absolute;right:6%;bottom:14%;width:clamp(76px,31cqw,136px);aspect-ratio:1;border-radius:50%;transform:rotate(-9deg);transition:transform .45s var(--curva-portal);z-index:3}
+.pick{position:absolute;left:-12%;top:46%;width:clamp(84px,34cqw,150px);aspect-ratio:1;border-radius:50%;transform:rotate(-9deg);transition:transform .45s var(--curva-portal);z-index:3}
 .pick:hover{transform:rotate(-24deg) scale(1.04)}
 .pick:focus-visible{outline-offset:4px}
 .seal{display:block;width:100%;height:auto}
@@ -249,7 +261,7 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .tag-choice{position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap;min-height:36px;padding:8px 14px;font-size:13px;border:1px solid;text-align:left}
 .tag-choice:hover{text-decoration:underline;text-underline-offset:3px}
 .tag-choice.hit{background:var(--ouro)}
-.pick-choice{grid-row:span 2;position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;padding:6px 16px 6px 6px;border:1px solid;background:var(--rosa);font-size:13px;font-weight:500;text-align:left}
+.pick-choice{grid-row:span 2;position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;padding:6px 16px 6px 6px;border:0;background:var(--rosa);font-size:13px;font-weight:500;text-align:left}
 .pick-choice .seal{width:66px;flex:none;transition:transform .45s var(--curva-portal)}
 .pick-choice:hover .seal,.pick-choice[aria-pressed=true] .seal{transform:rotate(-18deg)}
 .pick-choice .label{display:flex;flex-direction:column;gap:3px;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
@@ -260,7 +272,7 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .result-row{width:100%;display:grid;grid-template-columns:65px minmax(0,1fr) minmax(100px,25%) 60px 20px;gap:18px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid}
 .result-row:hover{background:var(--rosa)}
 .result-title{font-size:clamp(18px,2.6vw,35px);line-height:1.02;letter-spacing:-.035em;font-weight:500;overflow-wrap:anywhere}
-.result-title .dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--rosa);border:1px solid var(--tinta);margin-left:.3em;vertical-align:.18em}
+.result-title .dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--rosa);margin-left:.3em;vertical-align:.18em}
 .result-author{font-family:var(--serif);font-style:italic;font-size:clamp(16px,2.1vw,23px);line-height:1.1}
 .mini{width:60px;height:83px;display:flex;flex-direction:column;border:1px solid #e1d9d2;border-left:2px solid #fff;background:var(--papel);overflow:hidden}
 .mini-title{font-size:7px;line-height:1;padding:4px 3px;font-weight:500;min-height:33%;overflow:hidden;overflow-wrap:anywhere}
@@ -281,7 +293,9 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
   .result-arrow{grid-column:4;grid-row:1/span 2}
 }
 @media(max-width:650px){
-  .aisle-choice{min-height:32px;padding:8px 10px;font-size:10px}
+  .aisle-grid{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gutter));padding:4px var(--gutter);gap:4px 20px}
+  .aisle-grid::-webkit-scrollbar{display:none}
+  .aisle-choice{font-size:13px;white-space:nowrap;flex:none}
   .tag-choice{font-size:12px;padding:7px}
   .pick-choice .seal{width:54px}
 }
@@ -299,7 +313,7 @@ function mount(host) {
     <div class="shelf-zone"><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
     <div class="aisles">
       <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
-      <button class="front-search" data-open-search>Search the library <span aria-hidden="true">↗</span></button>
+      <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
     </div>
   </section>
   <section id="detail-view" class="view-light" hidden aria-label="Book"></section>
@@ -330,7 +344,8 @@ function mount(host) {
   /* ---------- estante ---------- */
   function renderAisles() {
     $("aisle-grid").innerHTML = AISLES.map(a =>
-      `<button class="aisle-choice" data-aisle="${esc(a.name)}" aria-pressed="${selectedAisles.has(a.name)}" style="${colorStyle(a)}">${aislePen(a.code)}<span>${esc(a.name)}</span></button>`).join("");
+      { const k = a.name.indexOf(" and Other "), head = k < 0 ? a.name : a.name.slice(0, k), tail = k < 0 ? "" : a.name.slice(k + 1).toLowerCase();
+        return `<button class="aisle-choice" data-aisle="${esc(a.name)}" aria-pressed="${selectedAisles.has(a.name)}" style="${colorStyle(a)}">${aislePen(a.code)}<b>${esc(head)}</b> ${tail ? `<em>${esc(tail)}</em>` : ""}</button>`; }).join("");
   }
   function measure(b) {
     const mobile = innerWidth <= 800, px = mobile ? CONFIG.mobilePxPerCm : CONFIG.desktopPxPerCm;
@@ -431,14 +446,33 @@ function mount(host) {
       let yf = Math.min(12, w * .36); ctx.font = `400 ${yf}px ${SANS}`;
       const yl = ctx.measureText(b.year).width; if (yl > w - 5) { yf = Math.max(7, yf * (w - 5) / yl); ctx.font = `400 ${yf}px ${SANS}`; }
       ctx.fillText(b.year, 0, -h / 2 + 12);
-      if (b.main) { ctx.fillStyle = "#ffc4e1"; ctx.strokeStyle = "#141414"; ctx.beginPath(); ctx.arc(0, -h / 2 + 26, Math.min(5, w * .16), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#141414"; }
-      const start = -h / 2 + (b.main ? 36 : 24), end = h / 2 - band - 7, len = end - start;
+      const start = -h / 2 + 24, end = h / 2 - band - 7, len = end - start;
       ctx.translate(0, (start + end) / 2); ctx.rotate(-Math.PI / 2);
       let fs = Math.min(44, w * .76); ctx.font = `500 ${fs}px ${SANS}`;
       const tw = ctx.measureText(b.short).width; if (tw > len) { fs *= len / tw; ctx.font = `500 ${Math.max(6, fs)}px ${SANS}`; }
       ctx.fillText(b.short, 0, 0, Math.max(1, len)); ctx.restore();
+      if (b.main) drawSticker(b, w, h, band, body);
       if (focusedBook === b.id) { ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle || 0); ctx.strokeStyle = "#ffc414"; ctx.lineWidth = 2; ctx.strokeRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4); ctx.restore(); }
     }
+  }
+  // Selo colado na quina entre a lombada e a capa: maior, cortado pela borda da lombada.
+  function drawSticker(b, w, h, band, body) {
+    let seed = 0; for (const c of b.id) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const side = rnd() < .5 ? -1 : 1, r = clamp(w * .62, 18, 40);
+    const cx = side * (w / 2 + r * (.05 - rnd() * .55)), top = -h / 2 + r + 26, bottom = h / 2 - band - r * .4;
+    const cy = top + (bottom - top) * (.25 + rnd() * .6), rot = (rnd() - .5) * .9;
+    ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle || 0);
+    ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
+    ctx.translate(cx, cy); ctx.rotate(rot);
+    ctx.fillStyle = "#ffc4e1"; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = Math.max(.7, r * .02); ctx.beginPath(); ctx.arc(0, 0, r * .57, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#141414"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const ring = "MAIA’S PICK · MAIA’S PICK · ", fs = r * .2, rr = r * .76;
+    ctx.font = `500 ${fs}px ${SANS}`;
+    [...ring].forEach((ch, i) => { const a = i / ring.length * Math.PI * 2; ctx.save(); ctx.rotate(a); ctx.fillText(ch, 0, -rr); ctx.restore(); });
+    ctx.font = `italic 400 ${r * .78}px "Cormorant Garamond",Georgia,serif`; ctx.fillText("M", 0, r * .04);
+    ctx.restore();
   }
   function goShelf({ resample = true, scroll = true } = {}) {
     show("shelf", scroll); renderAisles(); makeShelf(resample);
@@ -468,12 +502,12 @@ ${b.main ? `<button class="pick" data-pick-open aria-label="Maia’s Pick: see a
     const list = previousView === "search" ? searchResults() : filteredBooks().slice().sort(byAisleTitle);
     const i = list.indexOf(b), oi = list.indexOf(old);
     const slide = from === "detail" && oi >= 0 && i !== oi ? (i > oi ? "slide-next" : "slide-prev") : "";
-    const facts = [["Author", b.author], ["Translator", b.translator], ["Additional texts", b.extra], ["Publisher", b.publisher], ["Year", b.year], ["Language", b.language], ["Pages", b.hasPages ? b.pages : ""], ["Format", b.format], ["Cover & illustrations", b.art], ["ISBN / ISSN", b.isbn]].filter(([, v]) => v);
-    $("detail-view").innerHTML = `<div class="detail-nav"><button class="action" data-back>← ${previousView === "search" ? "Search" : "Bookshelf"}</button>
-<div class="pair"><button class="action" data-neighbor="${esc(list[i - 1]?.id || "")}" ${i <= 0 ? "disabled" : ""} aria-label="Previous book">←</button><button class="action" data-neighbor="${esc(list[i + 1]?.id || "")}" ${i < 0 || i === list.length - 1 ? "disabled" : ""} aria-label="Next book">→</button></div></div>
+    const facts = [["Additional texts", b.extra], ["Cover & illustrations", b.art], ["Pages", b.hasPages ? b.pages : ""], ["ISBN / ISSN", b.isbn]].filter(([, v]) => v);
+    $("detail-view").innerHTML = `<div class="detail-nav"><button class="action" data-back>${ICON.left} ${previousView === "search" ? "Search" : "Bookshelf"}</button>
+<div class="pair"><button class="action" data-neighbor="${esc(list[i - 1]?.id || "")}" ${i <= 0 ? "disabled" : ""} aria-label="Previous book">${ICON.left}</button><button class="action" data-neighbor="${esc(list[i + 1]?.id || "")}" ${i < 0 || i === list.length - 1 ? "disabled" : ""} aria-label="Next book">${ICON.right}</button></div></div>
 <div class="detail-layout ${slide}">
 <div class="cover-side" style="${colorStyle(a)}">${coverHTML(b)}
-<div class="cover-edge"><span class="versal">Library aisle</span><button class="aisle-tag" data-book-aisle="${esc(b.category)}"><span>${esc(b.category || "Unclassified")}</span><span aria-hidden="true">↗</span></button></div></div>
+<div class="cover-edge"><span class="versal">Library aisle</span><button class="aisle-tag" data-book-aisle="${esc(b.category)}"><span>${esc(b.category || "Unclassified")}</span>${ICON.out}</button></div></div>
 <div class="reading">
 <article class="folder" style="--tab:var(--ouro)"><div class="folder-tab">01 / THE BOOK</div><div class="folder-body"><h2>the book</h2><p lang="en">${firstSentence(b.what || "—")}</p></div></article>
 ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder-tab">02 / READ IT WHEN</div><div class="folder-body"><h2>read it when</h2><p lang="en">${esc(b.when)}</p></div></article>` : ""}
@@ -541,7 +575,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
   function openSearch({ tag = null, pick = false, keep = false, scroll = true } = {}) {
     if (!keep) { search.q = ""; search.tags = new Set(tag ? [tag] : []); search.mode = "all"; search.pick = pick; }
     show("search", scroll);
-    $("search-view").innerHTML = `<div class="search-head"><button class="action" data-back-shelf>← Bookshelf</button>
+    $("search-view").innerHTML = `<div class="search-head"><button class="action" data-back-shelf>${ICON.left} Bookshelf</button>
 <h2>Search <em>the library.</em></h2>
 <label class="search-box"><span class="versal">Title, author or tag</span><input class="search-input" id="q" type="search" placeholder="Le Guin, hope, Krenak…" autocomplete="off" spellcheck="false"></label></div>
 <div class="filters"><div class="section-label"><span class="versal">Selections and tags</span>
@@ -562,7 +596,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
   }
   function renderResults() {
     const result = searchResults();
-    const row = b => `<button class="result-row" data-result="${esc(b.id)}"><span class="mini" aria-hidden="true" style="${colorStyle(aisleOf(b))}"><span class="mini-title">${esc(b.short)}</span><span class="mini-gradient"></span><span class="mini-end"></span></span><span class="result-title">${esc(b.title)}${b.main ? '<span class="dot" title="Maia’s Pick"></span><span class="sr-only"> (Maia’s Pick)</span>' : ""}</span><span class="result-author">${esc(b.author)}</span><span class="result-year mono">${esc(b.year)}</span><span class="result-arrow" aria-hidden="true">↗</span></button>`;
+    const row = b => `<button class="result-row" data-result="${esc(b.id)}"><span class="mini" aria-hidden="true" style="${colorStyle(aisleOf(b))}"><span class="mini-title">${esc(b.short)}</span><span class="mini-gradient"></span><span class="mini-end"></span></span><span class="result-title">${esc(b.title)}${b.main ? '<span class="dot" title="Maia’s Pick"></span><span class="sr-only"> (Maia’s Pick)</span>' : ""}</span><span class="result-author">${esc(b.author)}</span><span class="result-year mono">${esc(b.year)}</span><span class="result-arrow">${ICON.out}</span></button>`;
     $("result-list").innerHTML = result.length ? [...AISLES, UNKNOWN].map(a => {
       const group = result.filter(b => aisleOf(b) === a);
       return group.length ? `<section class="result-group" style="${colorStyle(a)}"><h3 class="result-aisle"><i class="swatch"></i>${esc(a.name)}</h3>${group.map(row).join("")}</section>` : "";
