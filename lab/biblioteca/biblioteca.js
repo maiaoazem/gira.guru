@@ -1,0 +1,646 @@
+/* =====================================================================
+   Módulo de livros · Biblioteca · Outra Coisa é Possível
+   Arquivo único: estilo e comportamento. Os dados vêm de books.csv.
+
+   Uso em qualquer página da gira.:
+
+     <ocp-livros></ocp-livros>
+     <script src="/lab/biblioteca/biblioteca.js?v=1" defer></script>
+
+   Atributos de <ocp-livros>:
+     csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
+
+   Colunas do CSV (cabeçalho em inglês, uma linha por livro):
+     # (B-001…) · ISBN / ISSN · Title · Author · Translator · Additional Texts · Publisher · Year
+     Language · Pages · Format & Dimensions ("Paperback, 14 × 21 cm") · Cover & Illustrations
+     What and when to read it? (o trecho a partir de "Read it when" vira a pasta "read it when")
+     Category (um dos 7 corredores abaixo) · Tags (separadas por vírgula) · Main (TRUE = Maia's Pick)
+     "—" ou vazio = sem dado: a linha some da ficha.
+
+   Corredores: a lista AISLES abaixo, fixa (7 categorias, cada uma com seu par de cores do DS).
+
+   Vistas:
+     estante  · física com matter.js (matter.min.js ao lado deste arquivo; sem ele, estante parada)
+     livro    · capa, pastas "the book" / "read it when", tags e ficha
+     busca    · caixa única (título, autor ou tag) + Maia's Pick + tags
+
+   Endereços: #B-004 (um livro) · #aisles=… (corredores) · #search?q=…&tags=…&match=all&pick=1
+   O módulo é isolado (Shadow DOM). As fontes vêm da pasta fonts/ ao lado deste arquivo.
+   Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
+   ===================================================================== */
+(() => {
+const SCRIPT = document.currentScript;
+const BASE = SCRIPT && SCRIPT.src ? new URL(".", SCRIPT.src).href : "/lab/biblioteca/";
+
+if (!document.getElementById("ocp-livros-fontes")) {
+  const f = document.createElement("style"); f.id = "ocp-livros-fontes";
+  f.textContent = `@font-face{font-family:"Instrument Sans";src:url("${BASE}fonts/InstrumentSans-Variable.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-style:normal;font-display:block}
+@font-face{font-family:"Cormorant Garamond";src:url("${BASE}fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("${BASE}fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}`;
+  document.head.appendChild(f);
+}
+
+/* ================= CONFIG ================= */
+const CONFIG = {
+  csv: BASE + "books.csv", matter: BASE + "matter.min.js", fetchTimeout: 9000,
+  defaultDimensionsCm: { width: 14, height: 21 }, defaultPages: 192,
+  minSpineWidth: 24, maxSpineWidth: 96, pageWidthFactor: .145, spineBase: 20,
+  desktopPxPerCm: 15.5, mobilePxPerCm: 11.8, maxShelfFill: .8, desktopShelfMax: 9, mobileShelfMax: 6,
+  initialLeanMin: 2.5, initialLeanMax: 5.5,
+  bookDensity: .0045, bookFriction: .85, bookStaticFriction: 1.1, bookAirFriction: .055,
+  dragStiffness: .065, dragDamping: .28, marqueeSpeed: 12,
+};
+const SANS = '"Instrument Sans","Helvetica Neue",Arial,sans-serif';
+// Os 7 corredores. pastel: fundo; from/to: a passagem (gradiente sem texto); ink: texto sobre a cor final.
+const AISLES = [
+  { name: "Futures and Other Imaginations", code: "01", pastel: "#e0c9ff", from: "#a855ff", to: "#2a3cff", ink: "#fbf8f4" },
+  { name: "Social Transformation and Other Forms of Organization", code: "02", pastel: "#ffe78f", from: "#ffc414", to: "#2a3cff", ink: "#fbf8f4" },
+  { name: "Ancestry and Other Relationships with the Land", code: "03", pastel: "#9ff4ef", from: "#ffc414", to: "#00d2d3", ink: "#141414" },
+  { name: "Other Human Relationships", code: "04", pastel: "#ffc4e1", from: "#ff3d9a", to: "#ffc414", ink: "#141414" },
+  { name: "Identity and Other Subjectivities", code: "05", pastel: "#e0c9ff", from: "#a855ff", to: "#ff3d9a", ink: "#141414" },
+  { name: "Technology and Other Extensions", code: "06", pastel: "#c7d0ff", from: "#00d2d3", to: "#a855ff", ink: "#141414" },
+  { name: "Creation and Other Ways of Seeing", code: "07", pastel: "#ffc4e1", from: "#ff3d9a", to: "#00d2d3", ink: "#141414" },
+];
+const UNKNOWN = { name: "Unclassified", code: "00", pastel: "#fbf8f4", from: "#ffc4e1", to: "#fbf8f4", ink: "#141414" };
+// Marcas à mão de cada corredor (aparecem quando o corredor está selecionado).
+const AISLE_MARKS = [
+  "M158 12 C100 -5 18 4 8 23 S7 56 79 56 S176 42 169 18 C164 8 143 5 119 6",
+  "M5 48 Q60 45 112 48 T175 45 M12 55 Q90 51 165 54",
+  "M8 7 L3 53 L27 55 M152 6 L175 4 L177 54 L156 55",
+  "M3 52 L17 45 L30 53 L44 44 L57 51 L71 43 L85 51 L99 44 L113 52 L127 45 L141 52 L156 44 L175 50",
+  "M8 11 Q90 -5 171 11 L166 52 Q90 63 9 50 Z",
+  "M8 48 Q45 43 88 49 T172 45 M156 37 L173 45 L159 56",
+  "M8 12 Q-4 30 12 49 M8 53 Q90 42 168 52 M168 49 Q181 32 170 10",
+];
+
+/* ================= UTILIDADES ================= */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clean = s => { const t = String(s ?? "").trim(); return /^(?:—|–|-|n\/a|null)$/i.test(t) ? "" : t; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const fold = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const aisleOf = b => AISLES.find(a => a.name === b.category) || UNKNOWN;
+const byAisleTitle = (x, y) => Number(aisleOf(x).code) - Number(aisleOf(y).code) || x.title.localeCompare(y.title, "en", { sensitivity: "base" });
+const OKLCH = typeof CSS !== "undefined" && CSS.supports("background", "linear-gradient(180deg in oklch, red, blue)");
+const colorStyle = a => `--pastel:${a.pastel};--end:${a.to};--end-ink:${a.ink};--passagem:linear-gradient(180deg${OKLCH ? " in oklch" : ""},${a.from},${a.to})`;
+const pen = () => '<svg class="pen" viewBox="0 0 180 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M 163,9 C 113,-3 23,-1 8,18 C -9,42 15,58 75,57 C 133,63 176,44 174,28 C 174,13 151,4 124,3"/></svg>';
+const aislePen = code => `<svg class="pen" viewBox="0 0 180 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="${AISLE_MARKS[Number(code) - 1]}"/></svg>`;
+// O selo Maia's Pick (DS): disco rosa, texto em versal correndo no anel, fio interno e um M em serifa itálica.
+const pickSeal = id => `<svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+<circle cx="60" cy="60" r="59.5" fill="#ffc4e1"/>
+<circle cx="60" cy="60" r="34" fill="none" stroke="#141414" stroke-width="1.3"/>
+<path id="${id}" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0" fill="none"/>
+<text fill="#141414" font-family='"Instrument Sans",Arial,sans-serif' font-size="12.5" font-weight="500"><textPath href="#${id}" textLength="268" lengthAdjust="spacing">MAIA’S PICK · MAIA’S PICK · </textPath></text>
+<text x="60" y="60" dy=".34em" text-anchor="middle" fill="#141414" font-family='"Cormorant Garamond",Georgia,serif' font-style="italic" font-weight="400" font-size="46">M</text>
+</svg>`;
+
+function parseCSV(input) {
+  const text = input.replace(/^﻿/, ""); const rows = []; let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c; }
+    else if (c === '"' && field === "") quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(field); if (row.some(x => x.trim())) rows.push(row); row = []; field = ""; }
+    else field += c;
+  }
+  if (field || row.length) { row.push(field); if (row.some(x => x.trim())) rows.push(row); }
+  const headers = (rows.shift() || []).map(s => s.trim());
+  if (!headers.includes("Title") || !headers.includes("Category")) throw Error("Missing Title and Category columns");
+  return rows.map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""]))).filter(r => clean(r.Title));
+}
+
+function normalize(r, i) {
+  const title = clean(r.Title), at = title.indexOf(":"), format = clean(r["Format & Dimensions"]);
+  const d = format.match(/(\d+(?:[.,]\d+)?)\s*[×xX]\s*(\d+(?:[.,]\d+)?)\s*(cm|mm|in)?/i);
+  let dim = CONFIG.defaultDimensionsCm;
+  if (d) {
+    const k = { mm: .1, in: 2.54 }[(d[3] || "").toLowerCase()] || 1;
+    const w = Number(d[1].replace(",", ".")) * k, h = Number(d[2].replace(",", ".")) * k;
+    if (w && h) dim = { width: w, height: h };
+  }
+  const p = Number(clean(r.Pages)), full = clean(r["What and when to read it?"]);
+  const m = /\bread\s+it\s+when\b\s*[:—–-]?\s*/i.exec(full);
+  const b = {
+    id: clean(r["#"]) || `B-${String(i + 1).padStart(3, "0")}`, title,
+    short: at < 0 ? title : title.slice(0, at).trim(), subtitle: at < 0 ? "" : title.slice(at + 1).trim(),
+    author: clean(r.Author), translator: clean(r.Translator), extra: clean(r["Additional Texts"]),
+    publisher: clean(r.Publisher), year: clean(r.Year), language: clean(r.Language),
+    pages: p > 0 ? p : CONFIG.defaultPages, hasPages: p > 0, dimensions: dim, format,
+    art: clean(r["Cover & Illustrations"]), isbn: clean(r["ISBN / ISSN"]), category: clean(r.Category),
+    tags: [...new Set(clean(r.Tags).split(/[,;|]/).map(x => x.trim()).filter(Boolean))],
+    main: /^(true|yes|1|sim|x)$/i.test(clean(r.Main)),
+    what: m ? full.slice(0, m.index).trim() : full, when: m ? full.slice(m.index + m[0].length).trim() : "",
+  };
+  b.haystack = fold([b.title, b.author, b.tags.join(" ")].join(" "));
+  return b;
+}
+
+let matterLoading = null;
+function loadMatter() {
+  if (window.Matter) return Promise.resolve(window.Matter);
+  return matterLoading ||= new Promise(res => {
+    const s = document.createElement("script"); s.src = CONFIG.matter;
+    s.onload = () => res(window.Matter || null);
+    s.onerror = () => { console.warn("matter.js indisponível: estante parada."); res(null); };
+    document.head.appendChild(s);
+  });
+}
+
+/* ================= ESTILO ================= */
+const STYLE = `
+:host{--papel:#fbf8f4;--tinta:#141414;--mata:#1b211d;--rosa:#ffc4e1;--ouro:#ffe78f;--ouro-vivo:#ffc414;--cobalto-tipo:#1a2ad6;
+--sans:${SANS};--serif:"Cormorant Garamond",Garamond,Georgia,serif;--mono:"Courier Prime","Courier New",monospace;
+--curva-portal:cubic-bezier(.7,0,.2,1);--tempo-abre:700ms;--gutter:clamp(16px,3vw,48px);
+display:block;background:var(--tinta);color:var(--tinta);font-family:var(--sans);font-weight:400;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+button:disabled{cursor:default;opacity:.45}
+h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
+[hidden]{display:none!important}
+.mono{font-family:var(--mono);font-size:12px}
+.versal{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:500}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.action{border:1px solid currentColor;padding:10px 13px;font-size:13px;display:inline-flex;gap:12px;align-items:center;white-space:nowrap;transition:background .2s,color .2s}
+.action:hover{background:var(--tinta);color:var(--papel)}
+.section-label{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid currentColor;padding-bottom:10px}
+.swatch{width:26px;height:10px;background:var(--passagem);display:inline-block;flex:none}
+
+/* marcas à mão: desenham quando o botão está pressionado */
+.pen{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;z-index:1;overflow:visible}
+.pen path{fill:none;stroke:var(--cobalto-tipo);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:100;stroke-dashoffset:100;opacity:0;transition:stroke-dashoffset var(--tempo-abre) var(--curva-portal)}
+[aria-pressed=true]>.pen path{stroke-dashoffset:0;opacity:1}
+
+/* carregando / erro */
+.loading{min-height:260px;display:grid;place-items:center;gap:14px;align-content:center;color:var(--papel);font-family:var(--mono);text-align:center;padding:24px}
+.loading .action:hover{background:var(--papel);color:var(--tinta)}
+
+/* estante */
+.shelf-zone{background:var(--tinta);color:var(--papel);padding:12px 0 0;overflow:hidden}
+.shelf-scroll{padding:0 var(--gutter)}
+.stage{position:relative;isolation:isolate}
+.stage:after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--papel);opacity:.55;pointer-events:none}
+.shelf-canvas{display:block;touch-action:none}
+.shelf-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-family:var(--serif);font-style:italic;color:var(--papel)}
+.aisles{background:var(--tinta);color:var(--papel);padding:16px var(--gutter) 24px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.aisle-grid{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+.aisle-choice{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:36px;max-width:100%;padding:10px 14px;border:1px solid var(--papel);background:var(--pastel);color:var(--tinta);font-size:11px;letter-spacing:.045em;text-transform:uppercase;font-weight:500;line-height:1.25;text-align:center}
+.front-search{font-size:12px;display:flex;align-items:center;gap:14px;background:var(--mata);color:var(--ouro-vivo);border:1px solid var(--ouro-vivo);padding:9px 12px}
+.front-search:hover{background:var(--ouro-vivo);color:var(--tinta)}
+
+/* livro */
+.view-light{background:var(--papel);color:var(--tinta);overflow-x:clip}
+.detail-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px var(--gutter);border-bottom:1px solid}
+.detail-nav .pair{display:flex;gap:6px}
+.detail-layout{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:stretch}
+.detail-layout.slide-next{animation:slide-next .32s var(--curva-portal) both}
+.detail-layout.slide-prev{animation:slide-prev .32s var(--curva-portal) both}
+@keyframes slide-next{from{transform:translateX(6vw)}}
+@keyframes slide-prev{from{transform:translateX(-6vw)}}
+.cover-side{min-width:0;background:var(--pastel);padding:clamp(18px,4vw,56px) var(--gutter);display:flex;flex-direction:column;align-items:center;gap:20px;overflow:hidden}
+.cover,.cover-edge{width:min(100%,430px)}
+.cover{position:relative;aspect-ratio:var(--ratio,.67);background:var(--papel);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e0d8d0;border-left:4px solid #fffdfa;container-type:inline-size}
+.cover-head{padding:6% 7%;display:flex;flex-direction:column;flex:1 0 auto;gap:10px;min-height:40%;justify-content:space-between}
+.cover-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-family:var(--mono);font-size:clamp(9px,3.1cqw,13px);line-height:1.15}
+.cover-meta span:last-child{text-align:right;max-width:65%}
+.cover-title{font-size:clamp(17px,10.5cqw,56px);line-height:.94;letter-spacing:-.052em;overflow-wrap:anywhere}
+.cover-title.long{font-size:8.2cqw}
+.cover-author{font-family:var(--serif);font-style:italic;font-size:clamp(13px,5.7cqw,26px);line-height:1.02;letter-spacing:-.025em;margin-top:10px}
+.cover-sub{font-size:clamp(10px,3.5cqw,16px);line-height:1.16;overflow-wrap:anywhere;margin-top:7px}
+.cover-gradient{flex:1 1 42%;min-height:36%;background:var(--passagem)}
+.cover-end{padding:4% 7%;display:flex;gap:5px;flex-direction:column;background:var(--end);color:var(--end-ink);font-size:clamp(9px,3.2cqw,13px);line-height:1.2;overflow-wrap:anywhere}
+.pick{position:absolute;right:6%;bottom:14%;width:clamp(76px,31cqw,136px);aspect-ratio:1;border-radius:50%;transform:rotate(-9deg);transition:transform .45s var(--curva-portal);z-index:3}
+.pick:hover{transform:rotate(-24deg) scale(1.04)}
+.pick:focus-visible{outline-offset:4px}
+.seal{display:block;width:100%;height:auto}
+.cover-edge{display:flex;flex-direction:column;gap:7px}
+.aisle-tag{background:var(--pastel);border:1px solid var(--tinta);display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:13px;font-weight:500;font-size:12px;line-height:1.15;text-transform:uppercase;letter-spacing:.04em}
+.aisle-tag:hover{background:var(--mata);color:var(--ouro-vivo)}
+.reading{min-width:0;background:var(--mata);color:var(--papel);padding:28px var(--gutter);display:flex;flex-direction:column;gap:22px}
+.folder{color:var(--tinta)}
+.folder-tab{display:inline-flex;align-items:center;min-height:34px;padding:8px 30px 8px 13px;background:var(--tab);clip-path:polygon(0 0,calc(100% - 15px) 0,100% 100%,0 100%);font-family:var(--mono);font-size:12px}
+.folder-body{background:var(--tab);padding:21px 22px 26px}
+.folder-body h2{font-size:clamp(27px,3.5vw,48px);line-height:1.02;margin-bottom:16px;border-bottom:1px solid;padding-bottom:12px}
+.folder-body p{font-size:clamp(15px,1.6vw,19px);line-height:1.43;white-space:pre-line}
+.folder-body strong{font-weight:600}
+.marquee{position:relative;height:40px;overflow:hidden;border-block:1px solid currentColor;margin-top:10px;touch-action:pan-y;cursor:grab}
+.marquee-track{display:flex;align-items:center;width:max-content;height:100%;will-change:transform}
+.marquee-group{display:flex;align-items:center;gap:8px;padding-right:8px;flex:none}
+.marquee-group:after{content:"";width:6px;height:6px;background:var(--rosa);margin:0 6px}
+.tag-btn{padding:6px 10px;background:var(--papel);color:var(--tinta);font-size:12px;white-space:nowrap;border:1px solid var(--tinta)}
+.tag-btn:hover,.tag-btn:focus-visible{background:var(--ouro-vivo);color:var(--mata)}
+.facts{display:grid}
+.fact{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:baseline;border-top:1px solid #777e73;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
+.fact:last-child{border-bottom:1px solid #777e73}
+
+/* busca */
+.search-head{background:var(--ouro);padding:28px var(--gutter)}
+.search-head h2{font-size:clamp(50px,9vw,112px);line-height:.95;margin:14px 0 22px}
+.search-head h2 em{font-family:var(--serif);font-style:italic;font-weight:300}
+.search-box{display:flex;flex-direction:column;gap:8px;max-width:720px}
+.search-input{width:100%;background:var(--papel);border:1px solid var(--tinta);font:inherit;font-size:clamp(17px,2vw,22px);padding:12px 14px;border-radius:0;color:var(--tinta)}
+.search-input::placeholder{color:#8a847c}
+.filters{padding:22px var(--gutter);background:var(--papel);border-bottom:1px solid}
+.match-control{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.match-control button{border:1px solid;padding:6px 10px;font-size:12px}
+.match-control button[aria-pressed=true]{background:var(--tinta);color:var(--papel)}
+.tag-options{display:grid;grid-template-rows:repeat(2,max-content);grid-auto-flow:column;grid-auto-columns:max-content;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;padding:3px 3px 10px;margin-top:13px;scrollbar-width:auto;scrollbar-color:var(--tinta) var(--papel)}
+.tag-choice{position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap;min-height:36px;padding:8px 14px;font-size:13px;border:1px solid;text-align:left}
+.tag-choice:hover{text-decoration:underline;text-underline-offset:3px}
+.tag-choice.hit{background:var(--ouro)}
+.pick-choice{grid-row:span 2;position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;padding:6px 16px 6px 6px;border:1px solid;background:var(--rosa);font-size:13px;font-weight:500;text-align:left}
+.pick-choice .seal{width:66px;flex:none;transition:transform .45s var(--curva-portal)}
+.pick-choice:hover .seal,.pick-choice[aria-pressed=true] .seal{transform:rotate(-18deg)}
+.pick-choice .label{display:flex;flex-direction:column;gap:3px;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.results{padding:0 var(--gutter) 30px}
+.results>.section-label{padding-top:18px}
+.result-group{margin-top:20px}
+.result-aisle{display:flex;align-items:center;gap:9px;padding:13px 0;font-size:15px;letter-spacing:0;border-bottom:1px solid var(--tinta)}
+.result-row{width:100%;display:grid;grid-template-columns:65px minmax(0,1fr) minmax(100px,25%) 60px 20px;gap:18px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid}
+.result-row:hover{background:var(--rosa)}
+.result-title{font-size:clamp(18px,2.6vw,35px);line-height:1.02;letter-spacing:-.035em;font-weight:500;overflow-wrap:anywhere}
+.result-title .dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--rosa);border:1px solid var(--tinta);margin-left:.3em;vertical-align:.18em}
+.result-author{font-family:var(--serif);font-style:italic;font-size:clamp(16px,2.1vw,23px);line-height:1.1}
+.mini{width:60px;height:83px;display:flex;flex-direction:column;border:1px solid #e1d9d2;border-left:2px solid #fff;background:var(--papel);overflow:hidden}
+.mini-title{font-size:7px;line-height:1;padding:4px 3px;font-weight:500;min-height:33%;overflow:hidden;overflow-wrap:anywhere}
+.mini-gradient{flex:1;background:var(--passagem)}
+.mini-end{height:7px;background:var(--end)}
+.result-empty{font-family:var(--serif);font-style:italic;font-size:30px;padding:30px 0}
+
+@media(max-width:800px){
+  .detail-layout{grid-template-columns:minmax(0,1fr)}
+  .cover-side{padding:26px var(--gutter)}
+  .cover,.cover-edge{width:min(82%,370px)}
+  .reading{padding:24px var(--gutter)}
+  .result-row{grid-template-columns:52px 1fr 42px 15px;gap:10px}
+  .result-row .mini{grid-row:span 2;width:48px;height:68px}
+  .result-title{grid-column:2;align-self:end}
+  .result-author{grid-column:2;grid-row:2;align-self:start}
+  .result-year{grid-column:3;grid-row:1/span 2}
+  .result-arrow{grid-column:4;grid-row:1/span 2}
+}
+@media(max-width:650px){
+  .aisle-choice{min-height:32px;padding:8px 10px;font-size:10px}
+  .tag-choice{font-size:12px;padding:7px}
+  .pick-choice .seal{width:54px}
+}
+@media(max-width:480px){.cover,.cover-edge{width:92%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+`;
+
+/* ================= COMPONENTE ================= */
+function mount(host) {
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+  root.innerHTML = `<style>${STYLE}</style>
+<div id="library" aria-label="Library">
+  <div id="loading" class="loading"><p>[ loading ]</p></div>
+  <section id="shelf-view" hidden aria-label="Bookshelf">
+    <div class="shelf-zone"><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
+    <div class="aisles">
+      <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
+      <button class="front-search" data-open-search>Search the library <span aria-hidden="true">↗</span></button>
+    </div>
+  </section>
+  <section id="detail-view" class="view-light" hidden aria-label="Book"></section>
+  <section id="search-view" class="view-light" hidden aria-label="Search"></section>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+</div>`;
+  const $ = id => root.getElementById(id);
+  const stage = $("stage"), scroller = $("shelf-scroll");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  let books = [], selectedAisles = new Set(), currentView = "shelf", currentBook = null, previousView = "shelf";
+  const search = { q: "", tags: new Set(), mode: "all", pick: false };
+  let items = [], sample = [], physics = null, raf = 0, marqueeCleanup = null, lastWidth = 0;
+  let canvas = null, ctx = null, shelfW = 0, shelfH = 0, focusedBook = null, Matter = null;
+
+  const filteredBooks = () => books.filter(b => !selectedAisles.size || selectedAisles.has(b.category));
+  const announce = s => { $("announce").textContent = s; };
+  const updateHash = h => { try { history.replaceState(null, "", location.pathname + location.search + (h ? "#" + h : "")); } catch {} };
+
+  function show(view, scroll = true) {
+    currentView = view;
+    $("shelf-view").hidden = view !== "shelf"; $("detail-view").hidden = view !== "detail"; $("search-view").hidden = view !== "search";
+    if (view !== "detail" && marqueeCleanup) { marqueeCleanup(); marqueeCleanup = null; }
+    if (view !== "shelf") stopPhysics();
+    if (scroll && host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: "start", behavior: reduced.matches ? "auto" : "smooth" });
+  }
+
+  /* ---------- estante ---------- */
+  function renderAisles() {
+    $("aisle-grid").innerHTML = AISLES.map(a =>
+      `<button class="aisle-choice" data-aisle="${esc(a.name)}" aria-pressed="${selectedAisles.has(a.name)}" style="${colorStyle(a)}">${aislePen(a.code)}<span>${esc(a.name)}</span></button>`).join("");
+  }
+  function measure(b) {
+    const mobile = innerWidth <= 800, px = mobile ? CONFIG.mobilePxPerCm : CONFIG.desktopPxPerCm;
+    return { w: clamp(CONFIG.spineBase + b.pages * CONFIG.pageWidthFactor, CONFIG.minSpineWidth, CONFIG.maxSpineWidth) * (mobile ? .84 : 1), h: clamp(b.dimensions.height, 10, 28) * px };
+  }
+  const shelfAvailable = () => { const cs = getComputedStyle(scroller); return Math.max(1, scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); };
+  function chooseSample() {
+    const pool = filteredBooks(), main = pool.filter(b => b.main), rest = shuffle(pool.filter(b => !b.main));
+    const W = shelfAvailable(), budget = W * CONFIG.maxShelfFill, cap = W < 650 ? CONFIG.mobileShelfMax : CONFIG.desktopShelfMax;
+    const chosen = main.slice(0, cap); let used = chosen.reduce((n, b) => n + measure(b).w, 0);
+    for (const b of rest) {
+      if (chosen.length >= cap) break;
+      const w = measure(b).w;
+      if (used + w <= budget || chosen.length < Math.min(3, cap)) { chosen.push(b); used += w; }
+    }
+    return shuffle(chosen);
+  }
+  function stopPhysics() {
+    if (physics) {
+      const M = Matter; M.Runner.stop(physics.runner); M.Events.off(physics.engine); M.Events.off(physics.constraint);
+      M.Mouse.clearSourceEvents(physics.mouse); M.Composite.clear(physics.engine.world, false, true); M.Engine.clear(physics.engine); physics = null;
+    }
+    cancelAnimationFrame(raf); raf = 0;
+  }
+  // resample=false mantém os mesmos livros (redimensionar não sorteia de novo).
+  function makeShelf(resample = true) {
+    if (currentView !== "shelf") return;
+    stopPhysics();
+    if (resample || !sample.length) sample = chooseSample();
+    stage.innerHTML = ""; items = []; focusedBook = null; canvas = ctx = null;
+    const W = shelfAvailable(); shelfW = W; stage.style.width = W + "px"; lastWidth = scroller.clientWidth;
+    if (!sample.length) { stage.style.height = "220px"; stage.innerHTML = '<p class="shelf-empty">No books in this aisle.</p>'; return; }
+    const raw = sample.map(measure), sum = raw.reduce((n, d) => n + d.w, 0);
+    const scale = Math.min(sample.length >= 5 ? 1.65 : 1.18, W * CONFIG.maxShelfFill / sum), hs = W < 450 ? .82 : 1;
+    const H = Math.ceil(Math.max(...raw.map(d => d.h * hs)) + (W < 650 ? 28 : 58)); shelfH = H; stage.style.height = H + "px";
+
+    canvas = document.createElement("canvas"); canvas.className = "shelf-canvas"; canvas.setAttribute("aria-hidden", "true");
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    const dpr = Math.min(Math.max(1, Math.round(devicePixelRatio || 1)), 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); stage.append(canvas);
+    ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const M = Matter;
+    const engine = M ? M.Engine.create({ enableSleeping: true, positionIterations: 14, velocityIterations: 10 }) : null;
+    const occupied = sum * scale, gap = Math.min(10, (W - occupied) / Math.max(1, sample.length + 1));
+    let x = (W - occupied - gap * (sample.length - 1)) / 2;
+    if (engine) {
+      const o = { isStatic: true, friction: .85, frictionStatic: 1.1, restitution: 0 };
+      M.Composite.add(engine.world, [M.Bodies.rectangle(W / 2, H + 25, W + 100, 50, o), M.Bodies.rectangle(-25, H / 2, 50, H * 3, o), M.Bodies.rectangle(W + 25, H / 2, 50, H * 3, o), M.Bodies.rectangle(W / 2, -25, W + 100, 50, o)]);
+    }
+    const keys = document.createElement("div"); keys.className = "sr-only"; keys.setAttribute("role", "group"); keys.setAttribute("aria-label", "Books on the shelf"); stage.append(keys);
+    const lean = Math.random() < .5 ? -1 : 1;
+    sample.forEach((b, i) => {
+      const w = raw[i].w * scale, h = raw[i].h * hs, a = aisleOf(b);
+      const angle = lean * (CONFIG.initialLeanMin + Math.random() * (CONFIG.initialLeanMax - CONFIG.initialLeanMin)) * Math.PI / 180;
+      const half = (h * Math.cos(angle) + w * Math.abs(Math.sin(angle))) / 2, position = { x: x + w / 2, y: H - half - .5 };
+      const body = engine ? M.Bodies.rectangle(position.x, position.y, w, h, { label: b.id, angle, density: CONFIG.bookDensity, friction: CONFIG.bookFriction, frictionStatic: CONFIG.bookStaticFriction, frictionAir: CONFIG.bookAirFriction, restitution: 0, slop: .025 }) : { position, angle };
+      items.push({ b, a, w, h, body }); if (engine) M.Composite.add(engine.world, body); x += w + gap;
+      const k = document.createElement("button"); k.type = "button"; k.textContent = `${b.short} — ${b.author}`;
+      k.addEventListener("focus", () => { focusedBook = b.id; drawShelf(); });
+      k.addEventListener("blur", () => { focusedBook = null; drawShelf(); });
+      k.addEventListener("click", () => openBook(b)); keys.append(k);
+    });
+
+    const hit = p => {
+      if (engine) { const hits = M.Query.point(items.map(it => it.body), p); return items.find(it => it.body === hits[hits.length - 1]); }
+      return [...items].reverse().find(it => { const dx = p.x - it.body.position.x, dy = p.y - it.body.position.y, a = it.body.angle || 0; return Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) <= it.w / 2 && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) <= it.h / 2; });
+    };
+    const pt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+    let down = null;
+    canvas.addEventListener("pointerdown", e => { if (e.button !== 0) return; const p = pt(e), it = hit(p); down = it ? { id: e.pointerId, it, p, moved: false } : null; if (it) canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", e => { const p = pt(e); if (down && down.id === e.pointerId && Math.hypot(p.x - down.p.x, p.y - down.p.y) > 6) down.moved = true; canvas.style.cursor = down ? "grabbing" : hit(p) ? "grab" : "default"; });
+    canvas.addEventListener("pointerup", e => { if (!down || down.id !== e.pointerId) return; const d = down; down = null; canvas.style.cursor = "grab"; if (!d.moved && hit(pt(e)) === d.it) setTimeout(() => { if (currentView === "shelf") openBook(d.it.b); }, 0); });
+    canvas.addEventListener("pointercancel", () => { down = null; });
+
+    if (engine) {
+      const mouse = M.Mouse.create(canvas); M.Mouse.setScale(mouse, { x: W / canvas.clientWidth, y: H / canvas.clientHeight });
+      const constraint = M.MouseConstraint.create(engine, { mouse, constraint: { stiffness: CONFIG.dragStiffness, damping: CONFIG.dragDamping, render: { visible: false } } });
+      M.Composite.add(engine.world, constraint);
+      ["wheel", "mousewheel", "DOMMouseScroll"].forEach(ev => canvas.removeEventListener(ev, mouse.mousewheel));
+      const runner = M.Runner.create(); physics = { engine, runner, constraint, mouse }; M.Runner.run(runner, engine);
+      const loop = () => { if (currentView !== "shelf" || !physics) return; drawShelf(); raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+    }
+    drawShelf();
+  }
+  function drawShelf() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, shelfW, shelfH);
+    for (const { b, a, w, h, body } of items) {
+      ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle || 0);
+      ctx.fillStyle = "#fbf8f4"; ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.strokeStyle = "#e4ded4"; ctx.lineWidth = 1; ctx.strokeRect(-w / 2 + .5, -h / 2 + .5, w - 1, h - 1);
+      ctx.fillStyle = "#fffdf9"; ctx.fillRect(-w / 2 + 1, -h / 2 + 1, Math.min(2, w / 12), h - 2);
+      const band = Math.max(16, h * .12), g = ctx.createLinearGradient(0, h / 2 - band, 0, h / 2);
+      g.addColorStop(0, a.from); g.addColorStop(1, a.to); ctx.fillStyle = g; ctx.fillRect(-w / 2 + 1, h / 2 - band, w - 2, band - 1);
+      ctx.fillStyle = "#141414"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      let yf = Math.min(12, w * .36); ctx.font = `400 ${yf}px ${SANS}`;
+      const yl = ctx.measureText(b.year).width; if (yl > w - 5) { yf = Math.max(7, yf * (w - 5) / yl); ctx.font = `400 ${yf}px ${SANS}`; }
+      ctx.fillText(b.year, 0, -h / 2 + 12);
+      if (b.main) { ctx.fillStyle = "#ffc4e1"; ctx.strokeStyle = "#141414"; ctx.beginPath(); ctx.arc(0, -h / 2 + 26, Math.min(5, w * .16), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#141414"; }
+      const start = -h / 2 + (b.main ? 36 : 24), end = h / 2 - band - 7, len = end - start;
+      ctx.translate(0, (start + end) / 2); ctx.rotate(-Math.PI / 2);
+      let fs = Math.min(44, w * .76); ctx.font = `500 ${fs}px ${SANS}`;
+      const tw = ctx.measureText(b.short).width; if (tw > len) { fs *= len / tw; ctx.font = `500 ${Math.max(6, fs)}px ${SANS}`; }
+      ctx.fillText(b.short, 0, 0, Math.max(1, len)); ctx.restore();
+      if (focusedBook === b.id) { ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle || 0); ctx.strokeStyle = "#ffc414"; ctx.lineWidth = 2; ctx.strokeRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4); ctx.restore(); }
+    }
+  }
+  function goShelf({ resample = true, scroll = true } = {}) {
+    show("shelf", scroll); renderAisles(); makeShelf(resample);
+    updateHash(selectedAisles.size ? "aisles=" + [...selectedAisles].map(encodeURIComponent).join(",") : "");
+  }
+  function setAisle(name, exclusive = false) {
+    if (exclusive) selectedAisles = new Set([name]);
+    else if (selectedAisles.has(name)) selectedAisles.delete(name); else selectedAisles.add(name);
+    goShelf({ scroll: exclusive });
+  }
+
+  /* ---------- livro ---------- */
+  function coverHTML(b) {
+    const a = aisleOf(b), ratio = clamp(b.dimensions.width / b.dimensions.height, .5, .9);
+    return `<div class="cover" style="${colorStyle(a)};--ratio:${ratio}">
+<div class="cover-head"><div class="cover-meta"><span>${esc(b.year)}</span><span>${esc(b.publisher)}</span></div>
+<div><h2 class="cover-title${b.short.length > 38 ? " long" : ""}">${esc(b.short)}</h2>${b.author ? `<p class="cover-author">${esc(b.author)}</p>` : ""}${b.subtitle ? `<p class="cover-sub">${esc(b.subtitle)}</p>` : ""}</div></div>
+<div class="cover-gradient" aria-hidden="true"></div>
+<div class="cover-end">${b.language ? `<span>${esc(b.language)}</span>` : ""}${b.translator ? `<span>Translator / ${esc(b.translator)}</span>` : ""}</div>
+${b.main ? `<button class="pick" data-pick-open aria-label="Maia’s Pick: see all picks">${pickSeal("seal-cover")}</button>` : ""}</div>`;
+  }
+  const firstSentence = s => { const m = /[.!?](?=\s|$)/.exec(s); return m ? `<strong>${esc(s.slice(0, m.index + 1))}</strong>${esc(s.slice(m.index + 1))}` : esc(s); };
+  function openBook(b, { scroll = true, from = currentView } = {}) {
+    if (!b) return;
+    const old = currentBook; if (from !== "detail") previousView = from; currentBook = b;
+    const a = aisleOf(b);
+    const list = previousView === "search" ? searchResults() : filteredBooks().slice().sort(byAisleTitle);
+    const i = list.indexOf(b), oi = list.indexOf(old);
+    const slide = from === "detail" && oi >= 0 && i !== oi ? (i > oi ? "slide-next" : "slide-prev") : "";
+    const facts = [["Author", b.author], ["Translator", b.translator], ["Additional texts", b.extra], ["Publisher", b.publisher], ["Year", b.year], ["Language", b.language], ["Pages", b.hasPages ? b.pages : ""], ["Format", b.format], ["Cover & illustrations", b.art], ["ISBN / ISSN", b.isbn]].filter(([, v]) => v);
+    $("detail-view").innerHTML = `<div class="detail-nav"><button class="action" data-back>← ${previousView === "search" ? "Search" : "Bookshelf"}</button>
+<div class="pair"><button class="action" data-neighbor="${esc(list[i - 1]?.id || "")}" ${i <= 0 ? "disabled" : ""} aria-label="Previous book">←</button><button class="action" data-neighbor="${esc(list[i + 1]?.id || "")}" ${i < 0 || i === list.length - 1 ? "disabled" : ""} aria-label="Next book">→</button></div></div>
+<div class="detail-layout ${slide}">
+<div class="cover-side" style="${colorStyle(a)}">${coverHTML(b)}
+<div class="cover-edge"><span class="versal">Library aisle</span><button class="aisle-tag" data-book-aisle="${esc(b.category)}"><span>${esc(b.category || "Unclassified")}</span><span aria-hidden="true">↗</span></button></div></div>
+<div class="reading">
+<article class="folder" style="--tab:var(--ouro)"><div class="folder-tab">01 / THE BOOK</div><div class="folder-body"><h2>the book</h2><p lang="en">${firstSentence(b.what || "—")}</p></div></article>
+${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder-tab">02 / READ IT WHEN</div><div class="folder-body"><h2>read it when</h2><p lang="en">${esc(b.when)}</p></div></article>` : ""}
+<div><div class="section-label"><span class="versal">03 / Tags</span></div><div class="marquee" tabindex="0" aria-label="Book tags; drag to browse"><div class="marquee-track"></div></div></div>
+<div class="facts">${facts.map(([k, v]) => `<div class="fact"><span class="versal">${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
+</div></div>`;
+    show("detail", scroll); initMarquee($("detail-view").querySelector(".marquee"), b.tags);
+    updateHash(encodeURIComponent(b.id)); announce(`${b.title}, ${b.author}`);
+  }
+  function initMarquee(el, tags) {
+    const track = el.querySelector(".marquee-track");
+    if (!tags.length) { track.textContent = "—"; return; }
+    track.innerHTML = `<div class="marquee-group">${tags.map(t => `<button class="tag-btn" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
+    const group = track.firstElementChild; let base = group.getBoundingClientRect().width;
+    const copies = Math.max(2, Math.ceil(el.clientWidth / Math.max(1, base)) + 2);
+    for (let i = 1; i < copies; i++) { const c = group.cloneNode(true); c.setAttribute("aria-hidden", "true"); c.querySelectorAll("button").forEach(x => x.tabIndex = -1); track.append(c); }
+    let pos = 0, v = 0, frame = 0, prev = 0, p = null, visible = true, hover = false, focus = false, blocked = 0;
+    const io = new IntersectionObserver(e => { visible = e[0].isIntersecting; }); io.observe(el);
+    const render = () => { base = group.getBoundingClientRect().width || base; if (base) pos = ((pos % base) + base) % base; track.style.transform = `translateX(${-pos}px)`; };
+    const run = t => {
+      const dt = prev ? Math.min(.05, (t - prev) / 1000) : 0; prev = t;
+      if (!p && visible && !focus) { if (!reduced.matches && !hover) pos += CONFIG.marqueeSpeed * dt; if (Math.abs(v) > 1) { pos += v * dt; v *= Math.pow(.12, dt); } }
+      render(); frame = requestAnimationFrame(run);
+    };
+    frame = requestAnimationFrame(run);
+    const handlers = {
+      pointerdown: e => { if (e.button !== 0) return; p = { id: e.pointerId, start: e.clientX, last: e.clientX, t: performance.now(), moved: false }; v = 0; },
+      pointermove: e => {
+        if (!p || p.id !== e.pointerId) return; const t = performance.now(), dx = e.clientX - p.last;
+        if (!p.moved && Math.abs(e.clientX - p.start) > 5) { p.moved = true; el.setPointerCapture(e.pointerId); }
+        if (p.moved) { pos -= dx; v = clamp(-dx / Math.max(8, t - p.t) * 1000, -1200, 1200); render(); e.preventDefault(); }
+        p.last = e.clientX; p.t = t;
+      },
+      pointerup: () => { if (p?.moved) blocked = Date.now() + 300; p = null; },
+      pointercancel: () => { p = null; v = 0; },
+      click: e => { const btn = e.target.closest("[data-tag]"); if (btn && Date.now() < blocked) e.stopPropagation(); },
+      wheel: e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); pos += e.deltaX; render(); } },
+      keydown: e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); pos += e.key === "ArrowLeft" ? -65 : 65; render(); } },
+      mouseenter: () => { hover = true; }, mouseleave: () => { hover = false; },
+      focusin: e => { focus = true; const btn = e.target.closest("button"); if (btn) { const r = btn.getBoundingClientRect(), a = el.getBoundingClientRect(); if (r.left < a.left || r.right > a.right) { pos += r.left - a.left - 8; render(); } } },
+      focusout: e => { if (!el.contains(e.relatedTarget)) focus = false; },
+    };
+    for (const [ev, fn] of Object.entries(handlers)) el.addEventListener(ev, fn, { passive: ev !== "wheel" && ev !== "pointermove", capture: ev === "click" });
+    marqueeCleanup = () => { cancelAnimationFrame(frame); io.disconnect(); for (const [ev, fn] of Object.entries(handlers)) el.removeEventListener(ev, fn, { capture: ev === "click" }); };
+  }
+
+  /* ---------- busca ---------- */
+  const allTags = () => [...new Set(books.flatMap(b => b.tags))].sort((a, b) => a.localeCompare(b, "en"));
+  function matches(b) {
+    const q = fold(search.q.trim());
+    if (q && !q.split(/\s+/).every(w => b.haystack.includes(w))) return false;
+    if (search.pick && !b.main) return false;
+    if (search.tags.size) { const t = [...search.tags]; if (search.mode === "all" ? !t.every(x => b.tags.includes(x)) : !t.some(x => b.tags.includes(x))) return false; }
+    return true;
+  }
+  const searchResults = () => books.filter(matches).sort(byAisleTitle);
+  function searchHash() {
+    const p = new URLSearchParams();
+    if (search.q.trim()) p.set("q", search.q.trim());
+    if (search.tags.size) p.set("tags", [...search.tags].join(","));
+    if (search.tags.size > 1) p.set("match", search.mode);
+    if (search.pick) p.set("pick", "1");
+    const s = p.toString(); return "search" + (s ? "?" + s : "");
+  }
+  function openSearch({ tag = null, pick = false, keep = false, scroll = true } = {}) {
+    if (!keep) { search.q = ""; search.tags = new Set(tag ? [tag] : []); search.mode = "all"; search.pick = pick; }
+    show("search", scroll);
+    $("search-view").innerHTML = `<div class="search-head"><button class="action" data-back-shelf>← Bookshelf</button>
+<h2>Search <em>the library.</em></h2>
+<label class="search-box"><span class="versal">Title, author or tag</span><input class="search-input" id="q" type="search" placeholder="Le Guin, hope, Krenak…" autocomplete="off" spellcheck="false"></label></div>
+<div class="filters"><div class="section-label"><span class="versal">Selections and tags</span>
+<span class="match-control"><button data-mode="all" aria-pressed="${search.mode === "all"}">Match all</button><button data-mode="any" aria-pressed="${search.mode === "any"}">Match any</button><button data-clear>Clear</button></span></div>
+<div class="tag-options" id="tag-options" role="group" aria-label="Selections and tags" tabindex="0"></div></div>
+<div class="results"><div class="section-label"><span class="versal">Books found</span><span class="mono" id="count"></span></div><div id="result-list"></div></div>`;
+    const input = $("q"); input.value = search.q;
+    input.addEventListener("input", () => { search.q = input.value; renderOptions(); renderResults(); });
+    $("tag-options").addEventListener("keydown", e => { if (e.target === e.currentTarget && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); e.currentTarget.scrollBy({ left: (e.key === "ArrowLeft" ? -1 : 1) * 240, behavior: reduced.matches ? "auto" : "smooth" }); } });
+    renderOptions(); renderResults();
+  }
+  function renderOptions() {
+    const q = fold(search.q.trim()), hit = t => !!q && fold(t).includes(q);
+    const tags = allTags().sort((a, b) => Number(search.tags.has(b)) - Number(search.tags.has(a)) || Number(hit(b)) - Number(hit(a)) || a.localeCompare(b, "en"));
+    const picks = books.filter(b => b.main).length;
+    $("tag-options").innerHTML = `<button class="pick-choice" data-pick aria-pressed="${search.pick}">${pen()}${pickSeal("seal-chip")}<span class="label">Maia’s Pick<span class="mono">${picks} books</span></span></button>`
+      + tags.map(t => `<button class="tag-choice${hit(t) ? " hit" : ""}" data-search-tag="${esc(t)}" aria-pressed="${search.tags.has(t)}">${pen()}<span>${esc(t)}</span><span class="mono">${books.filter(b => b.tags.includes(t)).length}</span></button>`).join("");
+  }
+  function renderResults() {
+    const result = searchResults();
+    const row = b => `<button class="result-row" data-result="${esc(b.id)}"><span class="mini" aria-hidden="true" style="${colorStyle(aisleOf(b))}"><span class="mini-title">${esc(b.short)}</span><span class="mini-gradient"></span><span class="mini-end"></span></span><span class="result-title">${esc(b.title)}${b.main ? '<span class="dot" title="Maia’s Pick"></span><span class="sr-only"> (Maia’s Pick)</span>' : ""}</span><span class="result-author">${esc(b.author)}</span><span class="result-year mono">${esc(b.year)}</span><span class="result-arrow" aria-hidden="true">↗</span></button>`;
+    $("result-list").innerHTML = result.length ? [...AISLES, UNKNOWN].map(a => {
+      const group = result.filter(b => aisleOf(b) === a);
+      return group.length ? `<section class="result-group" style="${colorStyle(a)}"><h3 class="result-aisle"><i class="swatch"></i>${esc(a.name)}</h3>${group.map(row).join("")}</section>` : "";
+    }).join("") : '<p class="result-empty">No books match this search.</p>';
+    $("count").textContent = `${result.length} / ${books.length}`;
+    announce(`${result.length} books found`);
+    updateHash(searchHash());
+  }
+
+  /* ---------- cliques ---------- */
+  root.addEventListener("click", e => {
+    const el = e.target.closest("button"); if (!el) return; const d = el.dataset;
+    if (el.hasAttribute("data-open-search")) openSearch();
+    else if (d.aisle) { setAisle(d.aisle); $("aisle-grid").querySelector(`[data-aisle="${CSS.escape(d.aisle)}"]`)?.focus({ preventScroll: true }); }
+    else if (d.bookAisle !== undefined) setAisle(d.bookAisle, true);
+    else if (el.hasAttribute("data-back")) previousView === "search" ? openSearch({ keep: true }) : goShelf({ resample: false });
+    else if (el.hasAttribute("data-back-shelf")) goShelf({ resample: false });
+    else if (d.neighbor) openBook(books.find(b => b.id === d.neighbor), { from: "detail", scroll: false });
+    else if (d.result) openBook(books.find(b => b.id === d.result), { from: "search" });
+    else if (d.tag) openSearch({ tag: d.tag });
+    else if (el.hasAttribute("data-pick-open")) openSearch({ pick: true });
+    else if (el.hasAttribute("data-pick")) { search.pick = !search.pick; el.setAttribute("aria-pressed", search.pick); renderResults(); }
+    else if (d.searchTag) { const t = d.searchTag; search.tags.has(t) ? search.tags.delete(t) : search.tags.add(t); el.setAttribute("aria-pressed", search.tags.has(t)); renderResults(); }
+    else if (d.mode) { search.mode = d.mode; $("search-view").querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === search.mode)); renderResults(); }
+    else if (el.hasAttribute("data-clear")) { search.q = ""; search.tags.clear(); search.pick = false; $("q").value = ""; renderOptions(); renderResults(); }
+    else if (el.hasAttribute("data-retry")) init();
+  });
+
+  /* ---------- endereço, tamanho, início ---------- */
+  function readHash() {
+    const h = location.hash.slice(1);
+    if (h.startsWith("search")) {
+      const p = new URLSearchParams(h.slice(7)), tags = allTags();
+      search.q = p.get("q") || ""; search.tags = new Set((p.get("tags") || "").split(",").filter(t => tags.includes(t)));
+      search.mode = p.get("match") === "any" ? "any" : "all"; search.pick = p.get("pick") === "1";
+      openSearch({ keep: true, scroll: false });
+    } else if (h.startsWith("aisles=")) {
+      selectedAisles = new Set(h.slice(7).split(",").map(decodeURIComponent).filter(x => AISLES.some(a => a.name === x)));
+      goShelf({ scroll: false });
+    } else {
+      const b = books.find(x => x.id === decodeURIComponent(h));
+      goShelf({ scroll: false });
+      if (b) openBook(b, { scroll: false, from: "shelf" });
+    }
+  }
+  const onHash = () => { if (books.length) readHash(); };
+  const ro = new ResizeObserver(() => {
+    if (currentView === "shelf" && books.length && Math.abs(scroller.clientWidth - lastWidth) > 25) makeShelf(false);
+  });
+
+  async function init() {
+    $("loading").hidden = false; $("loading").innerHTML = "<p>[ loading ]</p>";
+    const url = host.getAttribute("csv") || CONFIG.csv;
+    try {
+      const [text, M] = await Promise.all([
+        fetch(url, { cache: "no-cache", signal: AbortSignal.timeout ? AbortSignal.timeout(CONFIG.fetchTimeout) : undefined }).then(r => { if (!r.ok) throw Error("HTTP " + r.status); return r.text(); }),
+        loadMatter(),
+      ]);
+      Matter = M;
+      books = parseCSV(text).map(normalize);
+      if (!books.length) throw Error("Empty CSV");
+    } catch (err) {
+      console.warn("biblioteca:", err);
+      $("loading").innerHTML = '<p>[ the library could not be loaded ]</p><button class="action" data-retry>Try again</button>';
+      return;
+    }
+    await document.fonts?.load(`500 20px ${SANS}`).catch(() => {});
+    $("loading").hidden = true;
+    readHash(); ro.observe(host);
+  }
+  addEventListener("hashchange", onHash);
+  init();
+  return () => { removeEventListener("hashchange", onHash); ro.disconnect(); stopPhysics(); if (marqueeCleanup) marqueeCleanup(); };
+}
+
+class OcpLivros extends HTMLElement {
+  connectedCallback() { if (!this._destroy) this._destroy = mount(this); }
+  disconnectedCallback() { if (this._destroy) { this._destroy(); this._destroy = null; } }
+}
+if (!customElements.get("ocp-livros")) customElements.define("ocp-livros", OcpLivros);
+})();
