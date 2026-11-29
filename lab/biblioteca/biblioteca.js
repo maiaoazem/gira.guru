@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=7" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=8" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -339,6 +339,15 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .trilha-tag .mono{font-size:10px;letter-spacing:.04em;color:#9c978f;font-weight:400}
 .trilha-tag:hover{color:var(--ouro-vivo)}
 .trilha-tag.vertical{transform:translate(-50%,-50%)}
+.trilha-figura .seg,.trilha-figura .roda{stroke-dasharray:100;stroke-dashoffset:100}
+.trilha-figura .tg,.trilha-figura .pt{opacity:0}
+.trilha-figura.ativa .seg,.trilha-figura.ativa .roda{animation:traca var(--d,.9s) var(--curva-portal) var(--t) both}
+.trilha-figura.ativa .tg,.trilha-figura.ativa .pt{animation:surge .45s ease var(--t) both}
+.trilha-figura.pronta .seg,.trilha-figura.pronta .roda{stroke-dashoffset:0}
+.trilha-figura.pronta .tg,.trilha-figura.pronta .pt{opacity:1}
+@keyframes traca{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes surge{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+@media(prefers-reduced-motion:reduce){.trilha-figura .seg,.trilha-figura .roda{stroke-dashoffset:0}.trilha-figura .tg,.trilha-figura .pt{opacity:1}}
 @media(max-width:650px){
   .shelf-count{font-size:10px;top:12px}
   .corner-pick{top:calc(12px + var(--badge) * .1)}
@@ -534,7 +543,7 @@ function mount(host) {
      corredor, +2 se são de corredores diferentes. Das 10 tags mais fortes, uma começa; cada passo
      escolhe, ao acaso entre as 5 mais fortes possíveis, uma conexão sempre mais fraca que a anterior,
      até 5 camadas. O nome (#7542) são as forças das linhas, de 1 a 9. */
-  let pairScore = null, top10 = [], maxPair = 1, trail = null;
+  let pairScore = null, top10 = [], maxPair = 1, trail = null, trailPlayed = false;
   function buildTrailGraph() {
     const tags = allTags(), byTag = new Map(tags.map(t => [t, books.filter(b => b.tags.includes(t))]));
     pairScore = new Map(); const power = new Map(tags.map(t => [t, 0]));
@@ -556,7 +565,7 @@ function mount(host) {
         if (!cand.length) break;
         const [t, v] = cand[Math.floor(Math.random() * cand.length)]; path.push(t); lines.push(v); prev = v;
       }
-      if (path.length >= 3 || tries === 29) { trail = { path, lines, name: "#" + lines.map(v => Math.max(1, Math.ceil(9 * v / maxPair))).join("") }; return; }
+      if (path.length >= 3 || tries === 29) { trailPlayed = false; trail = { path, lines, name: "#" + lines.map(v => Math.max(1, Math.ceil(9 * v / maxPair))).join("") }; return; }
     }
   }
   function drawTrail() {
@@ -568,26 +577,42 @@ function mount(host) {
     const Wd = vertical ? W : W, Hd = vertical ? len + 10 : 2 * Rmax + 8;
     const o = vertical ? { x: W / 2, y: 4 } : { x: Math.max(4, (W - len) / 2), y: Hd / 2 };
     const at = d => vertical ? [o.x, o.y + d] : [o.x + d, o.y];        // ponto no eixo, a d do ponto de tangência
+    // Animação em sequência, camada por camada: tag → linha → círculo (cada um com seu atraso --t).
+    const T = k => (k * 1.25).toFixed(2) + "s", TL = k => (k * 1.25 + .3).toFixed(2) + "s", TC = k => (k * 1.25 + .65).toFixed(2) + "s";
     let svg = `<svg viewBox="0 0 ${Wd} ${Hd}" height="${Hd}" aria-hidden="true">`;
     radii.slice().reverse().forEach((r, k) => { const i = n - 1 - k, [x, y] = at(r), a = .3 + .7 * (n > 1 ? i / (n - 1) : 1);
-      svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="rgba(251,248,244,${a})" stroke-width="1.2"/>`; });
-    const [ax, ay] = at(radii[0]), [bx, by] = at(len);
-    svg += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#fbf8f4" stroke-width="1.2"/>`;
-    svg += vertical ? `<path d="M${bx - 5} ${by - 9}L${bx} ${by}L${bx + 5} ${by - 9}" fill="none" stroke="#fbf8f4" stroke-width="1.2"/>` : `<path d="M${bx - 9} ${by - 5}L${bx} ${by}L${bx - 9} ${by + 5}" fill="none" stroke="#fbf8f4" stroke-width="1.2"/>`;
+      // o traço começa no ponto onde a linha chega ao círculo
+      svg += `<circle class="roda" pathLength="100" style="--t:${TC(i)}" transform="rotate(${vertical ? 90 : 0} ${x} ${y})" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="rgba(251,248,244,${a})" stroke-width="1.2"/>`; });
+    radii.forEach((r, i) => { const [x1, y1] = at(i ? 2 * radii[i - 1] : radii[0]), [x2, y2] = at(2 * r);
+      svg += `<line class="seg" pathLength="100" style="--t:${TL(i)};--d:.4s" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fbf8f4" stroke-width="1.2"/>`; });
+    const [ex, ey] = at(2 * radii[n - 1]), [bx, by] = at(len), tf = TL(n);
+    svg += `<line class="seg" pathLength="100" style="--t:${tf};--d:.4s" x1="${ex}" y1="${ey}" x2="${bx}" y2="${by}" stroke="#fbf8f4" stroke-width="1.2"/>`;
+    svg += `<path class="pt" style="--t:${(n * 1.25 + .65).toFixed(2)}s" d="${vertical ? `M${bx - 5} ${by - 9}L${bx} ${by}L${bx + 5} ${by - 9}` : `M${bx - 9} ${by - 5}L${bx} ${by}L${bx - 9} ${by + 5}`}" fill="none" stroke="#fbf8f4" stroke-width="1.2"/>`;
     trail.lines.forEach((v, i) => { const [x, y] = at(2 * radii[i]), d = Math.max(1, Math.ceil(9 * v / maxPair));
-      svg += `<circle cx="${x}" cy="${y}" r="2.6" fill="#f6b4d0"/><text x="${x + (vertical ? 10 : 5)}" y="${y + (vertical ? 4 : i % 2 ? -7 : 15)}" fill="#f6b4d0" font-family='"Courier Prime",monospace' font-size="11">${d}</text>`; });
+      svg += `<g class="pt" style="--t:${T(i + 1)}"><circle cx="${x}" cy="${y}" r="2.6" fill="#f6b4d0"/><text x="${x + (vertical ? 10 : 5)}" y="${y + (vertical ? 4 : i % 2 ? -7 : 15)}" fill="#f6b4d0" font-family='"Courier Prime",monospace' font-size="11">${d}</text></g>`; });
     svg += "</svg>";
     const labels = trail.path.map((t, i) => { const d = i ? radii[i - 1] + radii[i] : radii[0], [x, y] = at(d);
       const band = i ? (radii[i] - radii[i - 1]) * 2 : radii[0] * 2;
       // no computador os nomes alternam acima e abaixo da seta, para caberem; no celular ficam sobre ela
       const pos = vertical ? "vertical" : i % 2 ? "abaixo" : "acima", top = vertical ? y : i % 2 ? y + 12 : y - 12;
-      return `<button class="trilha-tag ${pos}" data-trail-tag="${esc(t)}" style="left:${x}px;top:${top}px;max-width:${Math.max(110, band * (vertical ? 3.2 : 1.9))}px"><span class="mono">0${i + 1}</span>${esc(t)}</button>`; }).join("");
-    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new>${ICON.again} Another connection</button></div><div class="trilha-figura">${svg}${labels}</div>`;
+      return `<button class="trilha-tag ${pos} tg" data-trail-tag="${esc(t)}" style="--t:${T(i)};left:${x}px;top:${top}px;max-width:${Math.max(110, band * (vertical ? 3.2 : 1.9))}px"><span class="mono">0${i + 1}</span>${esc(t)}</button>`; }).join("");
+    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new>${ICON.again} Another connection</button></div><div class="trilha-figura${trailPlayed ? " pronta" : ""}" id="trilha-figura">${svg}${labels}</div>`;
+    if (!trailPlayed) playTrailIfVisible();
   }
+  // toca a animação só quando a trilha entra na tela (uma vez por trilha sorteada)
+  function playTrailIfVisible() {
+    const f = $("trilha-figura"); if (!f || trailPlayed) return;
+    const r = f.getBoundingClientRect();
+    const seen = (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, innerHeight));
+    if (seen > .45 && currentView === "shelf") { trailPlayed = true; f.classList.add("ativa"); }
+  }
+  const trailIO = new IntersectionObserver(() => playTrailIfVisible(), { threshold: [0, .2, .4, .5, .6, .8, 1] });
   function goShelf({ resample = true, scroll = true } = {}) {
     const wasShelf = currentView === "shelf" && !$("shelf-view").hidden;
     show("shelf", scroll);
-    if (!wasShelf) { const t = $("shelf-title"); t.classList.remove("entra"); void t.offsetWidth; t.classList.add("entra"); newTrail(); drawTrail(); } renderAisles(); makeShelf(resample);
+    if (!wasShelf) { const t = $("shelf-title"); t.classList.remove("entra"); void t.offsetWidth; t.classList.add("entra"); }
+    renderAisles(); makeShelf(resample);
+    if (!wasShelf) { newTrail(); drawTrail(); }   // depois da estante montada, para saber se a trilha já está na tela
     updateHash(selectedAisles.size ? "aisles=" + [...selectedAisles].map(encodeURIComponent).join(",") : "");
   }
   function setAisle(name, exclusive = false) {
@@ -792,11 +817,11 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     await document.fonts?.load(`500 20px ${SANS}`).catch(() => {});
     $("loading").hidden = true;
     $("shelf-count").textContent = `+100 books / ${books.length} registered`;
-    readHash(); ro.observe(host);
+    readHash(); ro.observe(host); trailIO.observe($("trilha"));
   }
   addEventListener("hashchange", onHash);
   init();
-  return () => { removeEventListener("hashchange", onHash); ro.disconnect(); stopPhysics(); if (marqueeCleanup) marqueeCleanup(); };
+  return () => { removeEventListener("hashchange", onHash); ro.disconnect(); trailIO.disconnect(); stopPhysics(); if (marqueeCleanup) marqueeCleanup(); };
 }
 
 class OcpLivros extends HTMLElement {
