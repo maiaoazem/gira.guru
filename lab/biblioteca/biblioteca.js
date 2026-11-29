@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=6" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=7" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -90,6 +90,7 @@ const aislePen = code => `<svg class="pen" viewBox="0 0 180 60" preserveAspectRa
 const ICON = {
   left: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg>',
   right: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11.5M9 3.5 13.5 8 9 12.5"/></svg>',
+  again: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/></svg>',
   out: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>',
 };
 // O selo Maia's Pick (DS): disco rosa, texto em versal correndo no anel, fio interno e um M em serifa itálica.
@@ -324,6 +325,20 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
   .result-year{grid-column:3;grid-row:1/span 2}
   .result-arrow{grid-column:4;grid-row:1/span 2}
 }
+/* trilha: círculos tangentes (zona de conforto → crescimento) montados com as tags */
+.trilha{background:var(--tinta);color:var(--papel);padding:8px var(--gutter) 56px;border-top:1px solid rgba(251,248,244,.18)}
+.trilha-topo{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:22px 0 6px}
+.trilha-nome{margin:0;font-size:clamp(20px,2.4vw,30px);font-weight:500;letter-spacing:-.03em}
+.trilha-nome .mono{font-size:.8em;letter-spacing:0;margin-left:.35em;color:#f6b4d0}
+.trilha-nova{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#9c978f;padding:6px 0}
+.trilha-nova:hover{color:var(--papel)}
+.trilha-figura{position:relative}
+.trilha-figura svg{display:block;width:100%;overflow:visible}
+.trilha-tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--papel);text-align:center;font-size:12px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;padding:2px 4px;text-shadow:0 0 3px var(--tinta),0 0 6px var(--tinta),0 0 10px var(--tinta)}
+.trilha-tag.abaixo{transform:translate(-50%,0);flex-direction:column-reverse}
+.trilha-tag .mono{font-size:10px;letter-spacing:.04em;color:#9c978f;font-weight:400}
+.trilha-tag:hover{color:var(--ouro-vivo)}
+.trilha-tag.vertical{transform:translate(-50%,-50%)}
 @media(max-width:650px){
   .shelf-count{font-size:10px;top:12px}
   .corner-pick{top:calc(12px + var(--badge) * .1)}
@@ -350,6 +365,7 @@ function mount(host) {
       <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
       <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
     </div>
+    <div class="trilha" id="trilha" aria-label="A connection between tags"></div>
   </section>
   <section id="detail-view" class="view-light" hidden aria-label="Book"></section>
   <section id="search-view" class="view-light" hidden aria-label="Search"></section>
@@ -513,10 +529,65 @@ function mount(host) {
     ctx.font = `italic 400 ${r * .78}px "Cormorant Garamond",Georgia,serif`; ctx.fillText("M", 0, r * .04);
     ctx.restore();
   }
+  /* ---------- trilha de conexões ----------
+     Força entre duas tags: para cada par de livros (um com cada tag), +1 se os livros são do mesmo
+     corredor, +2 se são de corredores diferentes. Das 10 tags mais fortes, uma começa; cada passo
+     escolhe, ao acaso entre as 5 mais fortes possíveis, uma conexão sempre mais fraca que a anterior,
+     até 5 camadas. O nome (#7542) são as forças das linhas, de 1 a 9. */
+  let pairScore = null, top10 = [], maxPair = 1, trail = null;
+  function buildTrailGraph() {
+    const tags = allTags(), byTag = new Map(tags.map(t => [t, books.filter(b => b.tags.includes(t))]));
+    pairScore = new Map(); const power = new Map(tags.map(t => [t, 0]));
+    for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
+      let sc = 0; for (const a of byTag.get(tags[i])) for (const b of byTag.get(tags[j])) sc += a.category === b.category ? 1 : 2;
+      pairScore.set(tags[i] + "|" + tags[j], sc); pairScore.set(tags[j] + "|" + tags[i], sc);
+      power.set(tags[i], power.get(tags[i]) + sc); power.set(tags[j], power.get(tags[j]) + sc); maxPair = Math.max(maxPair, sc);
+    }
+    top10 = tags.sort((a, b) => power.get(b) - power.get(a)).slice(0, 10);
+  }
+  function newTrail() {
+    if (!pairScore) buildTrailGraph();
+    const tags = allTags();
+    for (let tries = 0; tries < 30; tries++) {
+      const path = [top10[Math.floor(Math.random() * top10.length)]], lines = []; let prev = Infinity;
+      while (path.length < 5) {
+        const cur = path[path.length - 1];
+        const cand = tags.filter(t => !path.includes(t)).map(t => [t, pairScore.get(cur + "|" + t)]).filter(([, v]) => v > 0 && v < prev).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        if (!cand.length) break;
+        const [t, v] = cand[Math.floor(Math.random() * cand.length)]; path.push(t); lines.push(v); prev = v;
+      }
+      if (path.length >= 3 || tries === 29) { trail = { path, lines, name: "#" + lines.map(v => Math.max(1, Math.ceil(9 * v / maxPair))).join("") }; return; }
+    }
+  }
+  function drawTrail() {
+    const box = $("trilha"); if (!trail) return;
+    const vertical = innerWidth <= 650, W = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2, n = trail.path.length;
+    const Rmax = vertical ? W / 2 - 4 : Math.min(clamp(W * .25, 200, 340), (W - 100) / 2);
+    const radii = trail.path.map((_, i) => Rmax * (.24 + .76 * (n > 1 ? i / (n - 1) : 1)));
+    const ext = 70, len = 2 * Rmax + ext;                             // eixo: do conforto ao crescimento
+    const Wd = vertical ? W : W, Hd = vertical ? len + 10 : 2 * Rmax + 8;
+    const o = vertical ? { x: W / 2, y: 4 } : { x: Math.max(4, (W - len) / 2), y: Hd / 2 };
+    const at = d => vertical ? [o.x, o.y + d] : [o.x + d, o.y];        // ponto no eixo, a d do ponto de tangência
+    let svg = `<svg viewBox="0 0 ${Wd} ${Hd}" height="${Hd}" aria-hidden="true">`;
+    radii.slice().reverse().forEach((r, k) => { const i = n - 1 - k, [x, y] = at(r), a = .3 + .7 * (n > 1 ? i / (n - 1) : 1);
+      svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="rgba(251,248,244,${a})" stroke-width="1.2"/>`; });
+    const [ax, ay] = at(radii[0]), [bx, by] = at(len);
+    svg += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#fbf8f4" stroke-width="1.2"/>`;
+    svg += vertical ? `<path d="M${bx - 5} ${by - 9}L${bx} ${by}L${bx + 5} ${by - 9}" fill="none" stroke="#fbf8f4" stroke-width="1.2"/>` : `<path d="M${bx - 9} ${by - 5}L${bx} ${by}L${bx - 9} ${by + 5}" fill="none" stroke="#fbf8f4" stroke-width="1.2"/>`;
+    trail.lines.forEach((v, i) => { const [x, y] = at(2 * radii[i]), d = Math.max(1, Math.ceil(9 * v / maxPair));
+      svg += `<circle cx="${x}" cy="${y}" r="2.6" fill="#f6b4d0"/><text x="${x + (vertical ? 10 : 5)}" y="${y + (vertical ? 4 : i % 2 ? -7 : 15)}" fill="#f6b4d0" font-family='"Courier Prime",monospace' font-size="11">${d}</text>`; });
+    svg += "</svg>";
+    const labels = trail.path.map((t, i) => { const d = i ? radii[i - 1] + radii[i] : radii[0], [x, y] = at(d);
+      const band = i ? (radii[i] - radii[i - 1]) * 2 : radii[0] * 2;
+      // no computador os nomes alternam acima e abaixo da seta, para caberem; no celular ficam sobre ela
+      const pos = vertical ? "vertical" : i % 2 ? "abaixo" : "acima", top = vertical ? y : i % 2 ? y + 12 : y - 12;
+      return `<button class="trilha-tag ${pos}" data-trail-tag="${esc(t)}" style="left:${x}px;top:${top}px;max-width:${Math.max(110, band * (vertical ? 3.2 : 1.9))}px"><span class="mono">0${i + 1}</span>${esc(t)}</button>`; }).join("");
+    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new>${ICON.again} Another connection</button></div><div class="trilha-figura">${svg}${labels}</div>`;
+  }
   function goShelf({ resample = true, scroll = true } = {}) {
     const wasShelf = currentView === "shelf" && !$("shelf-view").hidden;
     show("shelf", scroll);
-    if (!wasShelf) { const t = $("shelf-title"); t.classList.remove("entra"); void t.offsetWidth; t.classList.add("entra"); } renderAisles(); makeShelf(resample);
+    if (!wasShelf) { const t = $("shelf-title"); t.classList.remove("entra"); void t.offsetWidth; t.classList.add("entra"); newTrail(); drawTrail(); } renderAisles(); makeShelf(resample);
     updateHash(selectedAisles.size ? "aisles=" + [...selectedAisles].map(encodeURIComponent).join(",") : "");
   }
   function setAisle(name, exclusive = false) {
@@ -675,6 +746,8 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     else if (el.hasAttribute("data-pick")) { search.pick = !search.pick; refreshSearch(); }
     else if (d.searchTag) { const t = d.searchTag; search.tags.has(t) ? search.tags.delete(t) : search.tags.add(t); refreshSearch(); $("tag-options").scrollTo({ left: 0 }); }
     else if (el.hasAttribute("data-clear")) { search.q = ""; search.tags.clear(); search.pick = false; $("q").value = ""; refreshSearch(); }
+    else if (d.trailTag) openSearch({ tag: d.trailTag });
+    else if (el.hasAttribute("data-trail-new")) { newTrail(); drawTrail(); }
     else if (el.hasAttribute("data-retry")) init();
   });
 
@@ -697,7 +770,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
   }
   const onHash = () => { if (books.length) readHash(); };
   const ro = new ResizeObserver(() => {
-    if (currentView === "shelf" && books.length && Math.abs(scroller.clientWidth - lastWidth) > 25) makeShelf(false);
+    if (currentView === "shelf" && books.length && Math.abs(scroller.clientWidth - lastWidth) > 25) { makeShelf(false); drawTrail(); }
   });
 
   async function init() {
