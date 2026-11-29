@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=4" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=6" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -93,12 +93,20 @@ const ICON = {
   out: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>',
 };
 // O selo Maia's Pick (DS): disco rosa, texto em versal correndo no anel, fio interno e um M em serifa itálica.
-const pickSeal = id => `<svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
-<circle cx="60" cy="60" r="59.5" fill="#ffc4e1"/>
+const sealInner = id => `<circle cx="60" cy="60" r="59.5" fill="#ffc4e1"/>
 <circle cx="60" cy="60" r="34" fill="none" stroke="#141414" stroke-width="1.3"/>
 <path id="${id}" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0" fill="none"/>
 <text fill="#141414" font-family='"Instrument Sans",Arial,sans-serif' font-size="12.5" font-weight="500"><textPath href="#${id}" textLength="268" lengthAdjust="spacing">MAIA’S PICK · MAIA’S PICK · </textPath></text>
-<text x="60" y="60" dy=".34em" text-anchor="middle" fill="#141414" font-family='"Cormorant Garamond",Georgia,serif' font-style="italic" font-weight="400" font-size="46">M</text>
+<text x="60" y="60" dy=".34em" text-anchor="middle" fill="#141414" font-family='"Cormorant Garamond",Georgia,serif' font-style="italic" font-weight="400" font-size="46">M</text>`;
+const pickSeal = id => `<svg class="seal" viewBox="0 0 120 120" aria-hidden="true">${sealInner(id)}</svg>`;
+// O selo colado no canto da estante, com a borda de cima descolando (o verso do adesivo aparece dobrado).
+const CAP = "M17.9,18 A59.5,59.5 0 0,1 102.1,18 Z";
+const peeledSeal = id => `<svg class="seal peeled" viewBox="0 -4 120 124" aria-hidden="true" overflow="visible">
+<defs><clipPath id="${id}-cut"><rect x="-2" y="18" width="124" height="104"/></clipPath>
+<filter id="${id}-blur" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<linearGradient id="${id}-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3f6"/><stop offset="1" stop-color="#e9d3dd"/></linearGradient></defs>
+<g clip-path="url(#${id}-cut)">${sealInner(id)}</g>
+<g class="flap"><path class="flap-shadow" d="${CAP}" fill="#141414" opacity=".38" filter="url(#${id}-blur)" transform="translate(0 3)"/><path d="${CAP}" fill="url(#${id}-back)"/></g>
 </svg>`;
 
 function parseCSV(input) {
@@ -186,7 +194,17 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .loading .action:hover{background:var(--papel);color:var(--tinta)}
 
 /* estante */
-.shelf-zone{position:relative;background:var(--tinta);color:var(--papel);padding:12px 0 0;overflow:hidden}
+.shelf-zone{--badge:clamp(92px,10vw,140px);position:relative;background:var(--tinta);color:var(--papel);padding:calc(12px + var(--badge) * .8) 0 0;overflow:hidden}
+/* Maia's Pick colado no canto de cima, à esquerda: ~80% fora da estante, ~20% sobre ela. Leva à lista dos picks. */
+.corner-pick{position:absolute;top:12px;left:var(--gutter);width:var(--badge);aspect-ratio:120/124;z-index:3;transform:rotate(-14deg);transition:transform .45s var(--curva-portal);border-radius:50%}
+.corner-pick:hover{transform:rotate(-8deg) scale(1.04)}
+@media(min-width:651px){
+  .shelf-zone{--badge:clamp(110px,12vw,168px)}
+  .corner-pick{left:max(var(--gutter),calc(var(--pick-x,0px) - var(--badge) * .72));top:max(10px,calc(var(--pick-y,0px) - var(--badge) * .55))}
+}
+.corner-pick .seal{width:100%;height:auto;overflow:visible}
+.peeled .flap{transform-box:view-box;transform-origin:60px 18px;transform:scaleY(-.5);transition:transform .5s var(--curva-portal)}
+.corner-pick:hover .flap{transform:scaleY(-.82)}
 /* "the library" atrás dos livros: entra no rosa de Maia Oazem e escorre para o roxo-tinta do DS da marca (#5530c4, ~2,3:1 sobre o preto)
    toda vez que a estante aparece. */
 .shelf-title{position:absolute;left:0;right:0;top:4%;margin:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;user-select:none;z-index:0;line-height:.78;white-space:nowrap}
@@ -307,6 +325,9 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
   .result-arrow{grid-column:4;grid-row:1/span 2}
 }
 @media(max-width:650px){
+  .shelf-count{font-size:10px;top:12px}
+  .corner-pick{top:calc(12px + var(--badge) * .1)}
+  .shelf-title{top:40px}
   .aisle-grid{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gutter));padding:4px var(--gutter);gap:4px 20px}
   .aisle-grid::-webkit-scrollbar{display:none}
   .aisle-choice{font-size:13px;white-space:nowrap;flex:none}
@@ -324,7 +345,7 @@ function mount(host) {
 <div id="library" aria-label="Library">
   <div id="loading" class="loading"><p>[ loading ]</p></div>
   <section id="shelf-view" hidden aria-label="Bookshelf">
-    <div class="shelf-zone"><p class="shelf-count mono" id="shelf-count"></p><p class="shelf-title" id="shelf-title" aria-hidden="true"><span>the</span><span>library</span></p><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
+    <div class="shelf-zone"><button class="corner-pick" data-pick-open aria-label="Maia’s Pick: see the books">${peeledSeal("seal-corner")}</button><p class="shelf-count mono" id="shelf-count"></p><p class="shelf-title" id="shelf-title" aria-hidden="true"><span>the</span><span>library</span></p><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
     <div class="aisles">
       <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
       <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
@@ -406,6 +427,10 @@ function mount(host) {
     const engine = M ? M.Engine.create({ enableSleeping: true, positionIterations: 14, velocityIterations: 10 }) : null;
     const occupied = sum * scale, gap = Math.min(10, (W - occupied) / Math.max(1, sample.length + 1));
     let x = (W - occupied - gap * (sample.length - 1)) / 2;
+    // no computador, o selo do canto se aproxima da primeira lombada (posição passada ao CSS)
+    { const zone = scroller.parentElement, cs = getComputedStyle(scroller), pz = parseFloat(getComputedStyle(zone).paddingTop);
+      zone.style.setProperty("--pick-x", (parseFloat(cs.paddingLeft) + x) + "px");
+      zone.style.setProperty("--pick-y", (pz + H - raw[0].h * hs) + "px"); }
     if (engine) {
       const o = { isStatic: true, friction: .85, frictionStatic: 1.1, restitution: 0 };
       M.Composite.add(engine.world, [M.Bodies.rectangle(W / 2, H + 25, W + 100, 50, o), M.Bodies.rectangle(-25, H / 2, 50, H * 3, o), M.Bodies.rectangle(W + 25, H / 2, 50, H * 3, o), M.Bodies.rectangle(W / 2, -25, W + 100, 50, o)]);
