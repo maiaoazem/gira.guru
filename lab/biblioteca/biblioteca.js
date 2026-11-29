@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=2" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=3" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -22,9 +22,10 @@
    Vistas:
      estante  · física com matter.js (matter.min.js ao lado deste arquivo; sem ele, estante parada)
      livro    · capa, pastas "the book" / "read it when", tags e ficha
-     busca    · caixa única (título, autor ou tag) + Maia's Pick + tags
+     busca    · caixa única (título, autor ou tag; se nada aparece, palavras inteiras da descrição)
+                + Maia's Pick (sempre visível) + só as tags que ainda fazem par
 
-   Endereços: #B-004 (um livro) · #aisles=… (corredores) · #search?q=…&tags=…&match=all&pick=1
+   Endereços: #B-004 (um livro) · #aisles=… (corredores) · #search?q=…&tags=…&pick=1
    O módulo é isolado (Shadow DOM). As fontes vêm da pasta fonts/ ao lado deste arquivo.
    Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
    ===================================================================== */
@@ -139,6 +140,7 @@ function normalize(r, i) {
     what: m ? full.slice(0, m.index).trim() : full, when: m ? full.slice(m.index + m[0].length).trim() : "",
   };
   b.haystack = fold([b.title, b.author, b.tags.join(" ")].join(" "));
+  b.words = new Set(fold(full).split(/[^a-z0-9]+/).filter(Boolean));   // palavras inteiras da descrição
   return b;
 }
 
@@ -184,7 +186,12 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .loading .action:hover{background:var(--papel);color:var(--tinta)}
 
 /* estante */
-.shelf-zone{background:var(--tinta);color:var(--papel);padding:12px 0 0;overflow:hidden}
+.shelf-zone{position:relative;background:var(--tinta);color:var(--papel);padding:12px 0 0;overflow:hidden}
+/* "the library" no rosa de Maia Oazem, atrás dos livros: the pequeno, library grande */
+.shelf-title{position:absolute;left:0;right:0;top:4%;margin:0;display:flex;flex-direction:column;align-items:center;color:#f6b4d0;pointer-events:none;user-select:none;z-index:0;line-height:.78;white-space:nowrap}
+.shelf-title span:first-child{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(30px,5.5vw,84px);letter-spacing:-.01em;line-height:1}
+.shelf-title span:last-child{font-family:var(--sans);font-weight:500;font-size:clamp(110px,29vw,400px);letter-spacing:-.065em;margin-left:-.06em}
+.shelf-scroll{position:relative;z-index:1}
 .shelf-scroll{padding:0 var(--gutter)}
 .stage{position:relative;isolation:isolate}
 .stage:after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--papel);opacity:.55;pointer-events:none}
@@ -267,8 +274,10 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .pick-choice .label{display:flex;flex-direction:column;gap:3px;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
 .results{padding:0 var(--gutter) 30px}
 .results>.section-label{padding-top:18px}
+.results.from-desc{background:#e9e5de}
+.results.from-desc .result-row:hover{background:var(--papel)}
 .result-group{margin-top:20px}
-.result-aisle{display:flex;align-items:center;gap:9px;padding:13px 0;font-size:15px;letter-spacing:0;border-bottom:1px solid var(--tinta)}
+.result-aisle{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:13px 0;font-size:15px;letter-spacing:0;border-bottom:1px solid var(--tinta)}
 .result-row{width:100%;display:grid;grid-template-columns:65px minmax(0,1fr) minmax(100px,25%) 60px 20px;gap:18px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid}
 .result-row:hover{background:var(--rosa)}
 .result-title{font-size:clamp(18px,2.6vw,35px);line-height:1.02;letter-spacing:-.035em;font-weight:500;overflow-wrap:anywhere}
@@ -310,7 +319,7 @@ function mount(host) {
 <div id="library" aria-label="Library">
   <div id="loading" class="loading"><p>[ loading ]</p></div>
   <section id="shelf-view" hidden aria-label="Bookshelf">
-    <div class="shelf-zone"><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
+    <div class="shelf-zone"><p class="shelf-title" aria-hidden="true"><span>the</span><span>library</span></p><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
     <div class="aisles">
       <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
       <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
@@ -325,7 +334,7 @@ function mount(host) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   let books = [], selectedAisles = new Set(), currentView = "shelf", currentBook = null, previousView = "shelf";
-  const search = { q: "", tags: new Set(), mode: "all", pick: false };
+  const search = { q: "", tags: new Set(), pick: false };
   let items = [], sample = [], physics = null, raf = 0, marqueeCleanup = null, lastWidth = 0;
   let canvas = null, ctx = null, shelfW = 0, shelfH = 0, focusedBook = null, Matter = null;
 
@@ -556,51 +565,64 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
 
   /* ---------- busca ---------- */
   const allTags = () => [...new Set(books.flatMap(b => b.tags))].sort((a, b) => a.localeCompare(b, "en"));
-  function matches(b) {
-    const q = fold(search.q.trim());
-    if (q && !q.split(/\s+/).every(w => b.haystack.includes(w))) return false;
-    if (search.pick && !b.main) return false;
-    if (search.tags.size) { const t = [...search.tags]; if (search.mode === "all" ? !t.every(x => b.tags.includes(x)) : !t.some(x => b.tags.includes(x))) return false; }
-    return true;
+  // Filtros da busca: texto (título, autor, tag), Maia's Pick e tags (sempre todas as escolhidas).
+  // Se o texto não encontra nenhum livro, procura palavras inteiras na descrição.
+  const queryWords = () => fold(search.q.trim()).split(/\s+/).filter(Boolean);
+  const passFilters = b => (!search.pick || b.main) && [...search.tags].every(t => b.tags.includes(t));
+  function searchState() {
+    const w = queryWords();
+    const main = books.filter(b => passFilters(b) && w.every(x => b.haystack.includes(x)));
+    if (main.length || !w.length) return { list: main.sort(byAisleTitle), inDescription: false };
+    const desc = books.filter(b => passFilters(b) && w.every(x => b.words.has(x)));
+    return { list: desc.sort(byAisleTitle), inDescription: desc.length > 0 };
   }
-  const searchResults = () => books.filter(matches).sort(byAisleTitle);
+  const searchResults = () => searchState().list;
   function searchHash() {
     const p = new URLSearchParams();
     if (search.q.trim()) p.set("q", search.q.trim());
     if (search.tags.size) p.set("tags", [...search.tags].join(","));
-    if (search.tags.size > 1) p.set("match", search.mode);
     if (search.pick) p.set("pick", "1");
     const s = p.toString(); return "search" + (s ? "?" + s : "");
   }
   function openSearch({ tag = null, pick = false, keep = false, scroll = true } = {}) {
-    if (!keep) { search.q = ""; search.tags = new Set(tag ? [tag] : []); search.mode = "all"; search.pick = pick; }
+    if (!keep) { search.q = ""; search.tags = new Set(tag ? [tag] : []); search.pick = pick; }
     show("search", scroll);
     $("search-view").innerHTML = `<div class="search-head"><button class="action" data-back-shelf>${ICON.left} Bookshelf</button>
 <h2>Search <em>the library.</em></h2>
-<label class="search-box"><span class="versal">Title, author or tag</span><input class="search-input" id="q" type="search" placeholder="Le Guin, hope, Krenak…" autocomplete="off" spellcheck="false"></label></div>
+<label class="search-box"><span class="versal">Title, author or tag (or a word from the description)</span><input class="search-input" id="q" type="search" placeholder="Le Guin, hope, Krenak…" autocomplete="off" spellcheck="false"></label></div>
 <div class="filters"><div class="section-label"><span class="versal">Selections and tags</span>
-<span class="match-control"><button data-mode="all" aria-pressed="${search.mode === "all"}">Match all</button><button data-mode="any" aria-pressed="${search.mode === "any"}">Match any</button><button data-clear>Clear</button></span></div>
+<span class="match-control"><button data-clear>Clear</button></span></div>
 <div class="tag-options" id="tag-options" role="group" aria-label="Selections and tags" tabindex="0"></div></div>
-<div class="results"><div class="section-label"><span class="versal">Books found</span><span class="mono" id="count"></span></div><div id="result-list"></div></div>`;
+<div class="results" id="results"><div class="section-label"><span class="versal" id="found-label">Books found</span><span class="mono" id="count"></span></div><div id="result-list"></div></div>`;
     const input = $("q"); input.value = search.q;
-    input.addEventListener("input", () => { search.q = input.value; renderOptions(); renderResults(); });
+    input.addEventListener("input", () => { search.q = input.value; refreshSearch(); });
     $("tag-options").addEventListener("keydown", e => { if (e.target === e.currentTarget && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); e.currentTarget.scrollBy({ left: (e.key === "ArrowLeft" ? -1 : 1) * 240, behavior: reduced.matches ? "auto" : "smooth" }); } });
-    renderOptions(); renderResults();
+    refreshSearch();
   }
-  function renderOptions() {
+  function refreshSearch() { const st = searchState(); renderOptions(st); renderResults(st); }
+  // Só aparecem as tags que ainda fazem par com o que está escolhido (tags dos livros encontrados),
+  // ordenadas por quantos livros sobrariam. O Maia's Pick nunca some.
+  function renderOptions(state = searchState()) {
     const q = fold(search.q.trim()), hit = t => !!q && fold(t).includes(q);
-    const tags = allTags().sort((a, b) => Number(search.tags.has(b)) - Number(search.tags.has(a)) || Number(hit(b)) - Number(hit(a)) || a.localeCompare(b, "en"));
-    const picks = books.filter(b => b.main).length;
-    $("tag-options").innerHTML = `<button class="pick-choice" data-pick aria-pressed="${search.pick}">${pen()}${pickSeal("seal-chip")}<span class="label">Maia’s Pick<span class="mono">${picks} books</span></span></button>`
-      + tags.map(t => `<button class="tag-choice${hit(t) ? " hit" : ""}" data-search-tag="${esc(t)}" aria-pressed="${search.tags.has(t)}">${pen()}<span>${esc(t)}</span><span class="mono">${books.filter(b => b.tags.includes(t)).length}</span></button>`).join("");
+    const filtering = search.tags.size || search.pick || q;
+    const pool = filtering ? state.list : books;
+    const count = t => pool.filter(b => b.tags.includes(t)).length;
+    const tags = allTags().filter(t => search.tags.has(t) || count(t) > 0)
+      .sort((a, b) => Number(search.tags.has(b)) - Number(search.tags.has(a)) || Number(hit(b)) - Number(hit(a)) || count(b) - count(a) || a.localeCompare(b, "en"));
+    const picks = pool.filter(b => b.main).length;
+    $("tag-options").innerHTML = `<button class="pick-choice" data-pick aria-pressed="${search.pick}">${pen()}${pickSeal("seal-chip")}<span class="label">Maia’s Pick<span class="mono">${picks} book${picks === 1 ? "" : "s"}</span></span></button>`
+      + tags.map(t => `<button class="tag-choice${hit(t) ? " hit" : ""}" data-search-tag="${esc(t)}" aria-pressed="${search.tags.has(t)}">${pen()}<span>${esc(t)}</span><span class="mono">${count(t)}</span></button>`).join("");
   }
-  function renderResults() {
-    const result = searchResults();
+  function renderResults(state = searchState()) {
+    const result = state.list;
     const row = b => `<button class="result-row" data-result="${esc(b.id)}"><span class="mini" aria-hidden="true" style="${colorStyle(aisleOf(b))}"><span class="mini-title">${esc(b.short)}</span><span class="mini-gradient"></span><span class="mini-end"></span></span><span class="result-title">${esc(b.title)}${b.main ? '<span class="dot" title="Maia’s Pick"></span><span class="sr-only"> (Maia’s Pick)</span>' : ""}</span><span class="result-author">${esc(b.author)}</span><span class="result-year mono">${esc(b.year)}</span><span class="result-arrow">${ICON.out}</span></button>`;
     $("result-list").innerHTML = result.length ? [...AISLES, UNKNOWN].map(a => {
       const group = result.filter(b => aisleOf(b) === a);
       return group.length ? `<section class="result-group" style="${colorStyle(a)}"><h3 class="result-aisle"><i class="swatch"></i>${esc(a.name)}</h3>${group.map(row).join("")}</section>` : "";
     }).join("") : '<p class="result-empty">No books match this search.</p>';
+    // resultado vindo da descrição: o rótulo muda e o fundo fica mais cinza
+    $("results").classList.toggle("from-desc", state.inDescription);
+    $("found-label").textContent = state.inDescription ? "Found in the description" : "Books found";
     $("count").textContent = `${result.length} / ${books.length}`;
     announce(`${result.length} books found`);
     updateHash(searchHash());
@@ -618,10 +640,9 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     else if (d.result) openBook(books.find(b => b.id === d.result), { from: "search" });
     else if (d.tag) openSearch({ tag: d.tag });
     else if (el.hasAttribute("data-pick-open")) openSearch({ pick: true });
-    else if (el.hasAttribute("data-pick")) { search.pick = !search.pick; el.setAttribute("aria-pressed", search.pick); renderResults(); }
-    else if (d.searchTag) { const t = d.searchTag; search.tags.has(t) ? search.tags.delete(t) : search.tags.add(t); el.setAttribute("aria-pressed", search.tags.has(t)); renderResults(); }
-    else if (d.mode) { search.mode = d.mode; $("search-view").querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === search.mode)); renderResults(); }
-    else if (el.hasAttribute("data-clear")) { search.q = ""; search.tags.clear(); search.pick = false; $("q").value = ""; renderOptions(); renderResults(); }
+    else if (el.hasAttribute("data-pick")) { search.pick = !search.pick; refreshSearch(); }
+    else if (d.searchTag) { const t = d.searchTag; search.tags.has(t) ? search.tags.delete(t) : search.tags.add(t); refreshSearch(); $("tag-options").scrollTo({ left: 0 }); }
+    else if (el.hasAttribute("data-clear")) { search.q = ""; search.tags.clear(); search.pick = false; $("q").value = ""; refreshSearch(); }
     else if (el.hasAttribute("data-retry")) init();
   });
 
@@ -631,7 +652,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     if (h.startsWith("search")) {
       const p = new URLSearchParams(h.slice(7)), tags = allTags();
       search.q = p.get("q") || ""; search.tags = new Set((p.get("tags") || "").split(",").filter(t => tags.includes(t)));
-      search.mode = p.get("match") === "any" ? "any" : "all"; search.pick = p.get("pick") === "1";
+      search.pick = p.get("pick") === "1";
       openSearch({ keep: true, scroll: false });
     } else if (h.startsWith("aisles=")) {
       selectedAisles = new Set(h.slice(7).split(",").map(decodeURIComponent).filter(x => AISLES.some(a => a.name === x)));
