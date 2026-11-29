@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-outline></ocp-outline>
-     <script src="/lab/outlines/outline.js?v=23" defer></script>
+     <script src="/lab/outlines/outline.js?v=24" defer></script>
 
    Atributos de <ocp-outline>:
      filme="RVL"                    qual filme abrir (sem ele: o do endereço #RVL, ou o primeiro do índice)
@@ -467,6 +467,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .rolo-mira[data-on]{opacity:1}
 .outline{grid-column:2;grid-row:1;min-width:0}
 .ato{scroll-margin-top:var(--passo-4)}
+/* um ato aberto de cada vez: o corpo recolhe de cima para baixo */
+.ato-cab{margin:0;font:inherit}
+.ato-faixa{width:calc(100% + 120px + 2*var(--passo-3));text-align:left;cursor:pointer}
+.ato-faixa:focus-visible{outline:2px solid var(--tx);outline-offset:-6px}
+.ato-faixa .mais{align-self:center;width:18px;height:18px}
+.ato[data-aberto] .ato-faixa .mais::after{transform:rotate(0)}
+.ato-corpo{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--tempo-fecha) var(--curva-portal)}
+.ato[data-aberto] .ato-corpo{grid-template-rows:1fr;transition-duration:var(--tempo-abre)}
+.ato-dentro{min-height:0;overflow:hidden}
+.ato:not([data-aberto]) .ato-dentro{visibility:hidden;transition:visibility 0s linear var(--tempo-fecha)}
+.ato-corpo.sem-anim{transition:none}
+.ato-corpo.sem-anim .ato-dentro{transition:none}
 .outline-cabeca{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px var(--passo-4);padding:0 var(--passo-3) var(--passo-3) calc(120px + var(--passo-3))}
 .outline-titulo{font-size:120px;line-height:.92;font-weight:500;letter-spacing:-.04em}
 .outline-link{display:inline-flex;align-self:center;color:var(--texto);padding:0 2px 5px;border-bottom:1.5px solid currentColor}
@@ -538,7 +550,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   .nome-ato span{font-size:11px}
   .corpo{grid-template-columns:28px minmax(0,1fr);column-gap:var(--passo-2);padding-right:var(--passo-2)}
   .rolo-fixo{padding-left:var(--passo-2)}
-  .ato-faixa{margin:0 calc(-1*var(--passo-2)) 0 calc(-28px - var(--passo-2));padding-left:calc(28px + var(--passo-2));padding-right:var(--passo-2)}
+  .ato-faixa{width:calc(100% + 28px + 2*var(--passo-2));margin:0 calc(-1*var(--passo-2)) 0 calc(-28px - var(--passo-2));padding-left:calc(28px + var(--passo-2));padding-right:var(--passo-2)}
   .ato-titulo{font-size:48px}
   .cena{grid-template-columns:minmax(0,1fr);row-gap:8px}
   .the-end{font-size:88px}
@@ -659,11 +671,11 @@ function iniciar(HOST) {
           <span class="cena-num mono">${n2(c.cena)}</span>
           <div class="cena-texto">${textoCena(c.texto)}</div>
         </article>`).join("");
-      return `<section class="ato" id="ato-${a.n}">
-        <header class="ato-faixa" style="--bg:${a.cor};--tx:${a.texto}">
-          <h2 class="ato-titulo">Ato ${a.n}</h2><span class="ato-cenas"><span>${c0 === c1 ? `Cena ${c0}` : `Cenas ${c0}–${c1}`}</span><span>${minTxt(a.min)} → ${minTxt(a.fim)}</span></span>
-        </header>
-        <div class="cenas-lista">${cenas}</div>
+      return `<section class="ato" id="ato-${a.n}" data-ato="${a.n}">
+        <h2 class="ato-cab"><button type="button" class="ato-faixa" style="--bg:${a.cor};--tx:${a.texto}" aria-expanded="false" aria-controls="ato-${a.n}-cenas">
+          <span class="ato-titulo">Ato ${a.n}</span><span class="ato-cenas"><span>${c0 === c1 ? `Cena ${c0}` : `Cenas ${c0}–${c1}`}</span><span>${minTxt(a.min)} → ${minTxt(a.fim)}</span></span><i class="mais" aria-hidden="true"></i>
+        </button></h2>
+        <div class="ato-corpo" id="ato-${a.n}-cenas"><div class="ato-dentro"><div class="cenas-lista">${cenas}</div></div></div>
       </section>`;
     }).join("");
 
@@ -898,12 +910,41 @@ function iniciar(HOST) {
     correr($(".corrida"), $(".corrida-trilho"), e => { const b = e.target.closest(".corrida-item"); if (b) vai(b.dataset.cena); });
     $$(".laureis").forEach(l => correr(l, l.querySelector(".laureis-trilho")));
 
+    /* ----- atos: um aberto de cada vez, sem tirar a pessoa do lugar ----- */
+    const atoEls = $$("section.ato");
+    function poeAto(sec, aberto, anima) {
+      const corpo = sec.querySelector(".ato-corpo");
+      corpo.classList.toggle("sem-anim", !anima || reduz);
+      sec.toggleAttribute("data-aberto", aberto);
+      sec.querySelector(".ato-faixa").setAttribute("aria-expanded", aberto ? "true" : "false");
+      if (!anima) { corpo.offsetHeight; corpo.classList.remove("sem-anim"); }
+    }
+    // abre um ato e fecha os outros; "ancora" é o que deve ficar parado na tela (o cabeçalho clicado)
+    function abreAto(sec, anima, ancora) {
+      const ref = ancora || sec.querySelector(".ato-faixa"), antes = ref.getBoundingClientRect().top;
+      atoEls.forEach(o => { if (o !== sec && o.hasAttribute("data-aberto")) poeAto(o, false, false); });
+      poeAto(sec, true, anima);
+      const depois = ref.getBoundingClientRect().top;
+      if (Math.abs(depois - antes) > 0.5) scrollBy({ top: depois - antes, behavior: "auto" });
+    }
+    atoEls.forEach(sec => {
+      const bt = sec.querySelector(".ato-faixa");
+      bt.addEventListener("click", () => {
+        if (sec.hasAttribute("data-aberto")) poeAto(sec, false, true);
+        else abreAto(sec, true, bt);
+        history.replaceState(null, "", `#${F.slug}/${sec.id}`);
+      });
+    });
+
     /* ----- navegação ----- */
     function vai(id, suave = true) {
       let el = ROOT.getElementById(id);
       // endereços antigos (#RVL/cena-12) ainda levam à cena
       if (!el && /^cena-\d+$/.test(id)) { const c = F.cenas.find(x => x.cena === +id.slice(5)); if (c) { id = c.id; el = ROOT.getElementById(id); } }
       if (!el) return;
+      // o que fica dentro de um ato fechado: abre esse ato (e fecha os outros) antes de ir
+      const sec = el.closest("section.ato");
+      if (sec && !sec.hasAttribute("data-aberto")) abreAto(sec, false);
       el.scrollIntoView({ behavior: suave && !reduz ? "smooth" : "auto", block: "start" });
       history.replaceState(null, "", `#${F.slug}/${id}`);
       $$(".cena.is-alvo").forEach(x => x.classList.remove("is-alvo"));
@@ -911,6 +952,7 @@ function iniciar(HOST) {
     }
     const alvo = hash();
     if (alvo[0] === F.slug && alvo[1]) requestAnimationFrame(() => vai(alvo[1], false));
+    if (!(alvo[0] === F.slug && alvo[1]) && atoEls[0]) poeAto(atoEls[0], true, false); // começa pelo primeiro ato
 
     /* ----- rolo: o filme carregando e o quanto já foi visto ----- */
     const cenasEl = $$(".cena"), cabeca = $(".cabeca"), barra = $(".rolo-barra"), fimEl = $("section.fim");
@@ -920,14 +962,20 @@ function iniciar(HOST) {
       const linhaY = innerHeight * .4;
       const fimTop = fimEl.getBoundingClientRect().top;
       if (fimTop < linhaY) return F.total;
+      // marcos: as cenas dos atos abertos; um ato fechado vale como um bloco só (o seu cabeçalho)
+      const marcos = [];
+      atoEls.forEach((sec, k) => {
+        const a = F.atos[k];
+        if (sec.hasAttribute("data-aberto")) cenasEl.filter(e => sec.contains(e)).forEach(e => { const c = F.cenas[+e.dataset.i]; marcos.push({ el: e, v0: c.v0, dv: c.durV }); });
+        else marcos.push({ el: sec, v0: a.v0, dv: a.v1 - a.v0 });
+      });
       let atual = -1;
-      for (let k = 0; k < cenasEl.length; k++) { if (cenasEl[k].getBoundingClientRect().top <= linhaY) atual = k; else break; }
+      for (let k = 0; k < marcos.length; k++) { if (marcos[k].el.getBoundingClientRect().top <= linhaY) atual = k; else break; }
       if (atual < 0) return 0;
-      const el = cenasEl[atual], c = F.cenas[+el.dataset.i];
-      const r = el.getBoundingClientRect();
-      const prox = cenasEl[atual + 1] ? cenasEl[atual + 1].getBoundingClientRect().top : fimTop;
+      const m = marcos[atual], r = m.el.getBoundingClientRect();
+      const prox = marcos[atual + 1] ? marcos[atual + 1].el.getBoundingClientRect().top : fimTop;
       const frac = Math.max(0, Math.min(1, (linhaY - r.top) / Math.max(1, prox - r.top)));
-      return c.v0 + frac * c.durV;
+      return m.v0 + frac * m.dv;
     }
     const cenaEm = x => F.cenas.find(c => x >= c.v0 && x < c.v1) || F.cenas[F.cenas.length - 1];
     const realEm = x => { const c = cenaEm(x); return c.min + (c.dur > 0 ? Math.min(1, (x - c.v0) / c.durV) * c.dur : 0); };
