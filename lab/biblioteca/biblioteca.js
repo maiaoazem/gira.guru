@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=3" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=4" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -187,10 +187,15 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 
 /* estante */
 .shelf-zone{position:relative;background:var(--tinta);color:var(--papel);padding:12px 0 0;overflow:hidden}
-/* "the library" no rosa de Maia Oazem, atrás dos livros: the pequeno, library grande */
-.shelf-title{position:absolute;left:0;right:0;top:4%;margin:0;display:flex;flex-direction:column;align-items:center;color:#f6b4d0;pointer-events:none;user-select:none;z-index:0;line-height:.78;white-space:nowrap}
+/* "the library" atrás dos livros: entra no rosa de Maia Oazem e escorre para o roxo-tinta do DS da marca (#5530c4, ~2,3:1 sobre o preto)
+   toda vez que a estante aparece. */
+.shelf-title{position:absolute;left:0;right:0;top:4%;margin:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;user-select:none;z-index:0;line-height:.78;white-space:nowrap}
+.shelf-title span{color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(100deg,#f6b4d0 0%,#f6b4d0 38%,#5530c4 62%,#5530c4 100%);background-size:300% 100%;background-position:100% 0}
+.shelf-title.entra span{animation:escorre 3.2s cubic-bezier(.6,0,.3,1) .5s both}
+@keyframes escorre{from{background-position:0 0}to{background-position:100% 0}}
 .shelf-title span:first-child{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(30px,5.5vw,84px);letter-spacing:-.01em;line-height:1}
 .shelf-title span:last-child{font-family:var(--sans);font-weight:500;font-size:clamp(110px,29vw,400px);letter-spacing:-.065em;margin-left:-.06em}
+.shelf-count{position:absolute;top:14px;right:var(--gutter);margin:0;z-index:2;color:var(--papel);opacity:.75;text-align:right;letter-spacing:.02em}
 .shelf-scroll{position:relative;z-index:1}
 .shelf-scroll{padding:0 var(--gutter)}
 .stage{position:relative;isolation:isolate}
@@ -319,7 +324,7 @@ function mount(host) {
 <div id="library" aria-label="Library">
   <div id="loading" class="loading"><p>[ loading ]</p></div>
   <section id="shelf-view" hidden aria-label="Bookshelf">
-    <div class="shelf-zone"><p class="shelf-title" aria-hidden="true"><span>the</span><span>library</span></p><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
+    <div class="shelf-zone"><p class="shelf-count mono" id="shelf-count"></p><p class="shelf-title" id="shelf-title" aria-hidden="true"><span>the</span><span>library</span></p><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
     <div class="aisles">
       <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
       <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
@@ -484,7 +489,9 @@ function mount(host) {
     ctx.restore();
   }
   function goShelf({ resample = true, scroll = true } = {}) {
-    show("shelf", scroll); renderAisles(); makeShelf(resample);
+    const wasShelf = currentView === "shelf" && !$("shelf-view").hidden;
+    show("shelf", scroll);
+    if (!wasShelf) { const t = $("shelf-title"); t.classList.remove("entra"); void t.offsetWidth; t.classList.add("entra"); } renderAisles(); makeShelf(resample);
     updateHash(selectedAisles.size ? "aisles=" + [...selectedAisles].map(encodeURIComponent).join(",") : "");
   }
   function setAisle(name, exclusive = false) {
@@ -686,6 +693,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     }
     await document.fonts?.load(`500 20px ${SANS}`).catch(() => {});
     $("loading").hidden = true;
+    $("shelf-count").textContent = `+100 books / ${books.length} registered`;
     readHash(); ro.observe(host);
   }
   addEventListener("hashchange", onHash);
