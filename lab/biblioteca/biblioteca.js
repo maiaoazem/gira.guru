@@ -5,7 +5,7 @@
    Uso em qualquer página da gira.:
 
      <ocp-livros></ocp-livros>
-     <script src="/lab/biblioteca/biblioteca.js?v=8" defer></script>
+     <script src="/lab/biblioteca/biblioteca.js?v=9" defer></script>
 
    Atributos de <ocp-livros>:
      csv="/lab/biblioteca/books.csv"   a tabela de livros (padrão: books.csv ao lado deste arquivo)
@@ -25,7 +25,8 @@
      busca    · caixa única (título, autor ou tag; se nada aparece, palavras inteiras da descrição)
                 + Maia's Pick (sempre visível) + só as tags que ainda fazem par
 
-   Endereços: #B-004 (um livro) · #aisles=… (corredores) · #search?q=…&tags=…&pick=1
+   Endereços: #B-004 (um livro) · #aisles=… (corredores) · #search?q=…&tags=…&pick=1 · #oracle (oráculo)
+   Oráculo: duas rodas de tags → cartas viradas → uma carta por dia (guardada no navegador, chave "ocp-oraculo")
    O módulo é isolado (Shadow DOM). As fontes vêm da pasta fonts/ ao lado deste arquivo.
    Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
    ===================================================================== */
@@ -90,6 +91,7 @@ const aislePen = code => `<svg class="pen" viewBox="0 0 180 60" preserveAspectRa
 const ICON = {
   left: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg>',
   right: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11.5M9 3.5 13.5 8 9 12.5"/></svg>',
+  card: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx=".5"/><path d="M8 5.2 9.6 8 8 10.8 6.4 8Z"/></svg>',
   again: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/></svg>',
   out: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>',
 };
@@ -222,7 +224,8 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .shelf-canvas{display:block;touch-action:none}
 .shelf-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-family:var(--serif);font-style:italic;color:var(--papel)}
 .aisles{background:var(--tinta);color:var(--papel);padding:18px var(--gutter) 28px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:baseline;justify-content:space-between}
-.aisle-grid{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;flex:1 1 560px}
+.aisle-grid{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;flex:1 1 100%}
+.front-actions{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;flex-wrap:wrap}
 .aisle-choice{position:relative;isolation:isolate;padding:6px 2px;color:#9c978f;font-size:14px;line-height:1.2;text-align:left;transition:color .2s}
 .aisle-choice b{font-weight:500}
 .aisle-choice em{font-family:var(--serif);font-style:italic;font-size:1.12em;letter-spacing:-.01em}
@@ -348,6 +351,90 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 @keyframes traca{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @keyframes surge{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){.trilha-figura .seg,.trilha-figura .roda{stroke-dashoffset:0}.trilha-figura .tg,.trilha-figura .pt{opacity:1}}
+/* ===== oráculo ===== */
+.oraculo-view{background:var(--tinta);color:var(--papel);overflow:hidden}
+.oraculo{position:relative;height:clamp(640px,94vh,940px);touch-action:pan-y}
+.oraculo-volta{position:absolute;top:18px;left:var(--gutter);z-index:5}
+.oraculo-volta.action:hover,.or-leitura .action:hover{background:var(--papel);color:var(--tinta)}
+.roda-tags{position:absolute;inset:0;pointer-events:none}
+.w-item{position:absolute;left:0;top:0;padding:0;display:block;pointer-events:auto;border-radius:50%;transition:transform .45s var(--curva-portal),opacity .3s}
+.roda-tags.arrastando .w-item{transition:opacity .3s}
+.w-dot{display:block;width:100%;height:100%;border-radius:50%;background:var(--passagem)}
+.w-item[aria-pressed=true] .w-dot{outline:2px solid var(--papel);outline-offset:3px}
+.w-lab{position:absolute;top:50%;white-space:nowrap;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#9c978f;transform:translateY(-50%);pointer-events:none}
+.roda-tags.esq .w-lab{left:calc(100% + 10px)}
+.roda-tags.dir .w-lab{right:calc(100% + 10px)}
+.w-item:hover .w-lab,.w-item:focus-visible .w-lab{color:var(--papel)}
+.w-item[aria-pressed=true] .w-lab{color:var(--papel);font-size:12px}
+.w-item.longe{opacity:0;pointer-events:none}
+.w-cap{position:absolute;left:0;right:0;margin:0;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--papel);pointer-events:none}
+.volta-mesa{margin-bottom:6px}.volta-mesa:hover{background:var(--papel);color:var(--tinta)}
+.roda-tags.cima .w-lab,.roda-tags.baixo .w-lab{display:none}
+.mesa{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(46vw,560px);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.mesa h2{font-size:clamp(30px,4vw,54px);line-height:.95;margin:0}
+.mesa h2 em{font-family:var(--serif);font-style:italic;font-weight:300}
+.par{display:flex;align-items:center;gap:18px;margin-top:6px}
+.par-slot{display:flex;flex-direction:column;align-items:center;gap:8px;width:120px}
+.par-slot i{display:block;width:64px;height:64px;border-radius:50%;background:var(--passagem);transition:transform .4s var(--curva-portal)}
+.par-slot.vazio i{background:none;border:1px dashed #6b6660}
+.par-slot span{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;min-height:2.4em}
+.par-x{font-family:var(--serif);font-style:italic;font-size:28px;color:#9c978f;margin-bottom:24px}
+.or-dica{font-family:var(--mono);font-size:12px;color:#9c978f;margin:0;min-height:1.3em}
+.cartas{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;min-height:150px;align-items:center;perspective:1200px}
+.carta{width:74px;aspect-ratio:.58;position:relative;transform:rotate(var(--r)) translateY(var(--y,0));transition:transform .4s var(--curva-portal),opacity .3s;animation:distribui .5s var(--curva-portal) var(--t) both}
+@keyframes distribui{from{opacity:0;transform:rotate(0) translateY(40px)}}
+.carta-dentro{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1s var(--curva-portal)}
+.carta.vira .carta-dentro{transform:rotateY(180deg)}
+.carta-verso,.carta-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4px;overflow:hidden}
+.carta-verso{background:var(--mata);border:1px solid #f6b4d0;display:grid;place-items:center}
+.carta-verso:before{content:"";position:absolute;inset:5px;border:1px solid rgba(246,180,208,.45);border-radius:2px}
+.carta-verso svg{width:34%;fill:#f6b4d0}
+.carta .carta-face{transform:rotateY(180deg)}
+.cartas.escolhida .carta{opacity:.35}
+.cartas.escolhida .carta[aria-pressed=true]{opacity:1;--y:-14px}
+.carta[aria-pressed=true] .carta-verso{outline:2px solid var(--ouro-vivo);outline-offset:3px}
+.carta:hover{--y:-6px}
+.revelar{font-size:14px;padding:12px 26px;border:1px solid var(--ouro-vivo);color:var(--ouro-vivo);letter-spacing:.06em;text-transform:uppercase}
+.revelar:not(:disabled):hover{background:var(--ouro-vivo);color:var(--tinta)}
+.revelar:disabled{opacity:.3}
+/* a carta (frente) */
+.carta-face{background:var(--papel);color:var(--tinta);display:flex;flex-direction:column;justify-content:space-between;padding:7% 7% 8%;border:1px solid #e0d8d0;container-type:inline-size}
+.cf-topo,.cf-base{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.cf-num{font-family:var(--mono);font-size:max(7px,5.5cqw)}
+.cf-tag{font-size:max(8px,7.5cqw);font-weight:500;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.cf-base .cf-tag{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em;text-transform:none;font-size:max(11px,12cqw);line-height:1}
+.cf-rede{width:100%;flex:1;margin:6% 0;border-top:1px solid #e0d8d0;border-bottom:1px solid #e0d8d0}
+.cf-sub{font-family:var(--mono);font-size:max(6px,4.5cqw);color:#5c5852}
+/* leitura */
+.or-leitura{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,80px);padding:clamp(70px,9vw,110px) var(--gutter) 64px;align-items:start;max-width:1280px;margin:0 auto}
+.or-carta{width:min(100%,360px);aspect-ratio:.58;justify-self:center;position:sticky;top:24px;animation:chega .9s var(--curva-portal) both}
+.or-carta .carta-face{position:relative;height:100%;border-radius:8px}
+@keyframes chega{from{opacity:0;transform:translateY(24px) rotate(-3deg)}}
+.or-texto{display:flex;flex-direction:column;gap:22px}
+.or-dia{font-family:var(--mono);font-size:12px;color:#9c978f;margin:0}
+.or-texto h2{font-size:clamp(34px,4.6vw,64px);line-height:.95;margin:0}
+.or-texto h2 em{font-family:var(--serif);font-style:italic;font-weight:300}
+.or-msg{font-size:clamp(19px,2vw,26px);line-height:1.4;margin:0;letter-spacing:-.01em}
+.brilho{background:linear-gradient(90deg,var(--de),var(--para),var(--de));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilha 5s linear infinite;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--de) 45%,transparent))}
+@keyframes brilha{to{background-position:-200% 0}}
+.or-dados{display:grid;margin:8px 0 0}
+.or-dados div{display:grid;grid-template-columns:150px 1fr;gap:12px;border-top:1px solid #3a3a3a;padding:9px 0;font-size:14px}
+.or-dados div:last-child{border-bottom:1px solid #3a3a3a}
+.or-dados dt{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9c978f}
+.or-dados dd{margin:0}
+.or-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.or-acoes .mono{color:#9c978f}
+@media(max-width:760px){
+  .oraculo{height:max(700px,100svh)}
+
+  .mesa{width:calc(100% - 2 * var(--gutter))}
+  .par-slot{width:96px}.par-slot i{width:52px;height:52px}
+  .carta{width:54px}
+  .or-leitura{grid-template-columns:minmax(0,1fr)}
+  .or-carta{position:relative;top:0;width:min(78%,320px)}
+  .or-dados div{grid-template-columns:110px 1fr}
+}
+@media(prefers-reduced-motion:reduce){.brilho{animation:none}}
 @media(max-width:650px){
   .shelf-count{font-size:10px;top:12px}
   .corner-pick{top:calc(12px + var(--badge) * .1)}
@@ -372,12 +459,16 @@ function mount(host) {
     <div class="shelf-zone"><button class="corner-pick" data-pick-open aria-label="Maia’s Pick: see the books">${peeledSeal("seal-corner")}</button><p class="shelf-count mono" id="shelf-count"></p><p class="shelf-title" id="shelf-title" aria-hidden="true"><span>the</span><span>library</span></p><div class="shelf-scroll" id="shelf-scroll"><div class="stage" id="stage"></div></div></div>
     <div class="aisles">
       <div class="aisle-grid" id="aisle-grid" role="group" aria-label="Filter by aisle"></div>
-      <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
+      <div class="front-actions">
+        <button class="front-search front-oracle" data-open-oracle>${ICON.card} Oracular book reading</button>
+        <button class="front-search" data-open-search>Search the library ${ICON.out}</button>
+      </div>
     </div>
     <div class="trilha" id="trilha" aria-label="A connection between tags"></div>
   </section>
   <section id="detail-view" class="view-light" hidden aria-label="Book"></section>
   <section id="search-view" class="view-light" hidden aria-label="Search"></section>
+  <section id="oracle-view" class="oraculo-view" hidden aria-label="Oracular book reading"></section>
   <div id="announce" class="sr-only" aria-live="polite"></div>
 </div>`;
   const $ = id => root.getElementById(id);
@@ -395,7 +486,7 @@ function mount(host) {
 
   function show(view, scroll = true) {
     currentView = view;
-    $("shelf-view").hidden = view !== "shelf"; $("detail-view").hidden = view !== "detail"; $("search-view").hidden = view !== "search";
+    $("shelf-view").hidden = view !== "shelf"; $("detail-view").hidden = view !== "detail"; $("search-view").hidden = view !== "search"; $("oracle-view").hidden = view !== "oracle";
     if (view !== "detail" && marqueeCleanup) { marqueeCleanup(); marqueeCleanup = null; }
     if (view !== "shelf") stopPhysics();
     if (scroll && host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: "start", behavior: reduced.matches ? "auto" : "smooth" });
@@ -607,6 +698,182 @@ function mount(host) {
     if (seen > .45 && currentView === "shelf") { trailPlayed = true; f.classList.add("ativa"); }
   }
   const trailIO = new IntersectionObserver(() => playTrailIfVisible(), { threshold: [0, .2, .4, .5, .6, .8, 1] });
+  /* ---------- oráculo: um livro por dia, como carta de tarô ----------
+     Duas rodas de tags (cada tag na passagem do corredor onde mais aparece). Escolher uma tag deixa
+     na outra roda só as que fazem par (estão juntas em algum livro). Com as duas escolhidas, os livros
+     possíveis viram cartas na mesa; escolhe-se uma e revela. Uma leitura por dia (guardada no navegador). */
+  const ORACLE_KEY = "ocp-oraculo";
+  const oracle = { a: null, b: null, cards: [], picked: -1, off: { a: 0, b: 0 } };
+  const today = () => new Date().toLocaleDateString("en-CA");
+  const todaysDraw = () => { try { const d = JSON.parse(localStorage.getItem(ORACLE_KEY) || "null"); return d && d.date === today() ? books.find(b => b.id === d.id) || null : null; } catch { return null; } };
+  const saveDraw = b => { try { localStorage.setItem(ORACLE_KEY, JSON.stringify({ date: today(), id: b.id })); } catch {} };
+  const tagCount = t => books.filter(b => b.tags.includes(t)).length;
+  function tagAisle(t) {
+    const c = new Map(); for (const b of books) if (b.tags.includes(t)) c.set(b.category, (c.get(b.category) || 0) + 1);
+    let best = null, n = -1; for (const a of AISLES) if ((c.get(a.name) || 0) > n) { n = c.get(a.name) || 0; best = a; }
+    return n > 0 ? best : UNKNOWN;
+  }
+  const pairsOf = t => [...new Set(books.filter(b => b.tags.includes(t)).flatMap(b => b.tags))].filter(x => x !== t).sort((x, y) => x.localeCompare(y, "en"));
+  function openOracle({ scroll = true } = {}) {
+    show("oracle", scroll); updateHash("oracle");
+    const done = todaysDraw();
+    if (done) renderReading(done, false); else renderSelector();
+  }
+  function renderSelector() {
+    $("oracle-view").innerHTML = `<div class="oraculo" id="oraculo">
+<div class="roda-tags" id="roda-a"></div><div class="roda-tags" id="roda-b"></div>
+<p class="w-cap" id="cap-a" aria-hidden="true"></p><p class="w-cap" id="cap-b" aria-hidden="true"></p>
+<div class="mesa"><button class="action volta-mesa" data-back-shelf>${ICON.left} Bookshelf</button><span class="versal">Oracular book reading</span><h2>Choose <em>two threads.</em></h2>
+<div class="par" id="par"></div><p class="or-dica" id="or-dica"></p>
+<div class="cartas" id="cartas" role="group" aria-label="Cards on the table"></div>
+<button class="revelar" id="revelar" data-reveal disabled>Reveal</button></div></div>`;
+    oracle.cards = []; oracle.picked = -1;
+    drawWheels(true); drawPair(); dealCards();
+    wireWheel("a"); wireWheel("b");
+  }
+  // geometria das rodas: no computador, à esquerda e à direita; no celular, em cima e embaixo
+  function wheelGeo(side) {
+    const box = $("oraculo"), W = box.clientWidth, H = box.clientHeight, mobile = W <= 760;
+    if (!mobile) { const R = Math.min(H * .62, W * .42), cy = H / 2;
+      return side === "a" ? { cx: -R * .56, cy, R, dir: 0, sgn: 1, step: 7.2, win: 52, cls: "esq", mobile } : { cx: W + R * .56, cy, R, dir: 180, sgn: -1, step: 7.2, win: 52, cls: "dir", mobile }; }
+    const R = W * .9;
+    return side === "a" ? { cx: W / 2, cy: -R * .74, R, dir: 90, sgn: -1, step: 8.5, win: 44, cls: "cima", mobile } : { cx: W / 2, cy: H + R * .74, R, dir: -90, sgn: 1, step: 8.5, win: 44, cls: "baixo", mobile };
+  }
+  const wheelList = side => side === "a" ? (oracle.b ? pairsOf(oracle.b) : allTags()) : (oracle.a ? pairsOf(oracle.a) : allTags());
+  function drawWheels(reset = false) {
+    for (const side of ["a", "b"]) {
+      const el = $("roda-" + side), list = wheelList(side), g = wheelGeo(side), sel = oracle[side], max = Math.max(...allTags().map(tagCount));
+      if (reset || !el.childElementCount || el.dataset.key !== list.join("|")) {
+        el.dataset.key = list.join("|"); el.className = "roda-tags " + g.cls;
+        el.innerHTML = list.map((t, i) => { const a = tagAisle(t), sz = Math.round((g.mobile ? 22 : 16) + 22 * Math.sqrt(tagCount(t) / max));
+          return `<button class="w-item" data-wheel="${side}" data-i="${i}" data-wtag="${esc(t)}" aria-pressed="${t === sel}" style="${colorStyle(a)};width:${sz}px;height:${sz}px"><i class="w-dot"></i><span class="w-lab">${esc(t)}</span></button>`; }).join("");
+        const k = sel ? list.indexOf(sel) : -1; oracle.off[side] = k >= 0 ? k : (list.length - 1) / 2;
+      } else { el.querySelectorAll(".w-item").forEach(b => b.setAttribute("aria-pressed", b.dataset.wtag === sel)); const k = sel ? list.indexOf(sel) : -1; if (k >= 0) oracle.off[side] = k; }
+      placeWheel(side);
+    }
+  }
+  function placeWheel(side) {
+    const el = $("roda-" + side); if (!el) return; const g = wheelGeo(side), off = oracle.off[side];
+    el.querySelectorAll(".w-item").forEach(b => {
+      const k = Number(b.dataset.i) - off, ang = (g.dir + g.sgn * k * g.step) * Math.PI / 180, sz = b.offsetWidth;
+      const x = g.cx + g.R * Math.cos(ang) - sz / 2, y = g.cy + g.R * Math.sin(ang) - sz / 2;
+      b.style.transform = `translate(${x}px,${y}px)`; b.classList.toggle("longe", Math.abs(k * g.step) > g.win);
+      b.style.opacity = Math.abs(k * g.step) > g.win * .7 ? Math.max(.15, 1 - (Math.abs(k * g.step) - g.win * .7) / (g.win * .3)) : "";
+      b.tabIndex = Math.abs(k * g.step) > g.win ? -1 : 0;
+    });
+    // no celular os nomes não cabem no arco: mostra o nome da tag do centro (ou da escolhida)
+    const cap = $("cap-" + side); if (!cap) return;
+    if (!g.mobile) { cap.textContent = ""; return; }
+    const list = [...el.querySelectorAll(".w-item")], mid = list[Math.round(clamp(off, 0, list.length - 1))];
+    cap.textContent = oracle[side] || mid?.dataset.wtag || "";
+    cap.style.top = side === "a" ? (g.cy + g.R + 34) + "px" : ""; cap.style.bottom = side === "b" ? (el.parentElement.clientHeight - (g.cy - g.R) + 34) + "px" : "";
+  }
+  function wireWheel(side) {
+    const el = $("roda-" + side), zone = $("oraculo");
+    const n = () => el.childElementCount, clampOff = v => clamp(v, 0, Math.max(0, n() - 1));
+    // rolar (roda do mouse) sobre a metade da tela daquela roda
+    zone.addEventListener("wheel", e => {
+      const g = wheelGeo(side), r = zone.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const mine = g.mobile ? (side === "a" ? y < r.height * .3 : y > r.height * .7) : (side === "a" ? x < r.width * .3 : x > r.width * .7);
+      if (!mine) return; e.preventDefault(); oracle.off[side] = clampOff(oracle.off[side] + (e.deltaY + e.deltaX) / 70); placeWheel(side);
+      clearTimeout(settle[side]); settle[side] = setTimeout(() => selectCentered(side), 320);
+    }, { passive: false });
+    let drag = null;
+    el.addEventListener("pointerdown", e => { const g = wheelGeo(side); drag = { x: e.clientX, y: e.clientY, off: oracle.off[side], g, moved: false, id: e.pointerId }; });
+    addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return; const d = drag.g.mobile ? e.clientX - drag.x : e.clientY - drag.y;   // deslocamento no sentido em que a lista cresce
+      if (Math.abs(d) > 5 && !drag.moved) { drag.moved = true; el.classList.add("arrastando"); }
+      if (drag.moved) { oracle.off[side] = clampOff(drag.off - d / (drag.g.R * drag.g.step * Math.PI / 180)); placeWheel(side); }
+    });
+    addEventListener("pointerup", () => { if (drag?.moved) { el.classList.remove("arrastando"); oracle.off[side] = Math.round(oracle.off[side]); placeWheel(side); blockClick = Date.now() + 250; selectCentered(side); } drag = null; });
+    el.addEventListener("keydown", e => {
+      const b = e.target.closest(".w-item"); if (!b) return; const i = Number(b.dataset.i), g = wheelGeo(side);
+      const fwd = g.mobile ? ["ArrowRight"] : ["ArrowDown"], back = g.mobile ? ["ArrowLeft"] : ["ArrowUp"];
+      const j = fwd.includes(e.key) ? i + 1 : back.includes(e.key) ? i - 1 : null; if (j === null || j < 0 || j >= n()) return;
+      e.preventDefault(); oracle.off[side] = j; placeWheel(side); selectCentered(side); $("roda-" + side).querySelector(`[data-wtag="${CSS.escape(G_list(side)[j] || "")}"]`)?.focus({ preventScroll: true });
+    });
+  }
+  let blockClick = 0;
+  // A escolhida fica sempre no meio da roda: girar a roda escolhe a tag que para no meio;
+  // clicar numa tag a traz para o meio; clicar de novo na escolhida desfaz.
+  const settle = { a: 0, b: 0 };
+  const G_list = side => [...$("roda-" + side).querySelectorAll(".w-item")].map(b => b.dataset.wtag);
+  function selectCentered(side) {
+    const list = G_list(side); if (!list.length) return;
+    const i = clamp(Math.round(oracle.off[side]), 0, list.length - 1), t = list[i];
+    oracle.off[side] = i; if (oracle[side] === t) { placeWheel(side); return; }
+    oracle[side] = t; drawWheels(); drawPair(); dealCards();
+  }
+  function pickTag(side, t) {
+    if (Date.now() < blockClick) return;
+    if (oracle[side] === t) { oracle[side] = null; drawWheels(); drawPair(); dealCards(); return; }
+    oracle.off[side] = G_list(side).indexOf(t); oracle[side] = t;
+    drawWheels(); drawPair(); dealCards();
+  }
+  function drawPair() {
+    const slot = t => t ? `<div class="par-slot" style="${colorStyle(tagAisle(t))}"><i></i><span>${esc(t)}</span></div>` : `<div class="par-slot vazio"><i></i><span>·</span></div>`;
+    $("par").innerHTML = slot(oracle.a) + '<span class="par-x" aria-hidden="true">×</span>' + slot(oracle.b);
+  }
+  function dealCards() {
+    const box = $("cartas"), dica = $("or-dica"); oracle.picked = -1; $("revelar").disabled = true; box.classList.remove("escolhida");
+    if (!oracle.a || !oracle.b) { box.innerHTML = ""; oracle.cards = [];
+      dica.textContent = !oracle.a && !oracle.b ? "Pick a tag on each side." : "Now pick its pair on the other side."; return; }
+    oracle.cards = shuffle(books.filter(b => b.tags.includes(oracle.a) && b.tags.includes(oracle.b)));
+    dica.textContent = `${oracle.cards.length} card${oracle.cards.length === 1 ? "" : "s"} on the table. Choose one.`;
+    const back = '<span class="carta-verso"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M53 8L91 72H15Z"/><path d="M43 94L9 36H77Z"/></svg></span>';
+    box.innerHTML = oracle.cards.map((b, i) => `<button class="carta" data-card="${i}" aria-pressed="false" aria-label="Card ${i + 1}" style="--r:${((Math.random() - .5) * 14).toFixed(1)}deg;--t:${(i * .07).toFixed(2)}s"><span class="carta-dentro">${back}</span></button>`).join("");
+  }
+  function pickCard(i) {
+    oracle.picked = i; const box = $("cartas"); box.classList.add("escolhida");
+    box.querySelectorAll(".carta").forEach(c => c.setAttribute("aria-pressed", Number(c.dataset.card) === i));
+    $("revelar").disabled = false;
+  }
+  function reveal() {
+    const b = oracle.cards[oracle.picked]; if (!b) return;
+    saveDraw(b);
+    const c = $("cartas").querySelector(`[data-card="${oracle.picked}"]`), inner = c.querySelector(".carta-dentro");
+    inner.insertAdjacentHTML("beforeend", cardFace(b)); $("revelar").disabled = true;
+    requestAnimationFrame(() => c.classList.add("vira"));
+    setTimeout(() => renderReading(b, true), reduced.matches ? 50 : 1300);
+  }
+  // a tag mais específica (a que menos aparece em outros livros), sem repetir a primeira
+  function specificTag(b) { const pool = b.tags.length > 1 ? b.tags.slice(1) : b.tags; return pool.slice().sort((x, y) => tagCount(x) - tagCount(y))[0]; }
+  function cardFace(b) {
+    const a = aisleOf(b), sp = specificTag(b);
+    return `<span class="carta-face" style="${colorStyle(a)}"><span class="cf-topo"><span class="cf-tag">${esc(b.tags[0] || "")}</span></span>${netSVG(sp, a)}<span class="cf-base"><span class="cf-tag">${esc(sp)}</span></span></span>`;
+  }
+  // a rede da tag: ela no centro; as que dividem livro com ela num anel próximo; as do mesmo corredor mais longe. Só pontos.
+  function netSVG(t, a) {
+    const near = pairsOf(t), cats = new Set(books.filter(b => b.tags.includes(t)).map(b => b.category));
+    const far = [...new Set(books.filter(b => cats.has(b.category)).flatMap(b => b.tags))].filter(x => x !== t && !near.includes(x));
+    const max = Math.max(...allTags().map(tagCount)), rnd = (() => { let s = 0; for (const c of t) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+    const g = `g${Math.abs([...t].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7))}`;
+    let dots = `<circle cx="50" cy="50" r="${(3 + 4 * Math.sqrt(tagCount(t) / max)).toFixed(2)}" fill="${a.from}"/>`;
+    const ring = (list, r0, r1) => list.forEach((x, i) => { const ang = (i / list.length) * Math.PI * 2 + rnd() * .5, r = r0 + rnd() * (r1 - r0);
+      const px = 50 + r * Math.cos(ang), py = 50 + r * Math.sin(ang) * 1.18, rr = (1 + 2.6 * Math.sqrt(tagCount(x) / max)).toFixed(2);
+      dots += `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${rr}" fill="url(#${g})" opacity="${(r0 < 20 ? .95 : .55).toFixed(2)}"/>`; });
+    ring(near, 13, 24); ring(far, 30, 44);
+    return `<svg class="cf-rede" viewBox="0 -8 100 116" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="${g}" cx="50" cy="50" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${a.from}"/><stop offset="1" stop-color="${a.to}"/></radialGradient></defs>${dots}</svg>`;
+  }
+  function renderReading(b, fresh) {
+    const a = aisleOf(b), raw = b.when || b.what, when = raw.charAt(0).toUpperCase() + raw.slice(1), m = /[.!?](?=\s|$)/.exec(when);
+    const first = m ? when.slice(0, m.index + 1) : when, rest = m ? when.slice(m.index + 1) : "";
+    const facts = [["Title", b.title], ["Author", b.author], ["Year", b.year], ["Publisher", b.publisher]].filter(([, v]) => v);
+    $("oracle-view").innerHTML = `<div class="or-leitura" style="--de:${a.from};--para:${a.to}">
+<button class="action oraculo-volta" data-back-shelf>${ICON.left} Bookshelf</button>
+<div class="or-carta">${cardFace(b)}</div>
+<div class="or-texto"><p class="or-dia">${fresh ? "Your card for today" : "Your card for today. Come back tomorrow for a new reading."}</p>
+<h2>A book <em>for you</em></h2>
+<p class="or-msg"><span class="brilho">${esc(first)}</span>${esc(rest)}</p>
+<dl class="or-dados">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+<div class="or-acoes"><button class="action" data-share>Share the oracle</button><button class="action" data-oracle-book="${esc(b.id)}">Open in the library</button><span class="mono" id="or-aviso" aria-live="polite">One card a day.</span></div></div></div>`;
+  }
+  async function shareOracle() {
+    const url = location.origin + location.pathname + "#oracle", data = { title: "Oracular book reading", text: "Draw your book of the day.", url };
+    try { if (navigator.share) { await navigator.share(data); return; } await navigator.clipboard.writeText(url); $("or-aviso").textContent = "Link copied."; }
+    catch { $("or-aviso").textContent = url; }
+  }
+
   function goShelf({ resample = true, scroll = true } = {}) {
     const wasShelf = currentView === "shelf" && !$("shelf-view").hidden;
     show("shelf", scroll);
@@ -773,12 +1040,19 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     else if (el.hasAttribute("data-clear")) { search.q = ""; search.tags.clear(); search.pick = false; $("q").value = ""; refreshSearch(); }
     else if (d.trailTag) openSearch({ tag: d.trailTag });
     else if (el.hasAttribute("data-trail-new")) { newTrail(); drawTrail(); }
+    else if (el.hasAttribute("data-open-oracle")) openOracle();
+    else if (d.wtag !== undefined && d.wheel) pickTag(d.wheel, d.wtag);
+    else if (d.card !== undefined) pickCard(Number(d.card));
+    else if (el.hasAttribute("data-reveal")) reveal();
+    else if (el.hasAttribute("data-share")) shareOracle();
+    else if (d.oracleBook) openBook(books.find(b => b.id === d.oracleBook), { from: "shelf" });
     else if (el.hasAttribute("data-retry")) init();
   });
 
   /* ---------- endereço, tamanho, início ---------- */
   function readHash() {
     const h = location.hash.slice(1);
+    if (h === "oracle") { openOracle({ scroll: false }); return; }
     if (h.startsWith("search")) {
       const p = new URLSearchParams(h.slice(7)), tags = allTags();
       search.q = p.get("q") || ""; search.tags = new Set((p.get("tags") || "").split(",").filter(t => tags.includes(t)));
@@ -796,6 +1070,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
   const onHash = () => { if (books.length) readHash(); };
   const ro = new ResizeObserver(() => {
     if (currentView === "shelf" && books.length && Math.abs(scroller.clientWidth - lastWidth) > 25) { makeShelf(false); drawTrail(); }
+    if (currentView === "oracle" && $("oraculo")) { const c = $("oraculo").className; $("roda-a").className = "roda-tags " + wheelGeo("a").cls; $("roda-b").className = "roda-tags " + wheelGeo("b").cls; placeWheel("a"); placeWheel("b"); }
   });
 
   async function init() {
