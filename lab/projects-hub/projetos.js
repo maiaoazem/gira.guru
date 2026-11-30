@@ -158,17 +158,18 @@ a{color:inherit}
 .corrida[data-arrastando]{cursor:grabbing}
 .trilho{display:flex;align-items:center;white-space:nowrap;will-change:transform}
 /* laureis dos winners: a mesma estrutura da página de outline, no par noite (mata com ouro-vivo) */
-.laureis{display:flex;align-items:center;padding:12px 0 10px;border-bottom:1px solid var(--fio);color:var(--ouro-vivo)}
+.laureis{display:flex;align-items:center;padding:12px 0 18px;margin-bottom:6px;border-bottom:1px solid var(--fio);color:var(--papel)}
 .laurel{display:inline-flex;align-items:center;gap:6px;margin-right:var(--passo-5);color:inherit;text-align:center}
 .laurel .ramo{width:30px;height:72px;flex:none}
 .laurel .ramo.dir{transform:scaleX(-1)}
 .laurel-txt{display:flex;flex-direction:column;align-items:center;line-height:1.1;width:max-content;max-width:240px;white-space:normal}
-.lr-rec{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
-.lr-tit{font-size:17px;font-weight:500;letter-spacing:-.01em;margin-top:3px;text-wrap:balance}
+.lr-rec{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ouro-vivo)}
+.lr-tit{font-size:17px;font-weight:500;letter-spacing:-.01em;margin-top:3px;text-wrap:balance;color:var(--rosa)}
 .lr-cat{font-family:var(--serifa);font-style:italic;font-size:15px;margin-top:2px}
 .lr-loc{font-family:var(--mono);font-size:11px;margin-top:4px;white-space:nowrap}
-.laurel:hover .lr-tit,.laurel:focus-visible .lr-tit{color:var(--papel)}
+.laurel:hover .lr-tit,.laurel:focus-visible .lr-tit{color:var(--ouro-vivo)}
 .laurel:focus-visible{outline:1px solid var(--ouro-vivo);outline-offset:-2px}
+.laurel:hover .ramo,.laurel:focus-visible .ramo{color:var(--ouro-vivo)}
 .corrida{border-bottom:0}
 .item{display:inline-flex;align-items:center;gap:8px;padding-right:18px;font-size:14px;font-weight:400}
 .item::after{content:"";width:6px;height:6px;margin-left:10px;background:currentColor}
@@ -728,10 +729,10 @@ function iniciar(HOST) {
     corrida.refazer();
     // em cima: os laureis dos winners, na ordem de relevância dos projetos
     const louros = V.flatMap(p => p.recs.filter(x => ehVitoria(x.reconhecimento)).map(x => ({ p, x })));
-    $("trilho-l").innerHTML = louros.map(({ p, x }) => `<button type="button" class="laurel" data-p="${esc(p.cod)}" data-chave="${esc(x.lugar ? x.lugar.chave : "")}" title="${esc(p.titulo)}">${RAMO}<span class="laurel-txt">`
-      + `<span class="lr-rec">${esc(x.reconhecimento)}</span><span class="lr-tit">${esc(x.titulo)}</span>`
+    $("trilho-l").innerHTML = louros.map(({ p, x }) => `<button type="button" class="laurel" data-mapa="1" data-p="${esc(p.cod)}" data-chave="${esc(x.lugar ? x.lugar.chave : "")}" title="${esc(p.titulo)}">${RAMO}<span class="laurel-txt">`
+      + `<span class="lr-rec">${esc(x.pais)}</span><span class="lr-tit">${esc(x.titulo)}</span>`
       + (x.categoria ? `<span class="lr-cat">${esc(x.categoria)}</span>` : "")
-      + `<span class="lr-loc">${[x.pais, x.ano].filter(Boolean).map(esc).join(" · ")}</span>`
+      + `<span class="lr-loc">${[(M.orgPor[p.orgs[0]] || {}).nome, x.ano].filter(Boolean).map(esc).join(" · ")}</span>`
       + `</span>${RAMO.replace('class="ramo"', 'class="ramo dir"')}</button>`).join("");
     $("laureis").hidden = !louros.length;
     if (!corridaL) corridaL = correr($("laureis"));
@@ -771,7 +772,11 @@ function iniciar(HOST) {
     mq.addEventListener("pointerup", solta); mq.addEventListener("pointercancel", solta);
     mq.addEventListener("click", e => {
       if (moveu > 8) { e.stopPropagation(); e.preventDefault(); moveu = 0; return; }
-      const b = e.target.closest("[data-p]"); if (b) abrir(b.dataset.p, b.dataset.chave || null, true);
+      const b = e.target.closest("[data-p]"); if (!b) return;
+      if (b.dataset.mapa && b.dataset.chave) { // laurel: leva ao projeto no mapa
+        $("globo").scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "start" });
+        globo.irPara(b.dataset.chave, b.dataset.p);
+      } else abrir(b.dataset.p, b.dataset.chave || null, true);
     }, true);
     mq.addEventListener("wheel", e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); x -= e.deltaX; wrap(); } }, { passive: false });
     mq.addEventListener("focusin", e => { const b = e.target.closest("[data-p]"); if (b && b.matches(":focus-visible")) { x = -b.offsetLeft + 28; vel = 0; wrap(); } });
