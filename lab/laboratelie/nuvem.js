@@ -54,7 +54,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .versal{font-size:12px;line-height:1.3;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
 
 /* topo: o mesmo do mapa da biblioteca */
-.topo{display:flex;flex-direction:column;align-items:center;gap:12px;padding:clamp(28px,5vw,56px) 16px 0;text-align:center}
+.topo{display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(10px,1.4vw,18px) 16px 0;text-align:center}
+.logo-gira{display:block;height:clamp(38px,3.8vw,54px);width:auto;margin-bottom:-4px;filter:brightness(0) invert(1)} /* claro, como o resto do topo sobre o fundo escuro */
 .assinatura{font-size:15px;font-weight:500;letter-spacing:-.01em;line-height:1}
 .fagulha{width:34px;height:34px;overflow:visible}
 .fagulha path{fill:var(--tinta);transform-box:fill-box;transform-origin:center;animation:corte-a 2400ms step-end infinite}
@@ -235,6 +236,7 @@ function iniciar(HOST) {
   const HTML = {
     topo: `  <div class="degrade" aria-hidden="true"></div>
   <div class="topo">
+    <img class="logo-gira" src="https://gira.guru/lab/repo/images/logo-gira.png" alt="gira.">
     <span class="assinatura">laborateliê</span>
     <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
     <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
