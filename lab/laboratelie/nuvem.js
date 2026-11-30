@@ -25,6 +25,9 @@
 // perguntas de cada projeto (coluna "question" da aba de projetos); lidas da planilha, com esta cópia de reserva
 const PLANILHA_PROJETOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRHS_E6qH44g4yZ6OEt8Vvqh5S4KGSmCEq4H5tQt6bVwQU1jBu6C3qrdowUGY_1WplSl_SDvGLihpQd/pub?gid=0&single=true&output=csv";
 const PERGUNTAS_RESERVA = {"P-202601": "What changes in society [when dreams become data]?", "P-201903": "How does society change [when anyone is searchable by their likeness]?", "P-2026111": "How do [financial products and services change in a post-AI era]?", "P-202401": "What changes in society [when digital contact lenses become the primary interface]?", "P-201801": "How might we fast-prototype [the futures of businesses shaped by emerging technologies]?", "P-202402": "How might we [reshape a technology consultancy for the post-AI era]?", "P-202501": "Which [signals and drivers are shaping a post-AI world]?", "P-202001": "How might we fast-prototype [the futures of industries shaped by emerging technologies]?", "P-202301": "How might we showcase [new value streams and possibilities for businesses in a post-AI era]?", "P-202101": "How do we design a narrative framework that [uncover transformation opportunities and maps a desirable path to a future vision]?", "P-202002": "How can we design [a tactile way for participants to collide signals and trends]?", "P-202502": "How might foresight processes [begin with intuition and imagination rather than data]?", "P-202302": "How do we evaluate [AI's capacity to read signals, extrapolate trends, and build future scenarios]?", "P-201701": "How might we [redesign how hiring systems interpret motherhood on a resume]?", "P-202503": "How might companies [redesign work around human-AI augmentation rather than headcount reduction]?", "P-201501": "How can we make remote [micro-volunteering accessible and high-impact for local communities]?", "P-202003": "What systems do we need so [the lessons of the last pandemic aren't lost before the next]?", "P-201702": "How can we replace flat ticket pricing with [fairness-based models in culture and education]?", "P-201703": "How can we design tools that help [families and educators discuss gender diversity for young children]?", "P-201704": "How might we help writers [overcome creative block to advance existing stories or start new ones]?", "P-201901": "How might we intertwine [fiction and interviews to explore youth mental health]?", "P-201904": "What happens to society when [omniscience and behavioral steering become automated infrastructure]?", "P-202004": "When a wealthy young woman loses her fortune, [how might her reaction to poverty reshape a nation]?", "P-202102": "What do uniquely [Brazilian dystopias look like]?", "P-201905": "How do UX and UI design paradigms shift [when conversation becomes the primary interface]?"};
+// "A New ___ is Possible": a palavra troca, nesta ordem (edite aqui)
+const PALAVRAS = ["Way", "Product", "Service", "Process", "Structure", "Experience", "Metric", "System", "Outcome", "Vision", "Future", "Design", "Brand", "Idea", "Media"];
+const PALAVRA_TEMPO = 2200; // ms entre trocas
 const SLOGANS = ["Futures-Oriented Creativity", "Futures-Informed Creativity"];
 const PASSO = 2800;   // quanto tempo o caminhante fica em cada ponto (ms)
 
@@ -47,6 +50,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes corte-a{0%{transform:rotate(0)}12.5%{transform:rotate(40deg)}25%{transform:rotate(-25deg)}37.5%{transform:rotate(90deg)}50%{transform:rotate(15deg)}62.5%{transform:rotate(-60deg)}75%{transform:rotate(120deg)}87.5%{transform:rotate(-15deg)}}
 @keyframes corte-b{0%{transform:rotate(0)}12.5%{transform:rotate(-35deg)}25%{transform:rotate(20deg)}37.5%{transform:rotate(-80deg)}50%{transform:rotate(45deg)}62.5%{transform:rotate(10deg)}75%{transform:rotate(-110deg)}87.5%{transform:rotate(30deg)}}
 .titulo{font-size:clamp(30px,5vw,64px);line-height:.95;font-weight:500;letter-spacing:-.045em}
+.palavra{position:relative;display:inline-flex;overflow:hidden;vertical-align:bottom;padding:0 .02em .08em;margin-bottom:-.08em;transition:width var(--tempo-abre) var(--curva-portal)}
+.palavra span{display:inline-block;white-space:nowrap}
+.palavra span.entra{animation:p-entra var(--tempo-abre) var(--curva-pouso) both}
+.palavra span.sai{animation:p-sai var(--tempo-fecha) var(--curva-portal) both}
+@keyframes p-entra{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes p-sai{to{transform:translateY(-100%);opacity:0}}
+.realms-topo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;list-style:none}
+.realms-topo li{padding:6px 10px 7px;background:var(--t);font-size:13px;font-weight:500;letter-spacing:-.01em;transition:background var(--tempo-fecha) var(--curva-portal),color var(--tempo-fecha) var(--curva-portal)}
+.realms-topo li[data-on]{background:var(--tv);color:var(--stv,var(--tinta));transition-duration:var(--tempo-abre)}
 .titulo em{font-family:var(--serifa);font-style:italic;font-weight:400;letter-spacing:-.02em}
 .sub{margin-top:6px;font-family:var(--mono);font-size:clamp(11px,1.2vw,13px);letter-spacing:.16em;text-transform:uppercase;text-align:center;transition:opacity .6s}
 
@@ -191,8 +203,14 @@ function iniciar(HOST) {
   <div class="topo">
     <span class="assinatura">laborateliê</span>
     <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
-    <p class="titulo">A New Thing <em>is Possible</em></p>
+    <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
     <p class="sub" id="sub">${SLOGANS[0]}</p>
+    <ul class="realms-topo" id="realms-topo" aria-label="Realms">
+      <li style="--t:var(--rosa);--tv:var(--rosa-vivo)" data-r="Futures Design">Futures Design</li>
+      <li style="--t:var(--vermelho);--tv:var(--vermelho-vivo)" data-r="Creative Strategy">Creative Strategy</li>
+      <li style="--t:var(--cobalto);--tv:var(--cobalto-vivo);--stv:var(--papel)" data-r="Cultural Research">Cultural Research</li>
+      <li style="--t:var(--ouro);--tv:var(--ouro-vivo)" data-r="Narrative Storytelling">Narrative Storytelling</li>
+    </ul>
   </div>
   <div class="palco" id="palco" aria-label="What gira. does: realms, years, organizations, project types, recognition categories and projects">
     <canvas id="fios" aria-hidden="true"></canvas>
@@ -210,6 +228,20 @@ function iniciar(HOST) {
   const $ = id => ROOT.getElementById(id);
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // a palavra do título troca de baixo para cima (o movimento da marca é vertical)
+  { let k = 0; const caixa = $("palavra");
+    const mede = el => { const t = el.cloneNode(true); t.className = ""; t.style.cssText = "position:absolute;visibility:hidden"; caixa.appendChild(t); const w = t.offsetWidth; t.remove(); return w; };
+    caixa.style.width = mede(caixa.firstElementChild) + "px";
+    if (!reduz && PALAVRAS.length > 1) setInterval(() => {
+      if (document.hidden) return;
+      k = (k + 1) % PALAVRAS.length;
+      const velha = caixa.firstElementChild, nova = document.createElement("span");
+      nova.textContent = PALAVRAS[k];
+      caixa.style.width = mede(nova) + "px";
+      velha.className = "sai"; velha.style.position = "absolute";
+      nova.className = "entra"; caixa.appendChild(nova);
+      setTimeout(() => velha.remove(), 500);
+    }, PALAVRA_TEMPO); }
   // slogans alternando, como no mapa da biblioteca
   { let k = 0; const sub = $("sub");
     if (!reduz) setInterval(() => { k = (k + 1) % SLOGANS.length; sub.style.opacity = 0; setTimeout(() => { sub.textContent = SLOGANS[k]; sub.style.opacity = 1; }, 600); }, 5200); }
@@ -326,6 +358,7 @@ function iniciar(HOST) {
     function vaiPara(n) {
       const de = atual;
       antes = atual; atual = n;
+      const rt = (n.tipo === "realm" ? n : origem); if (rt) ROOT.querySelectorAll("#realms-topo li").forEach(li => li.toggleAttribute("data-on", li.dataset.r === rt.nome));
       if (n.tipo === "proj") vistos.add(n.p.cod);
       if (n.tipo === "realm") visitasRealm.set(n.k, (visitasRealm.get(n.k) || 0) + 1);
       rastro = [n.k, ...rastro.filter(k => k !== n.k)].slice(0, 4);
@@ -369,7 +402,11 @@ function iniciar(HOST) {
     function anda() {
       if (parado) return;
       if (document.hidden) return agenda(1500);
-      vaiPara(proximo());
+      // um beco sem saída (ex.: um ano com um só projeto) nunca para o caminho: volta, ou salta para um realm
+      let n = null;
+      try { n = proximo(); } catch (e) { n = null; }
+      if (!n || n === atual) n = (antes && antes !== atual ? antes : null) || viz(atual, () => true).find(m => m !== atual) || menosVisitado(origem || atual);
+      vaiPara(n);
       agenda((atual.tipo === "proj" ? DUR_PROJ : DUR) + VOO);
     }
 

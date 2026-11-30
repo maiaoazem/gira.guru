@@ -22,12 +22,18 @@
    Embaixo, um letreiro com as categorias de reconhecimento, imagens e 🏆 {n}X (vitórias por categoria).
    ===================================================================== */
 (() => {
+// perguntas de cada projeto (coluna "question" da aba de projetos); lidas da planilha, com esta cópia de reserva
+const PLANILHA_PROJETOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRHS_E6qH44g4yZ6OEt8Vvqh5S4KGSmCEq4H5tQt6bVwQU1jBu6C3qrdowUGY_1WplSl_SDvGLihpQd/pub?gid=0&single=true&output=csv";
+const PERGUNTAS_RESERVA = {"P-202601": "What changes in society [when dreams become data]?", "P-201903": "How does society change [when anyone is searchable by their likeness]?", "P-2026111": "How do [financial products and services change in a post-AI era]?", "P-202401": "What changes in society [when digital contact lenses become the primary interface]?", "P-201801": "How might we fast-prototype [the futures of businesses shaped by emerging technologies]?", "P-202402": "How might we [reshape a technology consultancy for the post-AI era]?", "P-202501": "Which [signals and drivers are shaping a post-AI world]?", "P-202001": "How might we fast-prototype [the futures of industries shaped by emerging technologies]?", "P-202301": "How might we showcase [new value streams and possibilities for businesses in a post-AI era]?", "P-202101": "How do we design a narrative framework that [uncover transformation opportunities and maps a desirable path to a future vision]?", "P-202002": "How can we design [a tactile way for participants to collide signals and trends]?", "P-202502": "How might foresight processes [begin with intuition and imagination rather than data]?", "P-202302": "How do we evaluate [AI's capacity to read signals, extrapolate trends, and build future scenarios]?", "P-201701": "How might we [redesign how hiring systems interpret motherhood on a resume]?", "P-202503": "How might companies [redesign work around human-AI augmentation rather than headcount reduction]?", "P-201501": "How can we make remote [micro-volunteering accessible and high-impact for local communities]?", "P-202003": "What systems do we need so [the lessons of the last pandemic aren't lost before the next]?", "P-201702": "How can we replace flat ticket pricing with [fairness-based models in culture and education]?", "P-201703": "How can we design tools that help [families and educators discuss gender diversity for young children]?", "P-201704": "How might we help writers [overcome creative block to advance existing stories or start new ones]?", "P-201901": "How might we intertwine [fiction and interviews to explore youth mental health]?", "P-201904": "What happens to society when [omniscience and behavioral steering become automated infrastructure]?", "P-202004": "When a wealthy young woman loses her fortune, [how might her reaction to poverty reshape a nation]?", "P-202102": "What do uniquely [Brazilian dystopias look like]?", "P-201905": "How do UX and UI design paradigms shift [when conversation becomes the primary interface]?"};
+// "A New ___ is Possible": a palavra troca, nesta ordem (edite aqui)
+const PALAVRAS = ["Way", "Product", "Service", "Process", "Structure", "Experience", "Metric", "System", "Outcome", "Vision", "Future", "Design", "Brand", "Idea", "Media"];
+const PALAVRA_TEMPO = 2200; // ms entre trocas
 const SLOGANS = ["Futures-Oriented Creativity", "Futures-Informed Creativity"];
 const PASSO = 2800;   // quanto tempo o caminhante fica em cada ponto (ms)
 
 const ESTILO = `
 :host{display:block;--papel:#fbf8f4;--tinta:#141414;--mata:#1b211d;--suave:#5c5852;--fio:#141414;
-  --rosa:#ffc4e1;--rosa-vivo:#ff3d9a;--ouro:#ffe78f;--ouro-vivo:#ffc414;--cobalto:#c7d0ff;--cobalto-vivo:#2a3cff;--vermelho:#ffbfb5;--vermelho-vivo:#ff3b2f;--turquesa:#9ff4ef;--turquesa-vivo:#00d2d3;
+  --rosa:#ffc4e1;--rosa-vivo:#ff3d9a;--ouro:#ffe78f;--ouro-vivo:#ffc414;--cobalto:#c7d0ff;--cobalto-vivo:#2a3cff;--vermelho:#ffbfb5;--vermelho-vivo:#ff3b2f;--turquesa:#9ff4ef;--turquesa-vivo:#00d2d3;--verde:#c3f5a6;--verde-vivo:#2fcf5a;--violeta:#e0c9ff;--violeta-vivo:#a855ff;
   --grotesca:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--serifa:"Cormorant Garamond",Garamond,Georgia,serif;--mono:"Courier Prime","Courier New",monospace;
   --curva-portal:cubic-bezier(0.7,0,0.2,1);--curva-pouso:cubic-bezier(0.2,0.7,0.2,1);--tempo-abre:700ms;--tempo-fecha:450ms}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -44,6 +50,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes corte-a{0%{transform:rotate(0)}12.5%{transform:rotate(40deg)}25%{transform:rotate(-25deg)}37.5%{transform:rotate(90deg)}50%{transform:rotate(15deg)}62.5%{transform:rotate(-60deg)}75%{transform:rotate(120deg)}87.5%{transform:rotate(-15deg)}}
 @keyframes corte-b{0%{transform:rotate(0)}12.5%{transform:rotate(-35deg)}25%{transform:rotate(20deg)}37.5%{transform:rotate(-80deg)}50%{transform:rotate(45deg)}62.5%{transform:rotate(10deg)}75%{transform:rotate(-110deg)}87.5%{transform:rotate(30deg)}}
 .titulo{font-size:clamp(30px,5vw,64px);line-height:.95;font-weight:500;letter-spacing:-.045em}
+.palavra{position:relative;display:inline-flex;overflow:hidden;vertical-align:bottom;padding:0 .02em .08em;margin-bottom:-.08em;transition:width var(--tempo-abre) var(--curva-portal)}
+.palavra span{display:inline-block;white-space:nowrap}
+.palavra span.entra{animation:p-entra var(--tempo-abre) var(--curva-pouso) both}
+.palavra span.sai{animation:p-sai var(--tempo-fecha) var(--curva-portal) both}
+@keyframes p-entra{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes p-sai{to{transform:translateY(-100%);opacity:0}}
+.realms-topo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;list-style:none}
+.realms-topo li{padding:6px 10px 7px;background:var(--t);font-size:13px;font-weight:500;letter-spacing:-.01em;transition:background var(--tempo-fecha) var(--curva-portal),color var(--tempo-fecha) var(--curva-portal)}
+.realms-topo li[data-on]{background:var(--tv);color:var(--stv,var(--tinta));transition-duration:var(--tempo-abre)}
 .titulo em{font-family:var(--serifa);font-style:italic;font-weight:400;letter-spacing:-.02em}
 .sub{margin-top:6px;font-family:var(--mono);font-size:clamp(11px,1.2vw,13px);letter-spacing:.16em;text-transform:uppercase;text-align:center;transition:opacity .6s}
 
@@ -85,6 +100,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .letreiro .mono{font-family:var(--mono);font-weight:400}
 @keyframes passa{to{transform:translateX(-50%)}}
 .cartao:hover .miolo{box-shadow:inset 0 0 0 2px var(--tinta)}
+/* ao lado do projeto: a pergunta (esquerda) e os laureis (direita) */
+.lado{position:absolute;top:50%;z-index:8;width:min(30vw,440px);padding:14px 16px 16px;background:var(--papel);opacity:0;pointer-events:none;transition:opacity var(--tempo-abre) var(--curva-pouso),transform var(--tempo-abre) var(--curva-pouso)}
+.lado[data-on]{opacity:1}
+.pergunta{left:clamp(16px,3vw,48px);transform:translate(-14px,-50%)}
+.pergunta[data-on]{transform:translate(0,-50%)}
+.pergunta p{font-size:clamp(26px,2.9vw,46px);line-height:1.04;font-weight:500;letter-spacing:-.035em;text-wrap:balance}
+.pergunta mark{background:var(--t,var(--rosa));color:inherit;padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pergunta .versal{display:block;margin-bottom:12px;color:var(--suave)}
+/* laureis colados no projeto: 1 à direita · 2 em cima · 3 embaixo · 4 em cima · o resto à direita */
+.lr-grupo{position:absolute;left:0;top:0;z-index:8;display:flex;gap:10px 18px;opacity:0;pointer-events:none;transition:opacity var(--tempo-abre) var(--curva-pouso)}
+.lr-grupo[data-on]{opacity:1}
+.lr-dir{flex-direction:column;align-items:flex-start}
+.lr-cima,.lr-baixo{flex-direction:row;align-items:center}
+.laurel{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--papel);color:var(--tinta);text-align:center}
+.laurel .ramo{width:32px;height:80px;flex:none}
+.laurel .ramo.dir{transform:scaleX(-1)}
+.laurel-txt{display:flex;flex-direction:column;align-items:center;width:max-content;max-width:240px;line-height:1.1}
+.lr-res{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;background:var(--c)}
+.lr-tit{font-size:18px;font-weight:500;letter-spacing:-.015em;margin-top:5px;text-wrap:balance}
+.lr-cat{font-family:var(--serifa);font-style:italic;font-size:16px;margin-top:1px}
+.lr-loc{font-family:var(--mono);font-size:11px;margin-top:3px}
+.lr-mais{font-family:var(--mono);font-size:12px;color:var(--suave);background:var(--papel);padding:2px 6px}
 /* legenda e estado */
 .chave{position:absolute;left:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,24px);display:flex;flex-wrap:wrap;gap:6px 14px;max-width:calc(100% - 24px);padding:8px 10px;background:var(--papel);box-shadow:inset 0 0 0 1px var(--tinta);z-index:7}
 .chave span{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
@@ -108,14 +145,34 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* feixe: as linhas dos quatro realms, do papel para a mata do módulo de projetos */
 .feixe{display:flex;flex-direction:column}.feixe i{display:block;height:8px}
 @media (max-width:760px){
+  .pergunta{top:clamp(12px,3vw,24px);left:12px;right:12px;width:auto;transform:none!important}
+  .pergunta p{font-size:22px}
+  .lr-grupo{display:none}
   .cartao img{max-width:58vw;max-height:36vh}
   .chave{display:none}
 }
 @media (prefers-reduced-motion:reduce){.fagulha path{animation:none}*{transition:none!important}}
 `;
 
+const RAMO = (() => {
+  const cx = 46, cy = 50, r = 38, f = [];
+  for (let i = 0; i < 9; i++) {
+    const th = (112 + i * 16) * Math.PI / 180, x = cx + r * Math.cos(th), y = cy + r * Math.sin(th), tg = Math.atan2(Math.cos(th), -Math.sin(th)) * 180 / Math.PI;
+    [40, -40].forEach(d => f.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="7.5" ry="3" transform="rotate(${(tg + d).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(-5 0)"/>`));
+  }
+  const a0 = 104 * Math.PI / 180, a1 = 248 * Math.PI / 180;
+  return `<svg class="ramo" viewBox="0 0 48 100" aria-hidden="true"><path d="M${(cx + r * Math.cos(a0)).toFixed(1)},${(cy + r * Math.sin(a0)).toFixed(1)} A${r},${r} 0 0 1 ${(cx + r * Math.cos(a1)).toFixed(1)},${(cy + r * Math.sin(a1)).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g fill="currentColor">${f.join("")}</g></svg>`;
+})();
 const TROFEU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11"/><path d="M12 14v4M8 21h8M9 18h6v3H9z"/></svg>';
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function csvLinhas(t) {
+  const L = []; let l = [], f = "", q = false; t = String(t || "").replace(/^\uFEFF/, "");
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { l.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; l.push(f); f = ""; L.push(l); l = []; } else f += c; }
+  l.push(f); L.push(l); return L.filter(x => x.some(v => v.trim()));
+}
 const sorteia = a => a[Math.floor(Math.random() * a.length)];
 const embaralha = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -146,8 +203,14 @@ function iniciar(HOST) {
   <div class="topo">
     <span class="assinatura">laborateliê</span>
     <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
-    <p class="titulo">A New Thing <em>is Possible</em></p>
+    <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
     <p class="sub" id="sub">${SLOGANS[0]}</p>
+    <ul class="realms-topo" id="realms-topo" aria-label="Realms">
+      <li style="--t:var(--rosa);--tv:var(--rosa-vivo)" data-r="Futures Design">Futures Design</li>
+      <li style="--t:var(--vermelho);--tv:var(--vermelho-vivo)" data-r="Creative Strategy">Creative Strategy</li>
+      <li style="--t:var(--cobalto);--tv:var(--cobalto-vivo);--stv:var(--papel)" data-r="Cultural Research">Cultural Research</li>
+      <li style="--t:var(--ouro);--tv:var(--ouro-vivo)" data-r="Narrative Storytelling">Narrative Storytelling</li>
+    </ul>
   </div>
   <div class="palco" id="palco" aria-label="What gira. does: realms, years, organizations, project types, recognition categories and projects">
     <canvas id="fios" aria-hidden="true"></canvas>
@@ -165,6 +228,20 @@ function iniciar(HOST) {
   const $ = id => ROOT.getElementById(id);
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // a palavra do título troca de baixo para cima (o movimento da marca é vertical)
+  { let k = 0; const caixa = $("palavra");
+    const mede = el => { const t = el.cloneNode(true); t.className = ""; t.style.cssText = "position:absolute;visibility:hidden"; caixa.appendChild(t); const w = t.offsetWidth; t.remove(); return w; };
+    caixa.style.width = mede(caixa.firstElementChild) + "px";
+    if (!reduz && PALAVRAS.length > 1) setInterval(() => {
+      if (document.hidden) return;
+      k = (k + 1) % PALAVRAS.length;
+      const velha = caixa.firstElementChild, nova = document.createElement("span");
+      nova.textContent = PALAVRAS[k];
+      caixa.style.width = mede(nova) + "px";
+      velha.className = "sai"; velha.style.position = "absolute";
+      nova.className = "entra"; caixa.appendChild(nova);
+      setTimeout(() => velha.remove(), 500);
+    }, PALAVRA_TEMPO); }
   // slogans alternando, como no mapa da biblioteca
   { let k = 0; const sub = $("sub");
     if (!reduz) setInterval(() => { k = (k + 1) % SLOGANS.length; sub.style.opacity = 0; setTimeout(() => { sub.textContent = SLOGANS[k]; sub.style.opacity = 1; }, 600); }, 5200); }
@@ -178,7 +255,7 @@ function iniciar(HOST) {
     const porK = new Map(nos.map(n => [n.k, n])), realms = nos.filter(n => n.tipo === "realm" && n.viz.size);
     const rad = Math.PI / 180;
     // tempos (já 1,75× mais rápidos): parada nos pontos, nos projetos, voo entre eles, vida dos fios
-    const DUR = 1500, DUR_PROJ = 3700, VOO = 650, VIDA = 9000, GIRO = .0105;
+    const DUR = 1500, DUR_PROJ = 5200, VOO = 650, VIDA = 9000, GIRO = .0105;
     const VISAO = Math.cos(34 * rad); // até onde o mapa se revela em volta do foco
     let W = 0, H = 0, dpr = 1, R = 100, lon0 = 0, lat0 = 10, voo = null, parado = false, timer = 0;
 
@@ -218,6 +295,17 @@ function iniciar(HOST) {
     }
     nos.forEach(rotulo);
     const cartao = document.createElement("div"); cartao.className = "cartao"; palco.appendChild(cartao);
+    const ladoP = document.createElement("div"); ladoP.className = "lado pergunta"; ladoP.setAttribute("aria-live", "polite"); palco.appendChild(ladoP);
+    const LG = { dir: null, cima: null, baixo: null };
+    Object.keys(LG).forEach(k => { const g = document.createElement("div"); g.className = "lr-grupo lr-" + k; palco.appendChild(g); LG[k] = g; });
+    const ladoL = { removeAttribute: () => Object.values(LG).forEach(g => g.removeAttribute("data-on")) };
+    let PERGUNTAS = Object.assign({}, PERGUNTAS_RESERVA);
+    fetch(PLANILHA_PROJETOS + "&t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+      const linhas = csvLinhas(t); if (!linhas.length) return;
+      const cab = linhas[0].map(h => h.trim().toLowerCase()), ic = cab.indexOf("#"), iq = cab.indexOf("question");
+      if (ic < 0 || iq < 0) return;
+      linhas.slice(1).forEach(l => { if (l[ic] && l[iq]) PERGUNTAS[l[ic].trim()] = l[iq].trim(); });
+    }).catch(() => {});
     cartao.addEventListener("click", e => { e.stopPropagation(); if (cartao.dataset.p) location.hash = cartao.dataset.p; });
     palco.addEventListener("click", () => {
       parado = !parado;
@@ -270,6 +358,7 @@ function iniciar(HOST) {
     function vaiPara(n) {
       const de = atual;
       antes = atual; atual = n;
+      const rt = (n.tipo === "realm" ? n : origem); if (rt) ROOT.querySelectorAll("#realms-topo li").forEach(li => li.toggleAttribute("data-on", li.dataset.r === rt.nome));
       if (n.tipo === "proj") vistos.add(n.p.cod);
       if (n.tipo === "realm") visitasRealm.set(n.k, (visitasRealm.get(n.k) || 0) + 1);
       rastro = [n.k, ...rastro.filter(k => k !== n.k)].slice(0, 4);
@@ -279,7 +368,7 @@ function iniciar(HOST) {
       voo = { t0: performance.now(), a: [lon0, lat0], b: [lon0 + d, Math.max(-60, Math.min(60, n.lat))], dur: reduz ? 0 : VOO };
       passando = de ? { u: de, w: n, cor, t0: performance.now() } : null;
       rotulos.forEach(r => r.el.removeAttribute("data-foco"));
-      cartao.removeAttribute("data-on");
+      cartao.removeAttribute("data-on"); ladoP.removeAttribute("data-on"); ladoL.removeAttribute("data-on");
       setTimeout(() => { // ao chegar
         if (atual !== n) return;
         if (de) fios.set(chave(de, n), { cor, t: performance.now(), u: de, w: n });
@@ -295,13 +384,29 @@ function iniciar(HOST) {
       cartao.dataset.p = p.cod; cartao.title = p.titulo + " · open the project";
       cartao.style.cssText = `--dur:${DUR_PROJ}ms;--c:${(origem || {}).realm ? origem.realm.hex : "#141414"}`;
       cartao.innerHTML = `${p.ano ? `<span class="aba-ano">${esc(p.ano)}</span>` : ""}<div class="miolo">${p.imagens[0] ? `<img src="${esc(p.imagens[0])}" alt="${esc(p.titulo)}">` : ""}<div class="tempo"><i></i></div><div class="letreiro"><div>${itens}${itens}</div></div></div>`;
-      requestAnimationFrame(() => cartao.setAttribute("data-on", ""));
+      // a pergunta: a parte entre [colchetes] em destaque, na cor do realm da viagem
+      const q = PERGUNTAS[p.cod] || "";
+      ladoP.style.setProperty("--t", (origem || {}).realm ? origem.realm.t : "var(--rosa)");
+      ladoP.innerHTML = q ? `<span class="versal">The question</span><p>${esc(q).replace(/\[\s*([^\]]+?)\s*\]/g, "<mark>$1</mark>")}</p>` : "";
+      // os laureis: vitórias primeiro, até quatro
+      const recs = p.recs.slice().sort((a, b) => API.ehVitoria(b.reconhecimento) - API.ehVitoria(a.reconhecimento) || (b.ano || 0) - (a.ano || 0));
+      const VIVA = { "var(--ouro-vivo)": "var(--ouro-vivo)", "var(--verde-vivo)": "var(--verde)", "var(--cobalto-vivo)": "var(--cobalto)", "var(--violeta-vivo)": "var(--violeta)", "var(--rosa-vivo)": "var(--rosa)", "var(--turquesa-vivo)": "var(--turquesa)", "var(--vermelho-vivo)": "var(--vermelho)" };
+      const LUGAR = ["dir", "cima", "baixo", "cima"], por = { dir: [], cima: [], baixo: [] };
+      const laurel = x => `<span class="laurel">${RAMO}<span class="laurel-txt"><span class="lr-res" style="--c:${VIVA[API.resultadoDe(x.reconhecimento).tv] || "var(--papel)"}">${esc(x.reconhecimento)}</span><span class="lr-tit">${esc(x.titulo)}</span>${x.categoria ? `<span class="lr-cat">${esc(x.categoria)}</span>` : ""}<span class="lr-loc">${[x.pais, x.ano].filter(Boolean).map(esc).join(" · ")}</span></span>${RAMO.replace('class="ramo"', 'class="ramo dir"')}</span>`;
+      recs.slice(0, 6).forEach((x, i) => por[LUGAR[i] || "dir"].push(laurel(x)));
+      if (recs.length > 6) por.dir.push(`<span class="lr-mais">+${recs.length - 6} more</span>`);
+      Object.keys(LG).forEach(k => { LG[k].innerHTML = por[k].join(""); });
+      requestAnimationFrame(() => { cartao.setAttribute("data-on", ""); if (q) ladoP.setAttribute("data-on", ""); Object.keys(LG).forEach(k => LG[k].toggleAttribute("data-on", !!por[k].length)); });
     }
     function agenda(t) { clearTimeout(timer); timer = setTimeout(anda, t); }
     function anda() {
       if (parado) return;
       if (document.hidden) return agenda(1500);
-      vaiPara(proximo());
+      // um beco sem saída (ex.: um ano com um só projeto) nunca para o caminho: volta, ou salta para um realm
+      let n = null;
+      try { n = proximo(); } catch (e) { n = null; }
+      if (!n || n === atual) n = (antes && antes !== atual ? antes : null) || viz(atual, () => true).find(m => m !== atual) || menosVisitado(origem || atual);
+      vaiPara(n);
       agenda((atual.tipo === "proj" ? DUR_PROJ : DUR) + VOO);
     }
 
@@ -377,6 +482,11 @@ function iniciar(HOST) {
       if (atual && atual.tipo === "proj") {
         const [x, y] = proj(atual.v), w = cartao.offsetWidth, h = cartao.offsetHeight;
         cartao.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
+        const L = x - w / 2, T = y - h / 2, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+        const d = LG.dir, c = LG.cima, b = LG.baixo, G = 12;
+        d.style.transform = `translate(${cl(L + w + G, 8, W - d.offsetWidth - 8).toFixed(1)}px,${cl(y - d.offsetHeight / 2, 8, H - d.offsetHeight - 8).toFixed(1)}px)`;
+        c.style.transform = `translate(${cl(x - c.offsetWidth / 2, 8, W - c.offsetWidth - 8).toFixed(1)}px,${Math.max(8, T - c.offsetHeight - 4).toFixed(1)}px)`;
+        b.style.transform = `translate(${cl(x - b.offsetWidth / 2, 8, W - b.offsetWidth - 8).toFixed(1)}px,${Math.min(H - b.offsetHeight - 8, T + h + G).toFixed(1)}px)`;
       }
       requestAnimationFrame(quadro);
     })(0);
