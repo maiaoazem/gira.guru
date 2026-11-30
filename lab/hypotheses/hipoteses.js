@@ -123,13 +123,10 @@ const ESTILO = `
 /* a roda gira a carta; o corpo encolhe a partir do topo (as de fora ficam menores, sem descer) */
 .corpo{transform-origin:50% 0;transition:transform 120ms linear}
 /* borda fina: o degradê dos realms, correndo devagar (aba e corpo no mesmo compasso) */
-.aba,.borda{background:linear-gradient(90deg in oklch,var(--g)) 0 0 / calc(var(--larg) * 3) 100% repeat-x;animation:corre 14s linear infinite}
+.borda{padding:4px;border-radius:30px;background:linear-gradient(90deg in oklch,var(--g)) 0 0 / calc(var(--larg) * 3) 100% repeat-x;
+  animation:corre 14s linear infinite;box-shadow:0 14px 34px -22px rgba(20,20,20,.35)}
 @keyframes corre{to{background-position:calc(var(--larg) * -3) 0}}
-.aba{position:relative;z-index:2;display:inline-block;max-width:62%;padding:4px 4px 0;border-radius:18px 18px 0 0}
-.aba span{display:block;margin-bottom:-4px;padding:9px 18px 9px;background:var(--branco);border-radius:14px 14px 0 0;
-  font-family:var(--mono);font-size:13px;line-height:1;color:var(--texto-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.borda{padding:4px;border-radius:0 30px 30px 30px;box-shadow:0 14px 34px -22px rgba(20,20,20,.35)}
-.miolo{background:var(--branco);border-radius:0 26px 26px 26px;padding:14px 14px 0;display:flex;flex-direction:column}
+.miolo{background:var(--branco);border-radius:26px;padding:14px 14px 0;display:flex;flex-direction:column}
 
 .imagem{position:relative;aspect-ratio:4/3;background:var(--fundo);overflow:hidden;border-radius:18px}
 .imagem img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -138,13 +135,14 @@ const ESTILO = `
 .textos{padding:20px 8px 26px}
 .titulo{font-size:36px;line-height:1;font-weight:500;letter-spacing:-.035em}
 .pergunta{margin-top:12px;font-size:19px;line-height:1.36;color:var(--texto-suave)}
-.pergunta mark{background:var(--t);color:var(--tinta);padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pergunta mark{background:transparent;color:inherit;transition:background var(--tempo-fecha) var(--curva-pouso),color var(--tempo-fecha) var(--curva-pouso);padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* o destaque só aparece na carta do centro */
+.carta[data-centro] .pergunta mark{background:var(--t);color:var(--tinta);transition-duration:var(--tempo-abre)}
 
 /* ---------- embaixo: a carta do centro ---------- */
-.info{position:relative;z-index:1;display:grid;justify-items:center;gap:18px;max-width:620px;margin:0 auto;padding:4px 24px 48px;text-align:center;
+.info{position:relative;z-index:1;display:grid;justify-items:center;gap:14px;max-width:620px;margin:0 auto;padding:4px 24px 48px;text-align:center;
   transition:opacity 260ms var(--curva-pouso),transform 260ms var(--curva-pouso)}
 .info.troca{opacity:0;transform:translateY(6px)}
-.acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px}
 .linguas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;list-style:none}
 .linguas li{display:flex;align-items:center;height:28px;padding:0 26px 1px 12px;background:var(--t);color:var(--tinta);
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
@@ -189,7 +187,7 @@ class Hipoteses extends HTMLElement {
     if (h.link) { a.href = h.link; a.target = "_blank"; a.rel = "noopener"; a.draggable = false; }
     a.setAttribute("aria-label", `${h.titulo} — ${h.pergunta}`);
     a.style.setProperty("--g", g.join(","));
-    a.innerHTML = `<div class="corpo"><div class="aba"><span>${esc(h.cod)}</span></div><div class="borda"><div class="miolo">
+    a.innerHTML = `<div class="corpo"><div class="borda"><div class="miolo">
       <div class="imagem">${h.imagem ? `<img src="${esc(h.imagem)}" alt="" loading="lazy" draggable="false">` : `<div class="sem">${esc(h.cod)}</div>`}</div>
       <div class="textos"><h3 class="titulo">${esc(h.titulo)}</h3><p class="pergunta" style="--t:${cores[0].t}">${destacar(h.pergunta)}</p></div>
     </div></div></div>`;
@@ -203,10 +201,8 @@ class Hipoteses extends HTMLElement {
     this.root.innerHTML = `<style>${ESTILO}</style>
       <div class="roda" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Hypotheses — drag, scroll or use the arrow keys"></div>
       <div class="info" aria-live="polite">
-        <div class="acoes">
-          <ul class="linguas" aria-label="Languages"></ul>
-          <a class="abrir" target="_blank" rel="noopener">Open <svg viewBox="0 0 18 10"><path d="M1 5h16M13 1l4 4-4 4"/></svg></a>
-        </div>
+        <a class="abrir" target="_blank" rel="noopener">Open <svg viewBox="0 0 18 10"><path d="M1 5h16M13 1l4 4-4 4"/></svg></a>
+        <ul class="linguas" aria-label="Languages"></ul>
         <p class="hipotese"></p>
       </div>`;
     this.roda = this.root.querySelector(".roda");
@@ -259,6 +255,8 @@ class Hipoteses extends HTMLElement {
       el.firstElementChild.style.transform = `scale(${1 - .16 * perto})`;
       el.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
       el.tabIndex = Math.abs(d) < .5 ? 0 : -1;
+      el.toggleAttribute("data-centro", Math.abs(d) < .5);
+      el._k = k;
     }
     for (const [k, el] of this.vivas) if (!precisa.has(k)) { el.remove(); this.vivas.delete(k); }
     if (nova) this.ajustarAltura();
@@ -309,7 +307,12 @@ class Hipoteses extends HTMLElement {
     };
     r.addEventListener("pointerup", solta); r.addEventListener("pointercancel", solta); r.addEventListener("lostpointercapture", solta);
     // um arrasto não abre o link
-    r.addEventListener("click", e => { if (this._arrastou) { e.preventDefault(); e.stopPropagation(); this._arrastou = false; } }, true);
+    // o primeiro clique traz a carta para o centro; na carta do centro, o clique abre o link
+    r.addEventListener("click", e => {
+      if (this._arrastou) { e.preventDefault(); e.stopPropagation(); this._arrastou = false; return; }
+      const c = e.composedPath().find(n => n.classList && n.classList.contains("carta"));
+      if (c && !c.hasAttribute("data-centro")) { e.preventDefault(); this.vel = 0; this.alvo = c._k; this.animar(); }
+    }, true);
     r.addEventListener("dragstart", e => e.preventDefault());
     let espera;
     r.addEventListener("wheel", e => {
