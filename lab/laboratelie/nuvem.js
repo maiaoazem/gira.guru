@@ -261,8 +261,7 @@ function iniciar(HOST) {
   </div>
   <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
 `,
-    fazemos: `  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
-  <section class="oque" aria-label="Recognition categories">
+    fazemos: `  <section class="oque" aria-label="Recognition categories">
     <p class="oque-rot versal">What have we done</p>
     <div class="faixa" id="f1"><div class="trilho"></div></div>
     <div class="faixa" id="f2"><div class="trilho"></div></div>

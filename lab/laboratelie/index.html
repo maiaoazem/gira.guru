@@ -8,7 +8,8 @@
 <link rel="preload" href="/lab/projects-hub/fonts/CormorantGaramond-Italic-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/lab/projects-hub/fonts/CourierPrime-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>html,body{margin:0;background:#1b211d}
-.experimentos{display:block;background:#fbf8f4;padding-top:clamp(20px,3vw,40px)}
+.experimentos{display:block;background:#fbf8f4}
+.experimentos .feixe{display:flex;flex-direction:column;margin-bottom:clamp(20px,3vw,40px)}.experimentos .feixe i{display:block;height:8px}
 .experimentos-rot{margin:0;padding:0 clamp(16px,2vw,28px) 6px;color:#141414;font:500 12px/1.3 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}</style>
 </head>
 <body>
@@ -20,6 +21,7 @@
   <ocp-projetos blocos="globo laureis orgs slot:hipoteses slot:fazemos slot:rede letreiro">
     <!-- Current experiments: o módulo de hipóteses (o MESMO de /lab/hypotheses/; dados em /lab/h.csv) -->
     <section class="experimentos" slot="hipoteses" aria-labelledby="exp-rot">
+      <div class="feixe" aria-hidden="true"><i style="background:#ffc4e1"></i><i style="background:#ffbfb5"></i><i style="background:#c7d0ff"></i><i style="background:#ffe78f"></i><i style="background:#ff3d9a"></i><i style="background:#ff3b2f"></i><i style="background:#2a3cff"></i><i style="background:#ffc414"></i></div>
       <p class="experimentos-rot" id="exp-rot">Current experiments</p>
       <ocp-hipoteses></ocp-hipoteses>
     </section>
