@@ -96,17 +96,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pergunta p{font-size:clamp(26px,2.9vw,46px);line-height:1.04;font-weight:500;letter-spacing:-.035em;text-wrap:balance}
 .pergunta mark{background:var(--t,var(--rosa));color:inherit;padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .pergunta .versal{display:block;margin-bottom:12px;color:var(--suave)}
-.laureis{right:clamp(16px,3vw,48px);transform:translate(14px,-50%);display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.laureis[data-on]{transform:translate(0,-50%)}
-.laurel{display:flex;align-items:center;gap:4px;color:var(--tinta);text-align:center}
-.laurel .ramo{width:22px;height:54px;flex:none}
+/* laureis colados no projeto: 1 à direita · 2 em cima · 3 embaixo · 4 em cima · o resto à direita */
+.lr-grupo{position:absolute;left:0;top:0;z-index:8;display:flex;gap:10px 18px;opacity:0;pointer-events:none;transition:opacity var(--tempo-abre) var(--curva-pouso)}
+.lr-grupo[data-on]{opacity:1}
+.lr-dir{flex-direction:column;align-items:flex-start}
+.lr-cima,.lr-baixo{flex-direction:row;align-items:center}
+.laurel{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--papel);color:var(--tinta);text-align:center}
+.laurel .ramo{width:32px;height:80px;flex:none}
 .laurel .ramo.dir{transform:scaleX(-1)}
-.laurel-txt{display:flex;flex-direction:column;align-items:center;width:max-content;max-width:210px;line-height:1.1}
-.lr-res{font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;padding:2px 5px;background:var(--c)}
-.lr-tit{font-size:14px;font-weight:500;letter-spacing:-.01em;margin-top:4px;text-wrap:balance}
-.lr-cat{font-family:var(--serifa);font-style:italic;font-size:14px}
-.lr-loc{font-family:var(--mono);font-size:10px;margin-top:2px}
-.lr-mais{font-family:var(--mono);font-size:12px;color:var(--suave)}
+.laurel-txt{display:flex;flex-direction:column;align-items:center;width:max-content;max-width:240px;line-height:1.1}
+.lr-res{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;background:var(--c)}
+.lr-tit{font-size:18px;font-weight:500;letter-spacing:-.015em;margin-top:5px;text-wrap:balance}
+.lr-cat{font-family:var(--serifa);font-style:italic;font-size:16px;margin-top:1px}
+.lr-loc{font-family:var(--mono);font-size:11px;margin-top:3px}
+.lr-mais{font-family:var(--mono);font-size:12px;color:var(--suave);background:var(--papel);padding:2px 6px}
 /* legenda e estado */
 .chave{position:absolute;left:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,24px);display:flex;flex-wrap:wrap;gap:6px 14px;max-width:calc(100% - 24px);padding:8px 10px;background:var(--papel);box-shadow:inset 0 0 0 1px var(--tinta);z-index:7}
 .chave span{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
@@ -132,7 +135,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:760px){
   .pergunta{top:clamp(12px,3vw,24px);left:12px;right:12px;width:auto;transform:none!important}
   .pergunta p{font-size:22px}
-  .laureis{display:none}
+  .lr-grupo{display:none}
   .cartao img{max-width:58vw;max-height:36vh}
   .chave{display:none}
 }
@@ -261,7 +264,9 @@ function iniciar(HOST) {
     nos.forEach(rotulo);
     const cartao = document.createElement("div"); cartao.className = "cartao"; palco.appendChild(cartao);
     const ladoP = document.createElement("div"); ladoP.className = "lado pergunta"; ladoP.setAttribute("aria-live", "polite"); palco.appendChild(ladoP);
-    const ladoL = document.createElement("div"); ladoL.className = "lado laureis"; palco.appendChild(ladoL);
+    const LG = { dir: null, cima: null, baixo: null };
+    Object.keys(LG).forEach(k => { const g = document.createElement("div"); g.className = "lr-grupo lr-" + k; palco.appendChild(g); LG[k] = g; });
+    const ladoL = { removeAttribute: () => Object.values(LG).forEach(g => g.removeAttribute("data-on")) };
     let PERGUNTAS = Object.assign({}, PERGUNTAS_RESERVA);
     fetch(PLANILHA_PROJETOS + "&t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
       const linhas = csvLinhas(t); if (!linhas.length) return;
@@ -353,9 +358,12 @@ function iniciar(HOST) {
       // os laureis: vitórias primeiro, até quatro
       const recs = p.recs.slice().sort((a, b) => API.ehVitoria(b.reconhecimento) - API.ehVitoria(a.reconhecimento) || (b.ano || 0) - (a.ano || 0));
       const VIVA = { "var(--ouro-vivo)": "var(--ouro-vivo)", "var(--verde-vivo)": "var(--verde)", "var(--cobalto-vivo)": "var(--cobalto)", "var(--violeta-vivo)": "var(--violeta)", "var(--rosa-vivo)": "var(--rosa)", "var(--turquesa-vivo)": "var(--turquesa)", "var(--vermelho-vivo)": "var(--vermelho)" };
-      ladoL.innerHTML = recs.slice(0, 4).map(x => `<span class="laurel">${RAMO}<span class="laurel-txt"><span class="lr-res" style="--c:${VIVA[API.resultadoDe(x.reconhecimento).tv] || "var(--papel)"}">${esc(x.reconhecimento)}</span><span class="lr-tit">${esc(x.titulo)}</span>${x.categoria ? `<span class="lr-cat">${esc(x.categoria)}</span>` : ""}<span class="lr-loc">${[x.pais, x.ano].filter(Boolean).map(esc).join(" · ")}</span></span>${RAMO.replace('class="ramo"', 'class="ramo dir"')}</span>`).join("")
-        + (recs.length > 4 ? `<span class="lr-mais">+${recs.length - 4} more</span>` : "");
-      requestAnimationFrame(() => { cartao.setAttribute("data-on", ""); if (q) ladoP.setAttribute("data-on", ""); if (recs.length) ladoL.setAttribute("data-on", ""); });
+      const LUGAR = ["dir", "cima", "baixo", "cima"], por = { dir: [], cima: [], baixo: [] };
+      const laurel = x => `<span class="laurel">${RAMO}<span class="laurel-txt"><span class="lr-res" style="--c:${VIVA[API.resultadoDe(x.reconhecimento).tv] || "var(--papel)"}">${esc(x.reconhecimento)}</span><span class="lr-tit">${esc(x.titulo)}</span>${x.categoria ? `<span class="lr-cat">${esc(x.categoria)}</span>` : ""}<span class="lr-loc">${[x.pais, x.ano].filter(Boolean).map(esc).join(" · ")}</span></span>${RAMO.replace('class="ramo"', 'class="ramo dir"')}</span>`;
+      recs.slice(0, 6).forEach((x, i) => por[LUGAR[i] || "dir"].push(laurel(x)));
+      if (recs.length > 6) por.dir.push(`<span class="lr-mais">+${recs.length - 6} more</span>`);
+      Object.keys(LG).forEach(k => { LG[k].innerHTML = por[k].join(""); });
+      requestAnimationFrame(() => { cartao.setAttribute("data-on", ""); if (q) ladoP.setAttribute("data-on", ""); Object.keys(LG).forEach(k => LG[k].toggleAttribute("data-on", !!por[k].length)); });
     }
     function agenda(t) { clearTimeout(timer); timer = setTimeout(anda, t); }
     function anda() {
@@ -437,6 +445,11 @@ function iniciar(HOST) {
       if (atual && atual.tipo === "proj") {
         const [x, y] = proj(atual.v), w = cartao.offsetWidth, h = cartao.offsetHeight;
         cartao.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
+        const L = x - w / 2, T = y - h / 2, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+        const d = LG.dir, c = LG.cima, b = LG.baixo, G = 12;
+        d.style.transform = `translate(${cl(L + w + G, 8, W - d.offsetWidth - 8).toFixed(1)}px,${cl(y - d.offsetHeight / 2, 8, H - d.offsetHeight - 8).toFixed(1)}px)`;
+        c.style.transform = `translate(${cl(x - c.offsetWidth / 2, 8, W - c.offsetWidth - 8).toFixed(1)}px,${Math.max(8, T - c.offsetHeight - 4).toFixed(1)}px)`;
+        b.style.transform = `translate(${cl(x - b.offsetWidth / 2, 8, W - b.offsetWidth - 8).toFixed(1)}px,${Math.min(H - b.offsetHeight - 8, T + h + G).toFixed(1)}px)`;
       }
       requestAnimationFrame(quadro);
     })(0);
