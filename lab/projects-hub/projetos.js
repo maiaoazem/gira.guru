@@ -206,6 +206,7 @@ a{color:inherit}
 .numero.entra b,.numero.entra span{animation:sobe var(--tempo-abre) var(--curva-pouso) both;animation-delay:var(--d,0ms)}
 @keyframes sobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .numero span{display:block;font-size:14px;line-height:1.25;letter-spacing:-.005em}
+.numero-fixo{border-top:0!important}
 .numero-fixo b{font-size:clamp(64px,6vw,96px)!important;margin-bottom:6px!important}
 .numero-fixo span{font-size:16px!important}
 .numero b{display:block;font-size:clamp(30px,2.7vw,40px);line-height:.92;font-weight:500;letter-spacing:-.045em;color:var(--rosa);margin:1px 0 3px}
