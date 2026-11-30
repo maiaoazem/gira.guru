@@ -17,7 +17,8 @@
    um tipo ou categoria até um realm diferente do inicial. Os fios percorridos ficam tingidos com a cor
    do realm de cada viagem. O globo gira de um ponto ao outro.
    Clicar no globo pausa ou continua; clicar no cartão do projeto abre o projeto.
-   Tempos: DUR (pontos) e DUR_PROJ (projetos), em montar().
+   Tempos (em montar): DUR (pontos), DUR_PROJ (projetos), VOO (entre eles), VIDA (quanto o fio dura).
+   O mapa se revela em volta do foco (VISAO) e some longe dele. O próximo realm é sempre o menos visitado.
    Embaixo, um letreiro com as categorias de reconhecimento, imagens e 🏆 {n}X (vitórias por categoria).
    ===================================================================== */
 (() => {
@@ -67,21 +68,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-proj{width:44px;padding:2px;background:var(--papel);box-shadow:inset 0 0 0 1px var(--tinta)}
 .k-proj img{display:block;width:100%;height:auto}
 /* o projeto atual: imagem inteira, linha de tempo e letreiro */
-.cartao{position:absolute;left:0;top:0;z-index:6;display:grid;grid-template-columns:auto;background:var(--papel);box-shadow:inset 0 0 0 1px var(--tinta);padding:6px;will-change:transform,opacity;opacity:0;transition:opacity var(--tempo-abre) var(--curva-pouso);cursor:pointer}
+.cartao{position:absolute;left:0;top:0;z-index:6;display:flex;flex-direction:column;align-items:flex-start;will-change:transform,opacity;opacity:0;transition:opacity var(--tempo-abre) var(--curva-pouso);cursor:pointer}
 .cartao[data-on]{opacity:1}
+.aba-ano{display:inline-flex;align-items:flex-end;height:26px;padding:0 26px 4px 10px;background:var(--mata);color:var(--ouro-vivo);font-family:var(--mono);font-size:14px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 100%,0 100%)}
+.miolo{display:grid;grid-template-columns:auto;background:var(--papel);box-shadow:inset 0 0 0 1px var(--tinta);padding:6px}
 .cartao img{display:block;width:auto;height:auto;max-width:min(320px,62vw);max-height:min(46vh,420px)}
 .tempo{height:3px;margin-top:6px;background:rgba(20,20,20,.12);overflow:hidden}
 .tempo i{display:block;height:100%;width:100%;background:var(--c,var(--tinta));transform-origin:left;transform:scaleX(0)}
 .cartao[data-on] .tempo i{animation:corre var(--dur,6s) linear forwards}
 @keyframes corre{to{transform:scaleX(1)}}
 .letreiro{width:0;min-width:100%;overflow:hidden;margin-top:6px}
-.letreiro div{display:flex;width:max-content;align-items:center;gap:14px;animation:passa 9s linear infinite}
+.letreiro div{display:flex;width:max-content;align-items:center;gap:14px;animation:passa 5.2s linear infinite}
 .letreiro div > span{display:inline-flex;align-items:center;gap:14px;white-space:nowrap;font-size:13px;font-weight:500}
 .letreiro div > span::after{content:"";width:5px;height:5px;background:var(--tinta)}
 .letreiro img{height:16px;width:auto;max-width:80px;filter:brightness(0)}
 .letreiro .mono{font-family:var(--mono);font-weight:400}
 @keyframes passa{to{transform:translateX(-50%)}}
-.cartao:hover{box-shadow:inset 0 0 0 2px var(--tinta)}
+.cartao:hover .miolo{box-shadow:inset 0 0 0 2px var(--tinta)}
 /* legenda e estado */
 .chave{position:absolute;left:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,24px);display:flex;flex-wrap:wrap;gap:6px 14px;max-width:calc(100% - 24px);padding:8px 10px;background:var(--papel);box-shadow:inset 0 0 0 1px var(--tinta);z-index:7}
 .chave span{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
@@ -172,14 +175,18 @@ function iniciar(HOST) {
   function montar(M, API) {
     $("carregando").remove();
     const { nos, arestas } = rede(M, API), palco = $("palco"), cv = $("fios"), cx = cv.getContext("2d");
-    const porK = new Map(nos.map(n => [n.k, n])), realms = nos.filter(n => n.tipo === "realm");
+    const porK = new Map(nos.map(n => [n.k, n])), realms = nos.filter(n => n.tipo === "realm" && n.viz.size);
     const rad = Math.PI / 180;
+    // tempos (já 1,75× mais rápidos): parada nos pontos, nos projetos, voo entre eles, vida dos fios
+    const DUR = 1500, DUR_PROJ = 3700, VOO = 650, VIDA = 9000, GIRO = .0105;
+    const VISAO = Math.cos(34 * rad); // até onde o mapa se revela em volta do foco
     let W = 0, H = 0, dpr = 1, R = 100, lon0 = 0, lat0 = 10, voo = null, parado = false, timer = 0;
 
     // ---- os nós numa esfera: realms afastados, o resto puxado pelos seus vizinhos ----
     const norm = v => { const d = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / d, v[1] / d, v[2] / d]; };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const TETRA = [[1, 1, .3], [-1, -1, .3], [-1, 1, -.5], [1, -1, -.5]].map(norm);
-    nos.forEach((n, i) => { n.v = n.tipo === "realm" ? TETRA[realms.indexOf(n) % 4] : norm([Math.random() - .5, Math.random() - .5, Math.random() - .5]); });
+    nos.forEach(n => { n.v = n.tipo === "realm" ? TETRA[Math.max(0, realms.indexOf(n)) % 4] : norm([Math.random() - .5, Math.random() - .5, Math.random() - .5]); });
     const lista = [...arestas.values()];
     const POEIRA = []; { const N = 700, g = Math.PI * (3 - Math.sqrt(5)); for (let i = 0; i < N; i++) { const z = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - z * z); POEIRA.push([Math.cos(g * i) * r, Math.sin(g * i) * r, z]); } }
     for (let it = 0; it < 420; it++) {
@@ -193,8 +200,8 @@ function iniciar(HOST) {
     }
     nos.forEach(n => { n.lat = Math.asin(n.v[2]) / rad; n.lon = Math.atan2(n.v[1], n.v[0]) / rad; });
 
-    // ---- elementos: rótulos só para o caminho (não aparece tudo ao mesmo tempo) ----
-    const rotulos = new Map(); // k → { el, idade }
+    // ---- rótulos: aparecem e somem conforme o foco anda (como um mapa que se revela) ----
+    const rotulos = new Map();
     function rotulo(n) {
       let r = rotulos.get(n.k);
       if (!r) {
@@ -203,84 +210,91 @@ function iniciar(HOST) {
         else if (n.tipo === "ano") el.textContent = n.nome;
         else if (n.tipo === "tipo") el.innerHTML = `<span>${esc(n.nome)}</span>`;
         else if (n.tipo === "cat") el.innerHTML = `<span>${esc(n.nome)}</span>${n.vitorias ? `<span class="trofeu">${TROFEU}${n.vitorias}X</span>` : ""}`;
-        else el.innerHTML = n.p.imagens[0] ? `<img src="${esc(n.p.imagens[0])}" alt="">` : "";
-        palco.appendChild(el); r = { el, n, idade: 0 }; rotulos.set(n.k, r);
+        else el.innerHTML = n.p.imagens[0] ? `<img src="${esc(n.p.imagens[0])}" alt="" loading="lazy">` : `<span>${esc(n.nome)}</span>`;
+        el.style.opacity = 0;
+        palco.appendChild(el); r = { el, n, a: 0 }; rotulos.set(n.k, r);
       }
       return r;
     }
-    realms.forEach(n => rotulo(n).fixo = true); // os quatro realms ficam sempre à vista, pequenos
+    nos.forEach(rotulo);
     const cartao = document.createElement("div"); cartao.className = "cartao"; palco.appendChild(cartao);
     cartao.addEventListener("click", e => { e.stopPropagation(); if (cartao.dataset.p) location.hash = cartao.dataset.p; });
     palco.addEventListener("click", () => {
       parado = !parado;
       $("estado").textContent = parado ? "Paused · click to continue" : "";
       $("estado").toggleAttribute("data-on", parado);
-      if (!parado) agenda(400); else clearTimeout(timer);
-      cartao.style.setProperty("animation-play-state", parado ? "paused" : "running");
       cartao.querySelectorAll(".tempo i,.letreiro div").forEach(x => x.style.animationPlayState = parado ? "paused" : "running");
+      if (!parado) agenda(300); else clearTimeout(timer);
     });
-
     const medir = () => { W = palco.clientWidth; H = palco.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; R = Math.min(W * .46, H * .44); };
     new ResizeObserver(medir).observe(palco); medir();
 
-    // ---- o caminho: realm → (tipo | categoria) → projeto → (ano | tipo | categoria) → projeto … → (tipo | categoria) → outro realm ----
-    const vistos = new Set(); // projetos já visitados (recomeça quando todos foram vistos)
-    const fios = new Map();   // aresta → cores dos realms que passaram por ela
-    let atual = null, antes = null, origem = null, nProj = 0, alvo = 3, voltando = false, rastro = [];
+    // ---- o caminho ----
+    const vistos = new Set(), visitasRealm = new Map(realms.map(r => [r.k, 0]));
+    const fios = new Map(); // aresta → { cor, t } : os fios percorridos, que somem com o tempo
+    let atual = null, antes = null, origem = null, destino = null, nProj = 0, alvo = 3, voltando = false, rastro = [], passando = null;
     const viz = (n, f) => [...n.viz].map(k => porK.get(k)).filter(m => m && f(m));
     const novos = n => [...n.projetos].filter(p => !vistos.has(p.cod)).length;
-    function escolhe(l) { // um pouco de acaso, mas prefere quem leva a projetos ainda não vistos
+    function escolhe(l) {
       const peso = m => 1 + (m.tipo === "proj" ? (vistos.has(m.p.cod) ? 0 : 6) : novos(m) * 2);
       const t = l.reduce((s, m) => s + peso(m), 0); let r = Math.random() * t;
       for (const m of l) { r -= peso(m); if (r <= 0) return m; } return l[0];
     }
+    // o próximo realm é sempre o menos visitado (força ver todos)
+    const menosVisitado = ex => realms.filter(r => r !== ex).sort((a, b) => visitasRealm.get(a.k) - visitasRealm.get(b.k) || Math.random() - .5)[0];
     function proximo() {
       const n = atual;
       if (vistos.size >= M.projetos.length) vistos.clear();
-      if (n.tipo === "realm") { voltando = false; nProj = 0; alvo = 2 + Math.floor(Math.random() * 3); origem = n; return escolhe(viz(n, m => m.tipo === "tipo" || m.tipo === "cat")); }
+      if (n.tipo === "realm") {
+        voltando = false; nProj = 0; alvo = 2 + Math.floor(Math.random() * 3); origem = n; destino = menosVisitado(n);
+        return escolhe(viz(n, m => m.tipo === "tipo" || m.tipo === "cat"));
+      }
       if (n.tipo === "proj") {
         nProj++;
-        const saida = viz(n, m => (m.tipo === "tipo" || m.tipo === "cat") && viz(m, r => r.tipo === "realm" && r !== origem).length);
+        const ligaA = r => m => (m.tipo === "tipo" || m.tipo === "cat") && m.viz.has(r.k);
+        let saida = viz(n, ligaA(destino));
+        if (!saida.length && nProj >= alvo + 3) saida = viz(n, m => (m.tipo === "tipo" || m.tipo === "cat") && viz(m, r => r.tipo === "realm" && r !== origem).length);
         const ponte = viz(n, m => m !== antes && m.tipo !== "realm" && viz(m, q => q.tipo === "proj" && q !== n && !vistos.has(q.p.cod)).length);
         if ((nProj >= alvo || !ponte.length) && saida.length) { voltando = true; return escolhe(saida); }
         return escolhe(ponte.length ? ponte : viz(n, m => m !== antes && m.tipo !== "realm"));
       }
-      // tipo, categoria ou ano
-      if (voltando) { const rs = viz(n, m => m.tipo === "realm" && m !== origem); if (rs.length) return sorteia(rs); }
-      const ps = viz(n, m => m.tipo === "proj" && m !== antes);
-      const nv = ps.filter(m => !vistos.has(m.p.cod));
+      if (voltando) {
+        if (n.viz.has(destino.k)) return destino;
+        const rs = viz(n, m => m.tipo === "realm" && m !== origem); if (rs.length) return menosVisitadoDe(rs);
+      }
+      const ps = viz(n, m => m.tipo === "proj" && m !== antes), nv = ps.filter(m => !vistos.has(m.p.cod));
       return escolhe(nv.length ? nv : ps.length ? ps : viz(n, m => m.tipo === "realm"));
     }
-    function chave(a, b) { return a.k < b.k ? a.k + "|" + b.k : b.k + "|" + a.k; }
+    const menosVisitadoDe = rs => rs.sort((a, b) => visitasRealm.get(a.k) - visitasRealm.get(b.k))[0];
+    const chave = (a, b) => a.k < b.k ? a.k + "|" + b.k : b.k + "|" + a.k;
     function vaiPara(n) {
-      if (atual && n) { // o fio se tinge com a cor do realm desta viagem
-        const k = chave(atual, n), cores = fios.get(k) || [], c = (origem || n).realm ? (origem || n).realm.hex : "#141414";
-        if (!cores.includes(c)) cores.push(c); fios.set(k, cores.slice(-3));
-      }
-      antes = atual; atual = n; if (n.tipo === "proj") vistos.add(n.p.cod);
-      rastro = [n.k, ...rastro.filter(k => k !== n.k)].slice(0, 7);
-      // voa até o ponto
+      const de = atual;
+      antes = atual; atual = n;
+      if (n.tipo === "proj") vistos.add(n.p.cod);
+      if (n.tipo === "realm") visitasRealm.set(n.k, (visitasRealm.get(n.k) || 0) + 1);
+      rastro = [n.k, ...rastro.filter(k => k !== n.k)].slice(0, 4);
+      const cor = (origem || n).realm ? (origem || n).realm.hex : "#141414";
+      // o globo gira até o ponto; o fio é desenhado enquanto gira (o movimento de uma coisa para outra)
       const d = ((n.lon - lon0 + 540) % 360) - 180;
-      voo = { t0: performance.now(), a: [lon0, lat0], b: [lon0 + d, Math.max(-60, Math.min(60, n.lat))], dur: reduz ? 0 : 1100 };
+      voo = { t0: performance.now(), a: [lon0, lat0], b: [lon0 + d, Math.max(-60, Math.min(60, n.lat))], dur: reduz ? 0 : VOO };
+      passando = de ? { u: de, w: n, cor, t0: performance.now() } : null;
       rotulos.forEach(r => r.el.removeAttribute("data-foco"));
       cartao.removeAttribute("data-on");
-      if (n.tipo === "proj") mostraProjeto(n); else { const r = rotulo(n); r.el.setAttribute("data-foco", ""); r.el.innerHTML = rotuloFoco(n); }
-      rastro.forEach(k => rotulo(porK.get(k)));
+      setTimeout(() => { // ao chegar
+        if (atual !== n) return;
+        if (de) fios.set(chave(de, n), { cor, t: performance.now(), u: de, w: n });
+        passando = null;
+        if (n.tipo === "proj") mostraProjeto(n);
+        else { const r = rotulo(n); r.el.setAttribute("data-foco", ""); }
+      }, reduz ? 0 : VOO);
     }
-    function rotuloFoco(n) {
-      if (n.tipo === "realm") return esc(n.nome);
-      const nome = n.tipo === "ano" ? esc(n.nome) : `<span>${esc(n.nome)}</span>`;
-      const extra = n.tipo === "cat" && n.vitorias ? `<span class="trofeu">${TROFEU}${n.vitorias}X</span>` : "";
-      return nome + extra;
-    }
-    const DUR_PROJ = 6500, DUR = 2600;
     function mostraProjeto(n) {
       const p = n.p, o = M.orgPor[p.orgs[0]];
       const paises = [...new Set(p.recs.map(x => x.pais).concat(p.lugares.map(l => l.nome)).filter(Boolean))].join(" · ");
       const itens = [o ? (o.logo ? `<img src="${esc(o.logo)}" alt="${esc(o.nome)}">` : esc(o.nome)) : "", esc(p.titulo), `<span class="mono">${esc(p.tipo)}</span>`, paises ? `<span class="mono">${esc(paises)}</span>` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join("");
       cartao.dataset.p = p.cod; cartao.title = p.titulo + " · open the project";
       cartao.style.cssText = `--dur:${DUR_PROJ}ms;--c:${(origem || {}).realm ? origem.realm.hex : "#141414"}`;
-      cartao.innerHTML = `${p.imagens[0] ? `<img src="${esc(p.imagens[0])}" alt="${esc(p.titulo)}">` : ""}<div class="tempo"><i></i></div><div class="letreiro"><div>${itens}${itens}</div></div>`;
+      cartao.innerHTML = `${p.ano ? `<span class="aba-ano">${esc(p.ano)}</span>` : ""}<div class="miolo">${p.imagens[0] ? `<img src="${esc(p.imagens[0])}" alt="${esc(p.titulo)}">` : ""}<div class="tempo"><i></i></div><div class="letreiro"><div>${itens}${itens}</div></div></div>`;
       requestAnimationFrame(() => cartao.setAttribute("data-on", ""));
     }
     function agenda(t) { clearTimeout(timer); timer = setTimeout(anda, t); }
@@ -288,7 +302,7 @@ function iniciar(HOST) {
       if (parado) return;
       if (document.hidden) return agenda(1500);
       vaiPara(proximo());
-      agenda((atual.tipo === "proj" ? DUR_PROJ : DUR) + 1100);
+      agenda((atual.tipo === "proj" ? DUR_PROJ : DUR) + VOO);
     }
 
     // ---- desenho ----
@@ -297,12 +311,14 @@ function iniciar(HOST) {
       const x1 = v[0] * cl + v[1] * sl, y1 = -v[0] * sl + v[1] * cl, z = cp * x1 + sp * v[2];
       return [W / 2 + R * y1, H / 2 - R * (cp * v[2] - sp * x1), z];
     };
+    const centro = () => { const a = lat0 * rad, b = lon0 * rad; return [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)]; };
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    function arco(u, w, cor, larg, alfa) {
-      const d = Math.min(1, Math.max(-1, u.v[0] * w.v[0] + u.v[1] * w.v[1] + u.v[2] * w.v[2])), om = Math.acos(d), so = Math.sin(om) || 1;
+    function arco(u, w, cor, larg, alfa, ate) { // ate: quanto do arco desenhar (0–1)
+      const d = Math.min(1, Math.max(-1, dot(u.v, w.v))), om = Math.acos(d), so = Math.sin(om) || 1, fim = ate == null ? 1 : ate;
       cx.strokeStyle = cor; cx.lineWidth = larg; cx.globalAlpha = alfa; cx.beginPath(); let des = false;
-      for (let j = 0; j <= 32; j++) {
-        const t = j / 32, s1 = Math.sin((1 - t) * om) / so, s2 = Math.sin(t * om) / so, alt = 1 + .12 * Math.sin(Math.PI * t) * Math.min(1, om);
+      const passos = Math.max(2, Math.round(32 * fim));
+      for (let j = 0; j <= passos; j++) {
+        const t = j / passos * fim, s1 = Math.sin((1 - t) * om) / so, s2 = Math.sin(t * om) / so, alt = 1 + .12 * Math.sin(Math.PI * t) * Math.min(1, om);
         const v = [(u.v[0] * s1 + w.v[0] * s2) * alt, (u.v[1] * s1 + w.v[1] * s2) * alt, (u.v[2] * s1 + w.v[2] * s2) * alt];
         const [x, y, z] = proj(v);
         if (z < -.05 && Math.hypot(x - W / 2, y - H / 2) < R) { des = false; continue; }
@@ -315,33 +331,48 @@ function iniciar(HOST) {
         const k = voo.dur ? Math.min(1, (t - voo.t0) / voo.dur) : 1, e = ease(k);
         lon0 = voo.a[0] + (voo.b[0] - voo.a[0]) * e; lat0 = voo.a[1] + (voo.b[1] - voo.a[1]) * e;
         if (k >= 1) voo = null;
-      } else if (!parado && !reduz) lon0 += .006; // e o globo segue girando devagar
+      } else if (!parado && !reduz) lon0 += GIRO;
+      const C = centro();
       cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-      // a esfera: uma poeira de pontos dá a forma do globo
       cx.fillStyle = "#141414";
       POEIRA.forEach(v => { const [x, y, z] = proj(v); if (z < 0) return; cx.globalAlpha = .05 + .12 * z; cx.fillRect(x - .8, y - .8, 1.6, 1.6); });
-      // os nós: só pontos (a estrutura sem nomes)
-      nos.forEach(n => { if (n.tipo === "realm") return;
+      // os nós: pontos que acendem perto do foco
+      nos.forEach(n => {
+        if (n.tipo === "realm") return;
         const [x, y, z] = proj(n.v); if (z < 0) return;
-        cx.globalAlpha = .15 + .45 * z; cx.fillStyle = n.tipo === "realm" ? n.realm.hex : "#141414";
-        const s = n.tipo === "realm" ? 5 : n.tipo === "proj" ? 2.6 : 2; cx.fillRect(x - s, y - s, 2 * s, 2 * s);
+        const perto = Math.max(0, (dot(n.v, C) - .55) / .45);
+        cx.globalAlpha = .1 + .5 * perto; const s = n.tipo === "proj" ? 2.6 : 2; cx.fillRect(x - s, y - s, 2 * s, 2 * s);
       });
-      // as possibilidades a partir do ponto atual, bem leves
-      if (atual) viz(atual, () => true).forEach(m => arco(atual, m, "#141414", 1, .14));
-      // os fios já percorridos, tingidos pelas cores dos realms
-      fios.forEach((cores, k) => {
-        const [u, w] = arestas.get(k) || []; if (!u) return;
-        cores.forEach((c, i) => arco(u, w, c, 2, i === cores.length - 1 ? .95 : .5));
+      // as conexões em volta do foco, leves; somem quando o foco sai dali
+      if (atual && !passando) viz(atual, () => true).forEach(m => arco(atual, m, "#141414", 1, .16));
+      // os fios percorridos, tingidos com a cor do realm da viagem, somem com o tempo
+      const agora = performance.now();
+      fios.forEach((f, k) => {
+        const vida = 1 - (agora - f.t) / VIDA;
+        if (vida <= 0) { fios.delete(k); return; }
+        arco(f.u, f.w, f.cor, 2, .95 * vida);
       });
+      // o fio que está sendo percorrido agora
+      if (passando) arco(passando.u, passando.w, passando.cor, 2.5, 1, ease(Math.min(1, (agora - passando.t0) / VOO)));
       cx.globalAlpha = 1;
-      // rótulos: realms sempre; o caminho recente; o ponto atual em destaque
+      // rótulos: os realms sempre (pequenos); em volta do foco, o que está perto se revela; o resto some
       rotulos.forEach((r, k) => {
-        const [x, y, z] = proj(r.n.v), idx = rastro.indexOf(k), foco = atual && k === atual.k;
-        const vis = (r.fixo || idx >= 0) && z > -.02 && !(foco && r.n.tipo === "proj");
+        const n = r.n, [x, y, z] = proj(n.v), foco = atual && k === atual.k;
+        const vizinho = atual && atual.viz.has(k), noRastro = rastro.includes(k);
+        const perto = dot(n.v, C);
+        let alvoA = 0;
+        if (z > -.02) {
+          if (foco) alvoA = n.tipo === "proj" ? 0 : 1;
+          else if (n.tipo === "realm") alvoA = .55 + .45 * Math.max(0, z);
+          else if (perto > VISAO) alvoA = (vizinho || noRastro ? .95 : .55) * Math.min(1, (perto - VISAO) / (1 - VISAO) * 2.2);
+          else if (vizinho && z > .2) alvoA = .35;
+        }
+        r.a += (alvoA - r.a) * (reduz ? 1 : .14);
+        if (r.a < .01) { if (r.el.style.opacity !== "0") r.el.style.opacity = 0; return; }
         const w = r.el.offsetWidth, h = r.el.offsetHeight;
         r.el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
-        r.el.style.opacity = !vis ? 0 : foco ? 1 : Math.max(.25, (r.fixo && idx < 0 ? .9 : 1 - idx * .12)) * (.4 + .6 * Math.max(0, z));
-        r.el.style.zIndex = foco ? 5 : 2;
+        r.el.style.opacity = r.a.toFixed(3);
+        r.el.style.zIndex = foco ? 5 : Math.round(2 + z * 2);
       });
       if (atual && atual.tipo === "proj") {
         const [x, y] = proj(atual.v), w = cartao.offsetWidth, h = cartao.offsetHeight;
@@ -351,8 +382,8 @@ function iniciar(HOST) {
     })(0);
 
     // começa sempre num realm
-    vaiPara(sorteia(realms.filter(r => r.viz.size)));
-    agenda(DUR + 1100);
+    vaiPara(sorteia(realms));
+    agenda(DUR + VOO);
 
     // ----- letreiro das categorias: o que fazemos, com imagens e vitórias -----
     const cats = embaralha(nos.filter(n => n.tipo === "cat"));
