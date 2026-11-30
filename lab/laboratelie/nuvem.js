@@ -50,7 +50,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes corte-a{0%{transform:rotate(0)}12.5%{transform:rotate(40deg)}25%{transform:rotate(-25deg)}37.5%{transform:rotate(90deg)}50%{transform:rotate(15deg)}62.5%{transform:rotate(-60deg)}75%{transform:rotate(120deg)}87.5%{transform:rotate(-15deg)}}
 @keyframes corte-b{0%{transform:rotate(0)}12.5%{transform:rotate(-35deg)}25%{transform:rotate(20deg)}37.5%{transform:rotate(-80deg)}50%{transform:rotate(45deg)}62.5%{transform:rotate(10deg)}75%{transform:rotate(-110deg)}87.5%{transform:rotate(30deg)}}
 .titulo{font-size:clamp(30px,5vw,64px);line-height:.95;font-weight:500;letter-spacing:-.045em}
-.palavra{position:relative;display:inline-flex;overflow:hidden;vertical-align:bottom;padding:0 .02em .08em;margin-bottom:-.08em;transition:width var(--tempo-abre) var(--curva-portal)}
+.palavra{position:relative;display:inline-flex;overflow:hidden;vertical-align:bottom;padding:0 0 .08em .02em;margin-bottom:-.08em;transition:width var(--tempo-abre) var(--curva-portal)}
 .palavra span{display:inline-block;white-space:nowrap}
 .palavra span.entra{animation:p-entra var(--tempo-abre) var(--curva-pouso) both}
 .palavra span.sai{animation:p-sai var(--tempo-fecha) var(--curva-portal) both}
@@ -231,13 +231,13 @@ function iniciar(HOST) {
   // a palavra do título troca de baixo para cima (o movimento da marca é vertical)
   { let k = 0; const caixa = $("palavra");
     const mede = el => { const t = el.cloneNode(true); t.className = ""; t.style.cssText = "position:absolute;visibility:hidden"; caixa.appendChild(t); const w = t.offsetWidth; t.remove(); return w; };
-    caixa.style.width = mede(caixa.firstElementChild) + "px";
+    caixa.style.width = mede(caixa.firstElementChild) + 6 + "px"; // folga para a última letra não ser cortada
     if (!reduz && PALAVRAS.length > 1) setInterval(() => {
       if (document.hidden) return;
       k = (k + 1) % PALAVRAS.length;
       const velha = caixa.firstElementChild, nova = document.createElement("span");
       nova.textContent = PALAVRAS[k];
-      caixa.style.width = mede(nova) + "px";
+      caixa.style.width = mede(nova) + 6 + "px";
       velha.className = "sai"; velha.style.position = "absolute";
       nova.className = "entra"; caixa.appendChild(nova);
       setTimeout(() => velha.remove(), 500);
