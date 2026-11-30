@@ -7,7 +7,9 @@
 <link rel="preload" href="/lab/projects-hub/fonts/InstrumentSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/lab/projects-hub/fonts/CormorantGaramond-Italic-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/lab/projects-hub/fonts/CourierPrime-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<style>html,body{margin:0;background:#1b211d}</style>
+<style>html,body{margin:0;background:#1b211d}
+.experimentos{display:block;background:#fbf8f4;padding-top:clamp(20px,3vw,40px)}
+.experimentos-rot{margin:0;padding:0 clamp(16px,2vw,28px) 6px;color:#141414;font:500 12px/1.3 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}</style>
 </head>
 <body>
 <main>
@@ -15,12 +17,18 @@
   <gira-nuvem parte="topo"></gira-nuvem>
   <!-- 2–7. módulos de projetos: o MESMO arquivo de /lab/projects-hub/ (o que muda lá, muda aqui).
        A ordem vem do atributo blocos; "slot:nome" é onde entram os módulos desta página. -->
-  <ocp-projetos blocos="globo laureis orgs slot:fazemos slot:rede letreiro">
+  <ocp-projetos blocos="globo laureis orgs slot:hipoteses slot:fazemos slot:rede letreiro">
+    <!-- Current experiments: o módulo de hipóteses (o MESMO de /lab/hypotheses/; dados em /lab/h.csv) -->
+    <section class="experimentos" slot="hipoteses" aria-labelledby="exp-rot">
+      <p class="experimentos-rot" id="exp-rot">Current experiments</p>
+      <ocp-hipoteses></ocp-hipoteses>
+    </section>
     <gira-nuvem parte="fazemos" slot="fazemos"></gira-nuvem>
     <gira-nuvem parte="rede" slot="rede"></gira-nuvem>
   </ocp-projetos>
 </main>
 <script src="/lab/projects-hub/projetos.js" defer></script>
 <script src="/lab/laboratelie/nuvem.js" defer></script>
+<script src="/lab/hypotheses/hipoteses.js" defer></script>
 </body>
 </html>
