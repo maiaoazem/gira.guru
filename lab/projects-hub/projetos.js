@@ -11,6 +11,15 @@
      modo="completo"  (padrão) globo + letreiro + filtros + tela de cada projeto (#P-202601 no endereço)
      modo="bloco"     sem a tela do projeto; o clique leva para a página do hub
      destino="/lab/projects-hub/"  para onde o modo bloco leva (padrão: a pasta deste arquivo)
+     blocos="laureis globo letreiro orgs"  quais blocos aparecem, na página que usa o módulo (padrão: todos).
+                      Ex.: blocos="globo letreiro orgs" tira os laureis só daquela página.
+
+   Outras páginas usam ESTE arquivo (não uma cópia): o que muda aqui muda em todas.
+   Para outros módulos da página (ex.: a nuvem do laborateliê):
+     window.ocpProjetos.dados  → promessa com o modelo { projetos, orgs, ... } (a planilha é lida uma vez só)
+     window.ocpProjetos.realmDe(nome) → cor e nome do realm
+     evento "ocp:filtro" no document, detail { realm: "Futures Design" } ou { limpar: true } → filtra o globo
+     evento "ocp:filtro-mudou" no document, detail { realms: [...], orgs: [...] } → avisa quando o filtro muda
 
    Dados: planilha publicada na web com três abas, reconhecidas pelo cabeçalho:
      projetos = tem a coluna "realms" · reconhecimentos = tem "recognition" · organizações = tem "role".
@@ -199,6 +208,7 @@ a{color:inherit}
 .carregando .rq i{animation:enche 1.4s var(--curva-portal) infinite both}
 .carregando .rq i:nth-child(2){animation-delay:.12s}.carregando .rq i:nth-child(3){animation-delay:.24s}.carregando .rq i:nth-child(4){animation-delay:.36s}
 @keyframes enche{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+.raiz[data-sem-laureis] #laureis,.raiz[data-sem-globo] .palco,.raiz[data-sem-letreiro] #corrida,.raiz[data-sem-orgs] .orgs{display:none!important}
 .raiz[data-pronto] .carregando{opacity:0;pointer-events:none}
 .raiz:not([data-pronto]) .filtros,.raiz:not([data-pronto]) .legenda,.raiz:not([data-pronto]) .numeros,.raiz:not([data-pronto]) .controles{opacity:0}
 .filtros,.legenda,.numeros,.controles{transition:opacity var(--tempo-abre) var(--curva-pouso)}
@@ -576,12 +586,18 @@ function montar(P, R, O) {
   return { projetos, projPor, orgs, orgPor };
 }
 
+/* ================= DADOS COMPARTILHADOS ================= */
+// a planilha é lida uma vez por página, mesmo com mais de um módulo
+const DADOS = window.__ocpDados || (window.__ocpDados = carregarTudo().then(d => montar(d.p, d.r, d.o)));
+window.ocpProjetos = Object.assign(window.ocpProjetos || {}, { dados: DADOS, realmDe, realmsDe, ehVitoria, resultadoDe, img, REALMS });
+
 /* ================= COMPONENTE ================= */
 function iniciar(HOST) {
   const MODO = (HOST.getAttribute("modo") || "completo").toLowerCase();
   const DESTINO = HOST.getAttribute("destino") || BASE;
   const ROOT = HOST.attachShadow({ mode: "open" });
-  ROOT.innerHTML = "<style>" + ESTILO + "</style><div class=\"raiz\" lang=\"en\">" + MARCACAO + "</div>";
+  const BLOCOS = new Set((HOST.getAttribute("blocos") || "laureis globo letreiro orgs").toLowerCase().split(/[\s,;]+/).filter(Boolean));
+  ROOT.innerHTML = "<style>" + ESTILO + "</style><div class=\"raiz\" lang=\"en\"" + ["laureis", "globo", "letreiro", "orgs"].filter(b => !BLOCOS.has(b)).map(b => ` data-sem-${b}`).join("") + ">" + MARCACAO + "</div>";
   const $ = id => ROOT.getElementById(id);
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -590,8 +606,8 @@ function iniciar(HOST) {
   const temRealm = p => p.realms.some(n => filtroRealm.has(realmDe(n).nome));
   const visiveis = () => porOrg().filter(p => !filtroRealm.size || temRealm(p));
 
-  carregarTudo().then(d => {
-    M = montar(d.p, d.r, d.o);
+  DADOS.then(modelo => {
+    M = modelo;
     desenharOrgs(); numeros(); atualizar();
     // pronto: some o loading, os pontos do mundo se juntam e o globo gira até o país com mais reconhecimentos
     ROOT.querySelector(".raiz").setAttribute("data-pronto", "");
@@ -657,7 +673,17 @@ function iniciar(HOST) {
     mudouFiltro();
   });
   // filtro mudou: o mundo se reorganiza e para num projeto relacionado
+  // outros módulos da página podem filtrar o globo
+  document.addEventListener("ocp:filtro", e => {
+    const d = e.detail || {}; if (!M) return;
+    if (d.limpar) { filtroRealm.clear(); filtro.clear(); }
+    if (d.realm) filtroRealm = new Set([].concat(d.realm));
+    if (d.org) filtro = new Set([].concat(d.org));
+    ROOT.querySelectorAll(".org").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.o ? filtro.has(x.dataset.o) : !filtro.size)));
+    mudouFiltro(!!d.rolar);
+  });
   function mudouFiltro(rolar) {
+    document.dispatchEvent(new CustomEvent("ocp:filtro-mudou", { detail: { realms: [...filtroRealm], orgs: [...filtro] } }));
     globo.reorganizar(() => centrarEm(visiveis(), null, true));
     atualizar();
     if (rolar) setTimeout(() => $("globo").scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "start" }), reduz ? 0 : 300);
