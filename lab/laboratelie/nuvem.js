@@ -2,6 +2,7 @@
    Nuvem de atuação · laborateliê · Outra Coisa é Possível
    Os quatro realms da gira., ligados aos tipos de projeto e às categorias dos reconhecimentos.
 
+   Partes: atributo parte="topo" | "rede" | "fazemos" (ou várias, na ordem). Ver iniciar().
    Uso (depois do módulo de projetos, que lê a planilha):
 
      <gira-nuvem></gira-nuvem>
@@ -26,6 +27,17 @@
 const PLANILHA_PROJETOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRHS_E6qH44g4yZ6OEt8Vvqh5S4KGSmCEq4H5tQt6bVwQU1jBu6C3qrdowUGY_1WplSl_SDvGLihpQd/pub?gid=0&single=true&output=csv";
 const PERGUNTAS_RESERVA = {"P-202601": "What changes in society [when dreams become data]?", "P-201903": "How does society change [when anyone is searchable by their likeness]?", "P-2026111": "How do [financial products and services change in a post-AI era]?", "P-202401": "What changes in society [when digital contact lenses become the primary interface]?", "P-201801": "How might we fast-prototype [the futures of businesses shaped by emerging technologies]?", "P-202402": "How might we [reshape a technology consultancy for the post-AI era]?", "P-202501": "Which [signals and drivers are shaping a post-AI world]?", "P-202001": "How might we fast-prototype [the futures of industries shaped by emerging technologies]?", "P-202301": "How might we showcase [new value streams and possibilities for businesses in a post-AI era]?", "P-202101": "How do we design a narrative framework that [uncover transformation opportunities and maps a desirable path to a future vision]?", "P-202002": "How can we design [a tactile way for participants to collide signals and trends]?", "P-202502": "How might foresight processes [begin with intuition and imagination rather than data]?", "P-202302": "How do we evaluate [AI's capacity to read signals, extrapolate trends, and build future scenarios]?", "P-201701": "How might we [redesign how hiring systems interpret motherhood on a resume]?", "P-202503": "How might companies [redesign work around human-AI augmentation rather than headcount reduction]?", "P-201501": "How can we make remote [micro-volunteering accessible and high-impact for local communities]?", "P-202003": "What systems do we need so [the lessons of the last pandemic aren't lost before the next]?", "P-201702": "How can we replace flat ticket pricing with [fairness-based models in culture and education]?", "P-201703": "How can we design tools that help [families and educators discuss gender diversity for young children]?", "P-201704": "How might we help writers [overcome creative block to advance existing stories or start new ones]?", "P-201901": "How might we intertwine [fiction and interviews to explore youth mental health]?", "P-201904": "What happens to society when [omniscience and behavioral steering become automated infrastructure]?", "P-202004": "When a wealthy young woman loses her fortune, [how might her reaction to poverty reshape a nation]?", "P-202102": "What do uniquely [Brazilian dystopias look like]?", "P-201905": "How do UX and UI design paradigms shift [when conversation becomes the primary interface]?"};
 // "A New ___ is Possible": a palavra troca, nesta ordem (edite aqui)
+// a faixa fixa de números do topo; n é um número fixo ou uma contagem da planilha:
+//   "lab" (anos desde ANO_DO_LAB) · "projetos" · "vitorias" (Winner) · "internacionais" (fora do Brasil) · "paises"
+const ANO_DO_LAB = 2016;
+const NUMEROS_FIXOS = [
+  { texto: "{n} years of lab", n: "lab" },
+  { texto: "+{n} projects", n: "projetos" },
+  { texto: "{n} awards", n: "vitorias" },
+  { texto: "{n} international accolades", n: "internacionais" },
+  { texto: "+{n} years in futures design", n: 7 },
+  { texto: "reaching more than {n} countries", n: "paises" },
+];
 const PALAVRAS = ["Way", "Product", "Service", "Process", "Structure", "Experience", "Metric", "System", "Outcome", "Vision", "Future", "Design", "Brand", "Idea", "Media"];
 const PALAVRA_TEMPO = 2200; // ms entre trocas
 const SLOGANS = ["Futures-Oriented Creativity", "Futures-Informed Creativity"];
@@ -56,6 +68,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .palavra span.sai{animation:p-sai var(--tempo-fecha) var(--curva-portal) both}
 @keyframes p-entra{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
 @keyframes p-sai{to{transform:translateY(-100%);opacity:0}}
+.numeros-fixos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--mata);color:var(--papel);border-bottom:1px solid var(--papel)}
+.nf{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:18px clamp(12px,1.6vw,24px) 16px;border-left:1px solid var(--papel)}
+.nf:first-child{border-left:0}
+.nf b{font-size:clamp(34px,4vw,60px);line-height:.9;font-weight:500;letter-spacing:-.045em;color:var(--rosa)}
+.nf span{font-size:14px;line-height:1.25}
+.topo{padding-bottom:22px}
 .realms-topo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;list-style:none}
 .realms-topo li{padding:6px 10px 7px;background:var(--t);font-size:13px;font-weight:500;letter-spacing:-.01em;transition:background var(--tempo-fecha) var(--curva-portal),color var(--tempo-fecha) var(--curva-portal)}
 .realms-topo li[data-on]{background:var(--tv);color:var(--stv,var(--tinta));transition-duration:var(--tempo-abre)}
@@ -145,6 +163,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* feixe: as linhas dos quatro realms, do papel para a mata do módulo de projetos */
 .feixe{display:flex;flex-direction:column}.feixe i{display:block;height:8px}
 @media (max-width:760px){
+  .numeros-fixos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nf{border-left:0;border-top:1px solid var(--papel)}
+  .nf:nth-child(-n+2){border-top:0}
+  .nf:nth-child(even){border-left:1px solid var(--papel)}
   .pergunta{top:clamp(12px,3vw,24px);left:12px;right:12px;width:auto;transform:none!important}
   .pergunta p{font-size:22px}
   .lr-grupo{display:none}
@@ -199,8 +221,13 @@ function rede(M, API) {
 /* ================= COMPONENTE ================= */
 function iniciar(HOST) {
   const ROOT = HOST.attachShadow({ mode: "open" });
-  ROOT.innerHTML = `<style>${ESTILO}</style><div class="raiz" lang="en">
-  <div class="topo">
+  // partes: este arquivo dá três módulos, escolhidos pelo atributo parte (padrão: os três, nesta ordem)
+  //   topo    → logo, "A New ___ is Possible", slogans, realms e a faixa fixa de números
+  //   rede    → o globo de relações (realms, tipos, categorias, projetos, anos)
+  //   fazemos → "What have we done": a lista dupla de categorias
+  const PARTES = (HOST.getAttribute("parte") || "topo rede fazemos").toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  const HTML = {
+    topo: `  <div class="topo">
     <span class="assinatura">laborateliê</span>
     <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
     <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
@@ -212,24 +239,31 @@ function iniciar(HOST) {
       <li style="--t:var(--ouro);--tv:var(--ouro-vivo)" data-r="Narrative Storytelling">Narrative Storytelling</li>
     </ul>
   </div>
-  <div class="palco" id="palco" aria-label="What gira. does: realms, years, organizations, project types, recognition categories and projects">
+  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
+  <section class="numeros-fixos" id="numeros-fixos" aria-label="gira. in numbers"></section>
+`,
+    rede: `  <div class="palco" id="palco" aria-label="What gira. does: realms, years, organizations, project types, recognition categories and projects">
     <canvas id="fios" aria-hidden="true"></canvas>
     <p class="carregando" id="carregando">[loading]</p>
     <div class="chave" aria-hidden="true"><span><i style="background:#ff3d9a"></i><i style="background:#ff3b2f;margin-left:-4px"></i><i style="background:#6f7dff;margin-left:-4px"></i><i style="background:#ffc414;margin-left:-4px"></i>Realm</span><span><i style="box-shadow:inset 0 0 0 1px #141414"></i>Project type</span><span><i style="background:#141414;transform:rotate(45deg) scale(.8)"></i>Recognition category</span><span><i style="box-shadow:inset 0 0 0 1px #141414;width:22px"></i>Year</span><span><i style="box-shadow:inset 0 0 0 2px #141414;width:14px;height:14px"></i>Project</span></div>
     <p class="estado" id="estado" role="status"></p>
   </div>
+  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
+`,
+    fazemos: `  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
   <section class="oque" aria-label="Recognition categories">
     <p class="oque-rot versal">What have we done</p>
     <div class="faixa" id="f1"><div class="trilho"></div></div>
     <div class="faixa" id="f2"><div class="trilho"></div></div>
   </section>
-  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
-</div>`;
+`,
+  };
+  ROOT.innerHTML = `<style>${ESTILO}</style><div class="raiz" lang="en">${PARTES.map(k => HTML[k] || "").join("")}</div>`;
   const $ = id => ROOT.getElementById(id);
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // a palavra do título troca de baixo para cima (o movimento da marca é vertical)
-  { let k = 0; const caixa = $("palavra");
+  if ($("palavra")) { let k = 0; const caixa = $("palavra");
     const mede = el => { const t = el.cloneNode(true); t.className = ""; t.style.cssText = "position:absolute;visibility:hidden"; caixa.appendChild(t); const w = t.offsetWidth; t.remove(); return w; };
     caixa.style.width = mede(caixa.firstElementChild) + 6 + "px"; // folga para a última letra não ser cortada
     if (!reduz && PALAVRAS.length > 1) setInterval(() => {
@@ -243,13 +277,40 @@ function iniciar(HOST) {
       setTimeout(() => velha.remove(), 500);
     }, PALAVRA_TEMPO); }
   // slogans alternando, como no mapa da biblioteca
-  { let k = 0; const sub = $("sub");
+  if ($("sub")) { let k = 0; const sub = $("sub");
     if (!reduz) setInterval(() => { k = (k + 1) % SLOGANS.length; sub.style.opacity = 0; setTimeout(() => { sub.textContent = SLOGANS[k]; sub.style.opacity = 1; }, 600); }, 5200); }
 
+  if ($("realms-topo")) document.addEventListener("gira:realm", e => ROOT.querySelectorAll("#realms-topo li").forEach(li => li.toggleAttribute("data-on", li.dataset.r === e.detail)));
   const espera = () => new Promise(ok => { const t = () => window.ocpProjetos && window.ocpProjetos.dados ? ok(window.ocpProjetos) : setTimeout(t, 50); t(); });
   espera().then(API => API.dados.then(M => montar(M, API)));
 
   function montar(M, API) {
+    if ($("numeros-fixos")) numerosFixos(M, API);
+    const { nos } = rede(M, API);
+    if ($("palco")) montarRede(M, API);
+    if ($("f1")) montarFazemos(M, API, nos);
+  }
+
+  // a faixa fixa de números (edite NUMEROS_FIXOS no começo do arquivo)
+  function numerosFixos(M, API) {
+    const recs = [...new Map(M.projetos.flatMap(p => p.recs).map(r => [r.cod, r])).values()];
+    const paises = new Set([...recs.map(r => r.lugar), ...M.projetos.flatMap(p => p.lugares)].filter(l => l && !String(l.chave).startsWith("R:")).map(l => l.chave));
+    const conta = {
+      lab: new Date().getFullYear() - ANO_DO_LAB,
+      projetos: M.projetos.length,
+      vitorias: recs.filter(r => API.ehVitoria(r.reconhecimento)).length,
+      internacionais: recs.filter(r => r.lugar ? r.lugar.chave !== "BR" : !/^(brazil|brasil)$/i.test(r.pais)).length,
+      paises: paises.size,
+    };
+    $("numeros-fixos").innerHTML = NUMEROS_FIXOS.map(l => {
+      const n = typeof l.n === "number" ? l.n : conta[l.n] || 0; if (!n) return "";
+      const t = (n === 1 && l.um) || l.texto, m = t.match(/^(.*?)(\S*\{n\}\S*)(.*)$/);
+      if (!m) return `<p class="nf"><span>${esc(t)}</span></p>`;
+      return `<p class="nf">${m[1].trim() ? `<span>${esc(m[1].trim())}</span>` : ""}<b>${esc(m[2].replace("{n}", n))}</b>${m[3].trim() ? `<span>${esc(m[3].trim())}</span>` : ""}</p>`;
+    }).join("");
+  }
+
+  function montarRede(M, API) {
     $("carregando").remove();
     const { nos, arestas } = rede(M, API), palco = $("palco"), cv = $("fios"), cx = cv.getContext("2d");
     const porK = new Map(nos.map(n => [n.k, n])), realms = nos.filter(n => n.tipo === "realm" && n.viz.size);
@@ -358,7 +419,7 @@ function iniciar(HOST) {
     function vaiPara(n) {
       const de = atual;
       antes = atual; atual = n;
-      const rt = (n.tipo === "realm" ? n : origem); if (rt) ROOT.querySelectorAll("#realms-topo li").forEach(li => li.toggleAttribute("data-on", li.dataset.r === rt.nome));
+      const rt = (n.tipo === "realm" ? n : origem); if (rt) document.dispatchEvent(new CustomEvent("gira:realm", { detail: rt.nome }));
       if (n.tipo === "proj") vistos.add(n.p.cod);
       if (n.tipo === "realm") visitasRealm.set(n.k, (visitasRealm.get(n.k) || 0) + 1);
       rastro = [n.k, ...rastro.filter(k => k !== n.k)].slice(0, 4);
@@ -495,6 +556,9 @@ function iniciar(HOST) {
     vaiPara(sorteia(realms));
     agenda(DUR + VOO);
 
+  }
+
+  function montarFazemos(M, API, nos) {
     // ----- letreiro das categorias: o que fazemos, com imagens e vitórias -----
     const cats = embaralha(nos.filter(n => n.tipo === "cat"));
     const imgsDe = c => embaralha([...new Set(M.projetos.flatMap(p => p.recs.filter(x => (x.categoria || "").toLowerCase() === c.nome.toLowerCase() && x.imagem).map(x => x.imagem)).concat([...c.projetos].map(p => p.imagens[0]).filter(Boolean)))]).slice(0, 3);
