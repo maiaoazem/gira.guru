@@ -73,10 +73,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nf:first-child{border-left:0}
 .nf b{font-size:clamp(34px,4vw,60px);line-height:.9;font-weight:500;letter-spacing:-.045em;color:var(--rosa)}
 .nf span{font-size:14px;line-height:1.25}
+.raiz:has(.topo){background:var(--mata);color:var(--papel)}
 .topo{padding-bottom:22px}
-.realms-topo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;list-style:none}
-.realms-topo li{padding:6px 10px 7px;background:var(--t);font-size:13px;font-weight:500;letter-spacing:-.01em;transition:background var(--tempo-fecha) var(--curva-portal),color var(--tempo-fecha) var(--curva-portal)}
-.realms-topo li[data-on]{background:var(--tv);color:var(--stv,var(--tinta));transition-duration:var(--tempo-abre)}
+.topo .fagulha path{fill:var(--papel)}
+.topo .sub{color:var(--papel)}
+.realms-topo{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:4px 6px;padding:0 16px;list-style:none}
+.realms-topo li{display:flex;align-items:center;height:28px;padding:0 28px 1px 12px;background:var(--t);color:var(--tinta);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);font-size:13px;font-weight:500;letter-spacing:-.01em;transition:background var(--tempo-fecha) var(--curva-portal),color var(--tempo-fecha) var(--curva-portal)}
+.realms-topo li[data-on]{height:34px;background:var(--tv);color:var(--stv,var(--tinta));transition-duration:var(--tempo-abre)}
 .titulo em{font-family:var(--serifa);font-style:italic;font-weight:400;letter-spacing:-.02em}
 .sub{margin-top:6px;font-family:var(--mono);font-size:clamp(11px,1.2vw,13px);letter-spacing:.16em;text-transform:uppercase;text-align:center;transition:opacity .6s}
 
@@ -227,20 +230,19 @@ function iniciar(HOST) {
   //   fazemos → "What have we done": a lista dupla de categorias
   const PARTES = (HOST.getAttribute("parte") || "topo rede fazemos").toLowerCase().split(/[\s,;]+/).filter(Boolean);
   const HTML = {
-    topo: `  <div class="topo">
-    <span class="assinatura">laborateliê</span>
-    <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
-    <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
-    <p class="sub" id="sub">${SLOGANS[0]}</p>
-    <ul class="realms-topo" id="realms-topo" aria-label="Realms">
+    topo: `  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
+  <ul class="realms-topo" id="realms-topo" aria-label="Realms">
       <li style="--t:var(--rosa);--tv:var(--rosa-vivo)" data-r="Futures Design">Futures Design</li>
       <li style="--t:var(--vermelho);--tv:var(--vermelho-vivo)" data-r="Creative Strategy">Creative Strategy</li>
       <li style="--t:var(--cobalto);--tv:var(--cobalto-vivo);--stv:var(--papel)" data-r="Cultural Research">Cultural Research</li>
       <li style="--t:var(--ouro);--tv:var(--ouro-vivo)" data-r="Narrative Storytelling">Narrative Storytelling</li>
     </ul>
+  <div class="topo">
+    <span class="assinatura">laborateliê</span>
+    <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
+    <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
+    <p class="sub" id="sub">${SLOGANS[0]}</p>
   </div>
-  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
-  <section class="numeros-fixos" id="numeros-fixos" aria-label="gira. in numbers"></section>
 `,
     rede: `  <div class="palco" id="palco" aria-label="What gira. does: realms, years, organizations, project types, recognition categories and projects">
     <canvas id="fios" aria-hidden="true"></canvas>

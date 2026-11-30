@@ -54,6 +54,7 @@ const BASE_IMAGENS = "https://gira.guru/lab/repo/images/";
    Cada linha vira um bloco, um embaixo do outro, na ordem desta lista.
    texto: a frase; {n} é o número em destaque (o que estiver colado nele, como "+", vai junto).
    n:     um número fixo (15) ou uma contagem automática da planilha:
+            "lab"             anos desde 2016 (o começo do lab)
             "projetos"        todos os projetos
             "vitorias"        reconhecimentos com resultado Winner
             "internacionais"  reconhecimentos fora do Brasil (qualquer resultado)
@@ -61,6 +62,7 @@ const BASE_IMAGENS = "https://gira.guru/lab/repo/images/";
    um:    (opcional) a frase para quando o número for 1.
    Linhas cujo número dá 0 não aparecem. Para tirar uma linha, apague-a; para mudar a ordem, mova-a. */
 const NUMEROS = [
+  { texto: "{n} years of lab", n: "lab" },
   { texto: "+{n} projects", um: "{n} project", n: "projetos" },
   { texto: "{n} awards", um: "{n} award", n: "vitorias" },
   { texto: "{n} international accolades", um: "{n} international accolade", n: "internacionais" },
@@ -170,6 +172,7 @@ a{color:inherit}
 .corrida[data-arrastando]{cursor:grabbing}
 .trilho{display:flex;align-items:center;white-space:nowrap;will-change:transform}
 /* laureis dos winners: a mesma estrutura da página de outline, no par noite (mata com ouro-vivo) */
+.laureis + .orgs{border-top:0}
 .laureis{display:flex;align-items:center;padding:12px 0 18px;margin-bottom:6px;border-bottom:1px solid var(--fio);color:var(--papel)}
 .laurel{display:inline-flex;align-items:center;gap:6px;margin-right:var(--passo-5);color:inherit;text-align:center}
 .laurel .ramo{width:30px;height:72px;flex:none}
@@ -635,6 +638,7 @@ function iniciar(HOST) {
     const recs = [...new Map(M.projetos.flatMap(p => p.recs).map(r => [r.cod, r])).values()];
     const paises = new Set([...recs.map(r => r.lugar), ...M.projetos.flatMap(p => p.lugares)].filter(l => l && !String(l.chave).startsWith("R:")).map(l => l.chave));
     const conta = {
+      lab: new Date().getFullYear() - 2016, // a gira. começou em 2016
       projetos: M.projetos.length,
       vitorias: recs.filter(r => /winner|vencedor|ganhador|grand prix/i.test(r.reconhecimento)).length,
       internacionais: recs.filter(r => r.lugar ? r.lugar.chave !== PAIS_DE_CASA : !/^(brazil|brasil)$/i.test(r.pais)).length,
@@ -846,7 +850,7 @@ function iniciar(HOST) {
     let W = 0, H = 0, dpr = 1, lon0 = -30, lat0 = 22, k = 1, R = 100, sujo = true;
     let marc = [], hits = [], sobre = null, voo = null, arr = null, vx = 0, vy = 0, anim = null, pendente = null;
     let pronto = false, linhas = [], linhasPend = null, destaque = null, ultimoToque = 0, noVisor = true, tAnt = 0;
-    const GIRO_LENTO = 1.2; // graus por segundo: o mundo gira bem devagar quando ninguém mexe
+    const GIRO_LENTO = 4; // graus por segundo: o mundo gira bem devagar quando ninguém mexe
     if ("IntersectionObserver" in window) new IntersectionObserver(es => { noVisor = es[0].isIntersecting; }).observe(box);
     // para a reorganização: cada ponto tem uma direção e um atraso aleatórios
     const RND = new Float32Array(PONTOS.length);
