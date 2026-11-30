@@ -156,7 +156,7 @@ function iniciar(HOST) {
     <p class="estado" id="estado" role="status"></p>
   </div>
   <section class="oque" aria-label="Recognition categories">
-    <p class="oque-rot versal">What we do</p>
+    <p class="oque-rot versal">What have we done</p>
     <div class="faixa" id="f1"><div class="trilho"></div></div>
     <div class="faixa" id="f2"><div class="trilho"></div></div>
   </section>
