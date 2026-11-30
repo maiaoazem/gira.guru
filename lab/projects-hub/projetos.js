@@ -60,9 +60,10 @@ const BASE_IMAGENS = "https://gira.guru/lab/repo/images/";
             "internacionais"  reconhecimentos fora do Brasil (qualquer resultado)
             "paises"          países alcançados (países dos reconhecimentos + áreas dos projetos)
    um:    (opcional) a frase para quando o número for 1.
+   fixo:  (opcional) true deixa a linha sempre à vista, grande, em cima; as outras trocam embaixo dela.
    Linhas cujo número dá 0 não aparecem. Para tirar uma linha, apague-a; para mudar a ordem, mova-a. */
 const NUMEROS = [
-  { texto: "{n} years of lab", n: "lab" },
+  { texto: "{n} years of lab", n: "lab", fixo: true }, // fixo: sempre à vista, grande, em cima dos que trocam
   { texto: "+{n} projects", um: "{n} project", n: "projetos" },
   { texto: "{n} awards", um: "{n} award", n: "vitorias" },
   { texto: "{n} international accolades", um: "{n} international accolade", n: "internacionais" },
@@ -205,6 +206,8 @@ a{color:inherit}
 .numero.entra b,.numero.entra span{animation:sobe var(--tempo-abre) var(--curva-pouso) both;animation-delay:var(--d,0ms)}
 @keyframes sobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .numero span{display:block;font-size:14px;line-height:1.25;letter-spacing:-.005em}
+.numero-fixo b{font-size:clamp(64px,6vw,96px)!important;margin-bottom:6px!important}
+.numero-fixo span{font-size:16px!important}
 .numero b{display:block;font-size:clamp(30px,2.7vw,40px);line-height:.92;font-weight:500;letter-spacing:-.045em;color:var(--rosa);margin:1px 0 3px}
 .globo canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;outline:none}
 .globo canvas[data-arrastando]{cursor:grabbing}
@@ -266,8 +269,9 @@ a{color:inherit}
 .abas-f button .mono{font-size:12px;letter-spacing:0;color:var(--texto-suave)}
 .abas-f button:hover,.abas-f button:focus-visible{color:var(--ouro-vivo);outline:none}
 .abas-f .circ{inset:-7px -6px;width:calc(100% + 12px);height:calc(100% + 14px)}
-.lista{align-self:stretch;margin-top:12px;max-height:min(52vh,460px);overflow:auto;overscroll-behavior:contain;background:var(--mata);border-top:1px solid var(--fio);border-left:1px solid var(--fio);border-right:1px solid var(--fio)}
+.lista{align-self:stretch;margin-top:12px;max-height:min(52vh,460px);overflow:auto;overscroll-behavior:contain;background:var(--mata);border:1px solid var(--fio)}
 .lista[hidden]{display:none}
+.lista > :last-child{border-bottom:0}
 .linha-f{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 10px;width:100%;padding:11px 12px;text-align:left;border-bottom:1px solid var(--fio)}
 .linha-f i{width:10px;height:10px;margin-top:6px;background:var(--c,var(--papel))}
 .linha-f strong{font-size:17px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
@@ -390,6 +394,8 @@ a{color:inherit}
 .recs-vazio{color:var(--texto-suave);padding:var(--passo-2) var(--passo-3) var(--passo-5)}
 
 @media (max-width:860px){
+  .numeros-trocam{display:contents}
+  .numeros-fixos{grid-column:1/-1}
   .numeros{position:static;width:auto;padding:var(--passo-3) var(--passo-2) 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--passo-2);align-items:start}
   .numero{text-align:left}
   .abas-f{flex-wrap:wrap}
@@ -449,7 +455,7 @@ const MARCACAO = `
 </div>
 <div class="corrida corrida-base" id="corrida" role="region" aria-label="Projects"><div class="trilho" id="trilho"></div></div>
 <section class="orgs" aria-labelledby="orgs-rot">
-  <div class="orgs-topo"><span class="versal" id="orgs-rot">Organizations</span></div>
+  <div class="orgs-topo"><span class="versal" id="orgs-rot">Organizations we have worked for</span></div>
   <div class="orgs-lista" id="orgs" role="group" aria-labelledby="orgs-rot"></div>
 </section>
 <div class="tela" id="tela" role="dialog" aria-modal="true" aria-labelledby="proj-titulo" hidden></div>
@@ -644,15 +650,18 @@ function iniciar(HOST) {
       internacionais: recs.filter(r => r.lugar ? r.lugar.chave !== PAIS_DE_CASA : !/^(brazil|brasil)$/i.test(r.pais)).length,
       paises: paises.size,
     };
-    const linhas = NUMEROS.map(l => {
+    const fixos = NUMEROS.filter(l => l.fixo), soltos = NUMEROS.filter(l => !l.fixo);
+    const linha = l => {
       const n = typeof l.n === "number" ? l.n : conta[l.n] || 0;
       if (!n) return "";
       const t = (n === 1 && l.um) || l.texto;
       const m = t.match(/^(.*?)(\S*\{n\}\S*)(.*)$/); if (!m) return `<p class="numero"><span>${esc(t)}</span></p>`;
       return `<p class="numero">${m[1].trim() ? `<span>${esc(m[1].trim())}</span>` : ""}<b>${esc(m[2].replace("{n}", n))}</b>${m[3].trim() ? `<span>${esc(m[3].trim())}</span>` : ""}</p>`;
-    }).filter(Boolean);
+    };
+    const linhas = soltos.map(linha).filter(Boolean);
+    $("numeros").innerHTML = `<div class="numeros-fixos">${fixos.map(linha).join("").replaceAll('class="numero"', 'class="numero numero-fixo"')}</div><div class="numeros-trocam" id="numeros-trocam"></div>`;
     // NUMEROS_POR_VEZ de cada vez, sorteados; a cada troca, os que saem sobem e somem, os novos sobem de dentro
-    const caixa = $("numeros"), k = Math.min(NUMEROS_POR_VEZ, linhas.length);
+    const caixa = $("numeros-trocam"), k = Math.min(NUMEROS_POR_VEZ, linhas.length);
     let atual = [];
     const sorteia = () => {
       const fora = linhas.map((_, i) => i).filter(i => !atual.includes(i)).sort(() => Math.random() - .5);
@@ -868,7 +877,7 @@ function iniciar(HOST) {
       const s1 = Math.sin((1 - t) * w) / Math.sin(w), s2 = Math.sin(t * w) / Math.sin(w);
       return [a[0] * s1 + b[0] * s2, a[1] * s1 + b[1] * s2, a[2] * s1 + b[2] * s2];
     }
-    const raio = () => (W < 700 ? Math.min(W * .5, H * .46) : Math.min(W, H * 1.08) * 0.43) * k;
+    const raio = () => (W < 700 ? Math.min(W * .5, H * .46) : Math.min(W, H * 1.08) * 0.473) * k; // no computador, 10% maior
     function proj(lat, lon) {
       const la = lat * rad, dl = (lon - lon0) * rad, p0 = lat0 * rad;
       const x = Math.cos(la) * Math.sin(dl);

@@ -74,6 +74,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nf b{font-size:clamp(34px,4vw,60px);line-height:.9;font-weight:500;letter-spacing:-.045em;color:var(--rosa)}
 .nf span{font-size:14px;line-height:1.25}
 .raiz:has(.topo){background:var(--mata);color:var(--papel)}
+/* no topo, uma faixa só: o degradê das cores dos realms, correndo pelos pares */
+.degrade{height:6px;background:linear-gradient(90deg in oklch,var(--rosa-vivo),var(--vermelho-vivo),var(--cobalto-vivo),var(--ouro-vivo),var(--rosa-vivo),var(--vermelho-vivo));background-size:300% 100%;animation:degrade 14s linear infinite}
+@keyframes degrade{to{background-position:-150% 0}}
 .topo{padding-bottom:22px}
 .topo .fagulha path{fill:var(--papel)}
 .topo .sub{color:var(--papel)}
@@ -230,13 +233,7 @@ function iniciar(HOST) {
   //   fazemos → "What have we done": a lista dupla de categorias
   const PARTES = (HOST.getAttribute("parte") || "topo rede fazemos").toLowerCase().split(/[\s,;]+/).filter(Boolean);
   const HTML = {
-    topo: `  <div class="feixe" aria-hidden="true"><i style="background:var(--rosa)"></i><i style="background:var(--vermelho)"></i><i style="background:var(--cobalto)"></i><i style="background:var(--ouro)"></i><i style="background:var(--rosa-vivo)"></i><i style="background:var(--vermelho-vivo)"></i><i style="background:var(--cobalto-vivo)"></i><i style="background:var(--ouro-vivo)"></i></div>
-  <ul class="realms-topo" id="realms-topo" aria-label="Realms">
-      <li style="--t:var(--rosa);--tv:var(--rosa-vivo)" data-r="Futures Design">Futures Design</li>
-      <li style="--t:var(--vermelho);--tv:var(--vermelho-vivo)" data-r="Creative Strategy">Creative Strategy</li>
-      <li style="--t:var(--cobalto);--tv:var(--cobalto-vivo);--stv:var(--papel)" data-r="Cultural Research">Cultural Research</li>
-      <li style="--t:var(--ouro);--tv:var(--ouro-vivo)" data-r="Narrative Storytelling">Narrative Storytelling</li>
-    </ul>
+    topo: `  <div class="degrade" aria-hidden="true"></div>
   <div class="topo">
     <span class="assinatura">laborateliê</span>
     <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
