@@ -55,7 +55,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* topo: o mesmo do mapa da biblioteca */
 .topo{display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(10px,1.4vw,18px) 16px 0;text-align:center}
-.logo-gira{display:block;height:clamp(38px,3.8vw,54px);width:auto;margin-bottom:-4px;filter:brightness(0) invert(1)} /* claro, como o resto do topo sobre o fundo escuro */
+/* a abertura: "gira. presents" e, por cima, o laborateliê, que fica */
+.marca{display:grid;place-items:center;min-height:clamp(56px,5vw,72px)}
+.marca > div{grid-area:1/1;display:flex;align-items:center;justify-content:center;gap:12px}
+.m-lab{flex-direction:column;gap:10px!important;background:var(--mata);clip-path:inset(100% 0 0 0);padding:4px 24px}
+.marca[data-lab] .m-lab{clip-path:inset(0 0 0 0);transition:clip-path var(--tempo-abre) var(--curva-portal)}
+.marca[data-lab] .m-gira{opacity:0;transform:translateY(-12px);transition:opacity var(--tempo-fecha) var(--curva-portal) .25s,transform var(--tempo-fecha) var(--curva-portal) .25s}
+.m-gira{animation:sobe-g var(--tempo-abre) var(--curva-pouso) both}
+@keyframes sobe-g{from{opacity:0;transform:translateY(14px)}}
+.logo-gira{display:block;height:clamp(46px,4.6vw,66px);aspect-ratio:814/350;background:var(--vermelho-vivo);-webkit-mask:url(https://gira.guru/lab/repo/images/logo-gira.png) center/contain no-repeat;mask:url(https://gira.guru/lab/repo/images/logo-gira.png) center/contain no-repeat}
+.m-gira em{font-family:var(--serifa);font-style:italic;font-weight:400;font-size:clamp(22px,2vw,30px);color:var(--papel)}
 .assinatura{font-size:15px;font-weight:500;letter-spacing:-.01em;line-height:1}
 .fagulha{width:34px;height:34px;overflow:visible}
 .fagulha path{fill:var(--tinta);transform-box:fill-box;transform-origin:center;animation:corte-a 2400ms step-end infinite}
@@ -236,9 +245,10 @@ function iniciar(HOST) {
   const HTML = {
     topo: `  <div class="degrade" aria-hidden="true"></div>
   <div class="topo">
-    <img class="logo-gira" src="https://gira.guru/lab/repo/images/logo-gira.png" alt="gira.">
-    <span class="assinatura">laborateliê</span>
-    <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
+    <div class="marca" id="marca">
+      <div class="m-gira" aria-hidden="true"><span class="logo-gira" role="img" aria-label="gira."></span><em>presents</em></div>
+      <div class="m-lab"><span class="assinatura">laborateliê</span><svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg></div>
+    </div>
     <p class="titulo">A New <span class="palavra" id="palavra"><span>${PALAVRAS[0]}</span></span> <em>is Possible</em></p>
     <p class="sub" id="sub">${SLOGANS[0]}</p>
   </div>
@@ -264,6 +274,8 @@ function iniciar(HOST) {
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // a palavra do título troca de baixo para cima (o movimento da marca é vertical)
+  // a troca contada: primeiro "gira. presents", depois o laborateliê cobre e fica
+  if ($("marca")) { const m = $("marca"); if (reduz) m.setAttribute("data-lab", ""); else setTimeout(() => m.setAttribute("data-lab", ""), 2200); }
   if ($("palavra")) { let k = 0; const caixa = $("palavra");
     const mede = el => { const t = el.cloneNode(true); t.className = ""; t.style.cssText = "position:absolute;visibility:hidden"; caixa.appendChild(t); const w = t.offsetWidth; t.remove(); return w; };
     caixa.style.width = mede(caixa.firstElementChild) + 6 + "px"; // folga para a última letra não ser cortada
