@@ -95,6 +95,7 @@ function lerCSV(txt) {
 
 const ESTILO = `
 :host{
+  overflow-x:clip;
   --fundo:#fbf8f4; --papel:#fbf8f4; --branco:#ffffff; --tinta:#141414; --texto-suave:#5c5852; --mata:#1b211d;
   --ouro-vivo:#ffc414;
   --grotesca:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
@@ -108,38 +109,42 @@ const ESTILO = `
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:inherit}
 
-.roda{position:relative;height:var(--alt-roda,600px);overflow:hidden;touch-action:pan-y;
+/* a roda só corta nas laterais: para baixo as cartas passam por cima de tudo */
+.roda{position:relative;z-index:5;height:var(--alt-roda,600px);overflow-x:clip;overflow-y:visible;touch-action:pan-y;
   cursor:grab;user-select:none;-webkit-user-select:none;outline:none}
 .roda.puxando{cursor:grabbing}
 .roda:focus-visible{box-shadow:inset 0 0 0 1px var(--tinta)}
 
-/* ---------- carta (referência: cartões do Google Labs) ---------- */
-.carta{position:absolute;left:50%;top:32px;width:var(--larg);margin-left:calc(var(--larg) / -2);
+/* ---------- carta (referência: cartões do Google Labs) em formato de pasta ---------- */
+.carta{position:absolute;left:50%;top:24px;width:var(--larg);margin-left:calc(var(--larg) / -2);
   transform-origin:50% var(--raio);will-change:transform;
   display:block;text-decoration:none;color:var(--tinta);-webkit-user-drag:none}
 .carta:focus-visible{outline:2px solid var(--tinta);outline-offset:6px;border-radius:30px}
-/* borda fina: o degradê dos realms, correndo devagar */
-.borda{padding:4px;border-radius:30px;background:linear-gradient(90deg in oklch,var(--g));background-size:300% 300%;
-  animation:corre 12s linear infinite;box-shadow:0 14px 34px -22px rgba(20,20,20,.35)}
-@keyframes corre{0%{background-position:0% 50%}100%{background-position:150% 50%}}
-.miolo{background:var(--branco);border-radius:26px;padding:12px 12px 0;display:flex;flex-direction:column}
+/* a roda gira a carta; o corpo encolhe a partir do topo (as de fora ficam menores, sem descer) */
+.corpo{transform-origin:50% 0;transition:transform 120ms linear}
+/* borda fina: o degradê dos realms, correndo devagar (aba e corpo no mesmo compasso) */
+.aba,.borda{background:linear-gradient(90deg in oklch,var(--g)) 0 0 / calc(var(--larg) * 3) 100% repeat-x;animation:corre 14s linear infinite}
+@keyframes corre{to{background-position:calc(var(--larg) * -3) 0}}
+.aba{position:relative;z-index:2;display:inline-block;max-width:62%;padding:4px 4px 0;border-radius:18px 18px 0 0}
+.aba span{display:block;margin-bottom:-4px;padding:9px 18px 9px;background:var(--branco);border-radius:14px 14px 0 0;
+  font-family:var(--mono);font-size:13px;line-height:1;color:var(--texto-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.borda{padding:4px;border-radius:0 30px 30px 30px;box-shadow:0 14px 34px -22px rgba(20,20,20,.35)}
+.miolo{background:var(--branco);border-radius:0 26px 26px 26px;padding:14px 14px 0;display:flex;flex-direction:column}
 
-/* imagem com o recorte de pasta (a aba sai da própria imagem) */
-/* contorno finíssimo que segue o recorte, para imagens de fundo branco */
-.moldura{filter:drop-shadow(0 0 .6px rgba(20,20,20,.55))}
-.imagem{position:relative;background:var(--fundo);overflow:hidden}
+.imagem{position:relative;aspect-ratio:4/3;background:var(--fundo);overflow:hidden;border-radius:18px}
 .imagem img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.imagem .sem{position:absolute;inset:14px 0 0;display:flex;align-items:flex-end;padding:12px;font-family:var(--mono);font-size:12px}
+.imagem .sem{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font-family:var(--mono);font-size:12px}
 
-.textos{padding:18px 8px 0}
-.titulo{font-size:30px;line-height:1.02;font-weight:500;letter-spacing:-.03em}
-.pergunta{margin-top:10px;font-size:16px;line-height:1.4;color:var(--texto-suave)}
-.cod{padding:16px 8px 16px;font-family:var(--mono);font-size:12px;color:var(--texto-suave)}
+.textos{padding:20px 8px 26px}
+.titulo{font-size:36px;line-height:1;font-weight:500;letter-spacing:-.035em}
+.pergunta{margin-top:12px;font-size:19px;line-height:1.36;color:var(--texto-suave)}
+.pergunta mark{background:var(--t);color:var(--tinta);padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- embaixo: a carta do centro ---------- */
-.info{display:grid;justify-items:center;gap:16px;max-width:620px;margin:0 auto;padding:4px 24px 48px;text-align:center;
+.info{position:relative;z-index:1;display:grid;justify-items:center;gap:18px;max-width:620px;margin:0 auto;padding:4px 24px 48px;text-align:center;
   transition:opacity 260ms var(--curva-pouso),transform 260ms var(--curva-pouso)}
 .info.troca{opacity:0;transform:translateY(6px)}
+.acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px}
 .linguas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;list-style:none}
 .linguas li{display:flex;align-items:center;height:28px;padding:0 26px 1px 12px;background:var(--t);color:var(--tinta);
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
@@ -159,31 +164,20 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const NOME_LINGUA = { PT: "PT-BR", EN: "ENG", ES: "ESP" };
 const COR_LINGUA = { PT: "#c3f5a6", EN: "#e0c9ff", ES: "#9ff4ef" };
 
-// o recorte de pasta: aba no alto, à esquerda; cantos arredondados
-function pasta(W, H) {
-  const t = 14, r = 16, tw = Math.round(W * .4), s = 14, Ht = H + t;
-  return `path("M0 ${r} Q0 0 ${r} 0 L${tw} 0 L${tw + s} ${t} L${W - r} ${t} Q${W} ${t} ${W} ${t + r} L${W} ${Ht - r} Q${W} ${Ht} ${W - r} ${Ht} L${r} ${Ht} Q0 ${Ht} 0 ${Ht - r} Z")`;
-}
+// [trecho] na pergunta vira destaque (um "[" sem par destaca até o fim)
+const destacar = q => esc(q).replace(/\[\s*([^\[\]]+?)\s*(\]|\[|$)/g, "<mark>$1</mark>");
+// a "/" da hipótese quebra a linha
+const quebrar = t => esc(t).split(/\s*\/\s*/).join("<br>");
 
 class Hipoteses extends HTMLElement {
   connectedCallback() {
     if (this._ok) return; this._ok = true;
     this.root = this.attachShadow({ mode: "open" });
     this.root.innerHTML = `<style>${ESTILO}</style><div class="vazio">…</div>`;
-    this.proporcao = new Map();
     const fonte = this.getAttribute("fonte") || "/lab/h.csv";
     fetch(fonte, { cache: "no-cache" }).then(r => r.ok ? r.text() : Promise.reject(r.status))
       .then(t => this.montar(lerCSV(t)))
       .catch(() => { this.root.querySelector(".vazio").textContent = "Hypotheses could not be loaded."; });
-  }
-
-  // a imagem aparece quase inteira: a caixa segue a proporção dela (entre 1:1 e 3:2)
-  recortar(el, h) {
-    const W = this.larg - 8 - 24, p = this.proporcao.get(h.imagem) || 1.3;
-    const H = Math.round(W / Math.min(1.5, Math.max(1, p)));
-    const box = el.querySelector(".imagem");
-    box.style.height = (H + 14) + "px";
-    box.style.clipPath = pasta(W, H);
   }
 
   carta(h) {
@@ -195,18 +189,10 @@ class Hipoteses extends HTMLElement {
     if (h.link) { a.href = h.link; a.target = "_blank"; a.rel = "noopener"; a.draggable = false; }
     a.setAttribute("aria-label", `${h.titulo} — ${h.pergunta}`);
     a.style.setProperty("--g", g.join(","));
-    a.innerHTML = `<div class="borda"><div class="miolo">
-      <div class="moldura"><div class="imagem">${h.imagem ? `<img src="${esc(h.imagem)}" alt="" loading="lazy" draggable="false">` : `<div class="sem">${esc(h.cod)}</div>`}</div></div>
-      <div class="textos"><h3 class="titulo">${esc(h.titulo)}</h3><p class="pergunta">${esc(h.pergunta)}</p></div>
-      <div class="cod">${esc(h.cod)}</div>
-    </div></div>`;
-    this.recortar(a, h);
-    const img = a.querySelector("img");
-    if (img && !this.proporcao.has(h.imagem)) img.addEventListener("load", () => {
-      this.proporcao.set(h.imagem, img.naturalWidth / img.naturalHeight);
-      this.vivas.forEach(el => el._h.imagem === h.imagem && this.recortar(el, h));
-      this.ajustarAltura();
-    }, { once: true });
+    a.innerHTML = `<div class="corpo"><div class="aba"><span>${esc(h.cod)}</span></div><div class="borda"><div class="miolo">
+      <div class="imagem">${h.imagem ? `<img src="${esc(h.imagem)}" alt="" loading="lazy" draggable="false">` : `<div class="sem">${esc(h.cod)}</div>`}</div>
+      <div class="textos"><h3 class="titulo">${esc(h.titulo)}</h3><p class="pergunta" style="--t:${cores[0].t}">${destacar(h.pergunta)}</p></div>
+    </div></div></div>`;
     a._h = h;
     return a;
   }
@@ -217,9 +203,11 @@ class Hipoteses extends HTMLElement {
     this.root.innerHTML = `<style>${ESTILO}</style>
       <div class="roda" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Hypotheses — drag, scroll or use the arrow keys"></div>
       <div class="info" aria-live="polite">
-        <ul class="linguas" aria-label="Languages"></ul>
+        <div class="acoes">
+          <ul class="linguas" aria-label="Languages"></ul>
+          <a class="abrir" target="_blank" rel="noopener">Open <svg viewBox="0 0 18 10"><path d="M1 5h16M13 1l4 4-4 4"/></svg></a>
+        </div>
         <p class="hipotese"></p>
-        <a class="abrir" target="_blank" rel="noopener">Open <svg viewBox="0 0 18 10"><path d="M1 5h16M13 1l4 4-4 4"/></svg></a>
       </div>`;
     this.roda = this.root.querySelector(".roda");
     this.info = this.root.querySelector(".info");
@@ -243,13 +231,13 @@ class Hipoteses extends HTMLElement {
 
   ajustarAltura() {
     let m = 0; this.vivas.forEach(el => { m = Math.max(m, el.offsetHeight); });
-    if (m) this.roda.style.setProperty("--alt-roda", (m + 32 + 70) + "px");
+    if (m) this.roda.style.setProperty("--alt-roda", (m + 24 + 60) + "px");
   }
 
   mostrar(h) {
     const trocar = () => {
       this.info.querySelector(".linguas").innerHTML = h.lingua.partes.map(p => `<li style="--t:${COR_LINGUA[p]}">${NOME_LINGUA[p]}</li>`).join("");
-      this.info.querySelector(".hipotese").textContent = h.hipotese;
+      this.info.querySelector(".hipotese").innerHTML = quebrar(h.hipotese);
       const a = this.info.querySelector(".abrir");
       a.hidden = !h.link; if (h.link) { a.href = h.link; a.setAttribute("aria-label", "Open " + h.titulo); }
       this.info.classList.remove("troca");
@@ -266,8 +254,9 @@ class Hipoteses extends HTMLElement {
       const k = base + j; precisa.add(k);
       let el = this.vivas.get(k);
       if (!el) { el = this.carta(this.lista[((k % n) + n) % n]); this.vivas.set(k, el); this.roda.appendChild(el); nova = true; }
-      const d = k - this.pos, ang = d * this.passo * 180 / Math.PI, perto = Math.max(0, 1 - Math.abs(d) * .1);
-      el.style.transform = `rotate(${ang}deg) scale(${.92 + .08 * perto})`;
+      const d = k - this.pos, ang = d * this.passo * 180 / Math.PI, perto = Math.min(1, Math.abs(d));
+      el.style.transform = `rotate(${ang}deg)`;
+      el.firstElementChild.style.transform = `scale(${1 - .16 * perto})`;
       el.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
       el.tabIndex = Math.abs(d) < .5 ? 0 : -1;
     }
