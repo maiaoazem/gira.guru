@@ -110,7 +110,7 @@ const ESTILO = `
 *{box-sizing:border-box;margin:0;padding:0;font-family:inherit}
 
 /* a roda só corta nas laterais: para baixo as cartas passam por cima de tudo */
-.roda{position:relative;z-index:5;height:var(--alt-roda,600px);overflow-x:clip;overflow-y:visible;touch-action:pan-y;
+.roda{position:relative;z-index:5;height:var(--alt-roda,600px);transition:height 300ms var(--curva-pouso);overflow-x:clip;overflow-y:visible;touch-action:pan-y;
   cursor:grab;user-select:none;-webkit-user-select:none;outline:none}
 .roda.puxando{cursor:grabbing}
 .roda:focus-visible{box-shadow:inset 0 0 0 1px var(--tinta)}
@@ -225,9 +225,10 @@ class Hipoteses extends HTMLElement {
     this.alcance = Math.ceil((this.roda.clientWidth / 2) / (this.larg + 30)) + 2;
   }
 
+  // a roda acompanha a altura da carta do centro: os botões ficam logo abaixo dela
   ajustarAltura() {
-    let m = 0; this.vivas.forEach(el => { m = Math.max(m, el.offsetHeight); });
-    if (m) this.roda.style.setProperty("--alt-roda", (m + 24 + 60) + "px");
+    const c = this.vivas.get(Math.round(this.pos));
+    if (c && c.offsetHeight) this.roda.style.setProperty("--alt-roda", (c.offsetHeight + 24 + 28) + "px");
   }
 
   mostrar(h) {
@@ -259,9 +260,9 @@ class Hipoteses extends HTMLElement {
       el._k = k;
     }
     for (const [k, el] of this.vivas) if (!precisa.has(k)) { el.remove(); this.vivas.delete(k); }
-    if (nova) this.ajustarAltura();
     const atual = ((Math.round(this.pos) % n) + n) % n;
     if (atual !== this.atual) { this.mostrar(this.lista[atual]); this.atual = atual; }
+    if (nova || Math.round(this.pos) !== this._altK) { this._altK = Math.round(this.pos); this.ajustarAltura(); }
   }
 
   animar() {
