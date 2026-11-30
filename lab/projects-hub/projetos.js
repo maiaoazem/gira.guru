@@ -271,7 +271,7 @@ a{color:inherit}
 .orgs{padding:var(--passo-3) var(--passo-3) var(--passo-4);border-top:1px solid var(--fio)}
 .orgs-topo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--passo-2);margin-bottom:var(--passo-2)}
 .orgs-lista{display:flex;flex-wrap:wrap;border-left:1px solid var(--fio);border-top:1px solid var(--fio)}
-.org{position:relative;display:flex;align-items:center;gap:14px;min-height:84px;padding:14px 22px 14px 18px;border-right:1px solid var(--fio);border-bottom:1px solid var(--fio);text-align:left}
+.org{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:14px;min-height:84px;padding:14px 22px 14px 18px;border-right:1px solid var(--fio);border-bottom:1px solid var(--fio);text-align:left}
 .org img{display:block;height:44px;width:auto;max-width:140px;object-fit:contain;filter:brightness(0) invert(1)}
 .org .org-nome{display:flex;flex-direction:column;gap:4px}
 .org .org-nome strong{font-size:17px;font-weight:500;letter-spacing:-.01em}
@@ -375,7 +375,7 @@ a{color:inherit}
   .numeros{position:static;width:auto;padding:var(--passo-3) var(--passo-2) 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--passo-2);align-items:start}
   .numero{text-align:left}
   .abas-f{flex-wrap:wrap}
-  .globo{height:72vh;min-height:420px}
+  .globo{height:64vh;height:64svh;min-height:380px}
   .legenda{left:var(--passo-2);bottom:76px}
   .filtros{left:var(--passo-2);top:var(--passo-2);width:calc(100% - 32px)}
   .lista{max-height:34vh}
@@ -837,7 +837,7 @@ function iniciar(HOST) {
       const u = anim ? anim.u : -1, esp = R * .5;
       const mA = !anim ? 1 : u < .2 ? 1 - u / .2 : u < .8 ? 0 : (u - .8) / .2;
       const fA = anim && anim.entrada ? Math.min(1, (u - .5) / .25) : 1; // na entrada, os pontos aparecem enquanto se juntam
-      const PA = PONTOS.pais, dS = destaque && destaque.paises, dC = destaque && destaque.cor;
+      const PA = PONTOS.pais, dS = destaque && destaque.paises, dC = destaque && destaque.cor, leve = W < 700;
       cx.fillStyle = "#fbf8f4";
       for (let i = 0; i < PONTOS.length; i += 3) {
         const X = PONTOS[i], Y = PONTOS[i + 1], Z = PONTOS[i + 2];
@@ -851,7 +851,7 @@ function iniciar(HOST) {
         const r = r0 * (.45 + .55 * z), em = dS && dS.has(PA[i / 3]);
         cx.globalAlpha = (em ? 1 : .22 + .62 * z) * fA;
         if (em) cx.fillStyle = dC;
-        cx.beginPath(); cx.arc(sx, sy, em ? r * 1.35 : r, 0, 6.2832); cx.fill();
+        if (leve) { const q = em ? r * 1.35 : r; cx.fillRect(sx - q, sy - q, 2 * q, 2 * q); } else { cx.beginPath(); cx.arc(sx, sy, em ? r * 1.35 : r, 0, 6.2832); cx.fill(); }
         if (em) cx.fillStyle = "#fbf8f4";
       }
       cx.globalAlpha = 1;
@@ -1011,6 +1011,7 @@ function iniciar(HOST) {
     }
     const pinos = new Map();
     ["pointerdown", "wheel", "keydown"].forEach(ev => cv.addEventListener(ev, () => { ultimoToque = performance.now(); }, { passive: true }));
+    addEventListener("scroll", () => { ultimoToque = performance.now(); }, { passive: true }); // rolando a página, o globo espera
     cv.addEventListener("pointerdown", e => {
       pinos.set(e.pointerId, [e.clientX, e.clientY]);
       voo = null; vx = vy = 0; fecharEscolha();
@@ -1026,6 +1027,7 @@ function iniciar(HOST) {
       if (arr && arr.id === e.pointerId) {
         const dx = e.clientX - arr.x, dy = e.clientY - arr.y; arr.x = e.clientX; arr.y = e.clientY;
         arr.moveu += Math.abs(dx) + Math.abs(dy);
+        if (e.pointerType !== "mouse" && !arr.horiz) { arr.sx = (arr.sx || 0) + Math.abs(dx); arr.sy = (arr.sy || 0) + Math.abs(dy); if (arr.sx + arr.sy < 10) return; if (arr.sy >= arr.sx) { arr = null; return; } arr.horiz = true; }
         if (arr.moveu > 3) { cv.setAttribute("data-arrastando", ""); girar(dx, e.pointerType === "mouse" ? dy : 0); vx = dx; vy = e.pointerType === "mouse" ? dy : 0; esconderBalao(); }
         return;
       }
