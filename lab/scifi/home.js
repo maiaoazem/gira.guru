@@ -14,13 +14,17 @@
    O que faz:
      Mostra um filme sorteado da planilha como uma ficha de créditos de terminal
      (pôster em pixel, pontilhado por ordem de Bayer). Tudo é clicável: o ano leva à década,
-     direção, roteiro, país, subgêneros, AI-Gen Tags e as macrotags que aparecem na sinopse.
+     roteiro, direção, país, subgêneros, tags e as macrotags que aparecem na sinopse.
      Cada clique abre uma árvore (tree) que parte do item clicado e desce pelas outras
      categorias até as décadas; as folhas são os filmes, e clicar num filme troca a ficha.
      Endereço: #SF-003 abre aquele filme (coluna Code).
 
    Colunas lidas (pelo nome): Code · Title · Year · Director · Writer · Running Time ·
-   Country of Origin · Synopsis · IMDb Rating · Subgenres · Image · AI-Gen Tags · (Link)
+   Country of Origin · Synopsis · IMDb Rating · Subgenres · Image · AI-Gen Tags ·
+   Script (opcional: link do roteiro; o botão "open script" só aparece quando há link)
+
+   Pôster: clicar troca a cópia — 1-bit pixel → recibo térmico → cianotipia (sem borda) →
+   xerox colorido → volta ao pixel. Os modos e o tempo do scanner ficam em MODOS e SCAN.
 
    O módulo é isolado (Shadow DOM). As fontes vêm de /lab/projects-hub/fonts/.
    Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
@@ -53,14 +57,13 @@ const NIVEIS = {
   country:  ["sub", "director", "dec"],
   dec:      ["sub", "director"],
 };
-const PIXEL = { colunas: 112, revelar: 650 }; // resolução do pôster em pixels; ms da varredura
 
 const TEXTOS = {
   dec: "decade", sub: "subgenre", mac: "macrotag", tag: "ai-gen tag", writer: "writer", director: "director", country: "country",
   plural: { dec: "decade", sub: "subgenre", mac: "macrotag", tag: "tag", writer: "writer", director: "director", country: "country" },
-  direction: "Direction", by: "By", written: "Written by", subgenres: "Subgenres", tags: "AI-Gen Tags", synopsis: "Synopsis",
+  direction: "Direction", by: "By", written: "Written by", subgenres: "Subgenres", tags: "Tags", synopsis: "Synopsis",
   country_: "Country", runtime: "Runtime", imdb: "IMDb", code: "Code", min: "min",
-  outro: "another film", abrir: "open film", fechar: "close",
+  outro: "another film", abrir: "open script", fechar: "close", trocar: "change print",
   carregando: "loading films…", erro: "could not load the spreadsheet.",
   rodape: (d, f) => `${d} ${d === 1 ? "directory" : "directories"}, ${f} ${f === 1 ? "film" : "films"}`,
 };
@@ -112,18 +115,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tk:hover,.tk:focus-visible{background:var(--papel);color:var(--tinta);border-bottom-color:transparent;outline:none}
 .tk.ativo{background:var(--papel);color:var(--tinta);border-bottom-color:transparent}
 .titulo{font-size:1em}
-.sinopse{margin:4px 0 0;text-align:left}
+.sinopse{margin:0;text-align:left}
+.tags{margin:0}
+.tags .sep{color:var(--apagado)}
 .sinopse .tk{border-bottom:0;outline:1px solid rgba(251,248,244,.5);outline-offset:0}
 .sinopse .tk.ativo,.sinopse .tk:hover{outline-color:var(--papel)}
 
-/* pôster em pixel */
-.c.cartaz{padding:9px}
+/* pôster */
+.c.cartaz{padding:9px;cursor:pointer}
+.c.cartaz.sem-borda{padding:0}
+.c.cartaz:focus-visible{outline:1px solid var(--papel);outline-offset:-4px}
 .tela{position:relative;aspect-ratio:2/3;width:100%;background:#000;overflow:hidden}
-.tela canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
-.tela .meio{position:absolute;inset:0;filter:invert(1)}
+.tela canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.tela canvas.nitido{image-rendering:pixelated;image-rendering:crisp-edges}
+.tela .barra{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:var(--papel);
+  box-shadow:0 0 10px 3px rgba(251,248,244,.75),0 0 40px 10px rgba(251,248,244,.25);z-index:3;pointer-events:none}
+.tela .log{position:absolute;left:0;right:0;top:0;margin:0;padding:8px 9px;z-index:2;pointer-events:none;text-align:left;
+  font:inherit;font-size:.82em;line-height:1.35;text-transform:lowercase;white-space:pre-wrap;color:var(--papel);
+  background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,.62) 75%,transparent);transition:opacity .45s}
+.tela .log.some{opacity:0}
+.tela .meio{position:absolute;inset:0}
 .tela .meio .ht{position:absolute;inset:0;background:#fff;filter:contrast(30) grayscale(1);overflow:hidden}
 .tela .meio img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.62) blur(2px)}
 .tela .meio .ht::after{content:"";position:absolute;inset:-60%;background:radial-gradient(circle,#000,#fff) 0 0/7px 7px;transform:rotate(18deg);mix-blend-mode:color-dodge}
+.tela .m-pixel{filter:invert(1)}
+.tela .m-recibo{filter:sepia(.15)}
+.tela .m-recibo .ht::after{background-size:4px 4px}
+.tela .m-ciano .ht,.tela .m-xerox .ht{filter:none;background:none}
+.tela .m-ciano .ht::after,.tela .m-xerox .ht::after{display:none}
+.tela .m-ciano img{filter:grayscale(1) contrast(1.2) sepia(1) hue-rotate(175deg) saturate(3.2) brightness(.92)}
+.tela .m-xerox img{filter:contrast(2.4) saturate(1.5) brightness(1.05)}
 .tela .vazio{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--apagado)}
 
 /* recibo */
@@ -153,7 +174,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tree .filme{color:var(--papel)}
 .tree .filme.atual{background:var(--papel);color:var(--tinta)}
 .tree .raiz{color:var(--papel)}
-.arvore .rodape{margin:14px 0 0;color:var(--papel)}
+.arvore .rodape{margin:14px 0 6px;color:var(--papel)}
+.arvore .acima{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.arvore .sobe{text-transform:lowercase}
+.todos{margin:0;padding:0 0 8px;list-style:none}
+.todos .filme{color:var(--papel)}
+.todos .filme:hover,.todos .filme:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
+.todos .filme.atual{background:var(--papel);color:var(--tinta)}
 
 @media (max-width:1180px){
   .home{flex-direction:column;align-items:center}
@@ -202,14 +229,14 @@ function montar(texto) {
     code: idx("code"), title: idx("title"), year: idx("year"), director: idx("director"), writer: idx("writer", "writers"),
     runtime: idx("running time", "runtime"), country: idx("country of origin", "country"), synopsis: idx("synopsis"),
     imdb: idx("imdb rating", "imdb"), subs: idx("subgenres", "subgenre"), image: idx("image"), tags: idx("ai-gen tags", "tags"),
-    link: idx("link", "url"),
+    link: idx("link", "url"), script: idx("script", "roteiro"),
   };
   const v = (l, i) => (i >= 0 ? (l[i] || "").trim() : "");
   const filmes = linhas.map((l, i) => ({
     id: v(l, C.code) || `f${i}`, title: v(l, C.title), year: parseInt(v(l, C.year), 10),
     directors: lista(v(l, C.director)), writers: lista(v(l, C.writer)), countries: lista(v(l, C.country)),
     runtime: v(l, C.runtime), imdb: v(l, C.imdb), synopsis: v(l, C.synopsis),
-    subs: lista(v(l, C.subs)), tags: lista(v(l, C.tags)), image: v(l, C.image), link: v(l, C.link),
+    subs: lista(v(l, C.subs)), tags: lista(v(l, C.tags)), image: v(l, C.image), link: v(l, C.link), script: v(l, C.script),
   })).filter((f) => f.title && f.year);
   filmes.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
   filmes.forEach((f, i) => { f.i = i; f.dec = Math.floor(f.year / 10) * 10; });
@@ -259,7 +286,16 @@ function montar(texto) {
   return { filmes, idxs, raiz };
 }
 
-/* ================= PÔSTER EM PIXEL ================= */
+/* ================= PÔSTER ================= */
+// Quatro cópias do mesmo pôster. Clicar no pôster passa para a próxima, com leitura e scanner.
+const MODOS = [
+  { id: "pixel",  nome: "1-bit pixel",     colunas: 112, nitido: true,  borda: true },
+  { id: "recibo", nome: "thermal receipt", colunas: 250, nitido: true,  borda: true },
+  { id: "ciano",  nome: "cyanotype",       colunas: 440, nitido: false, borda: false },
+  { id: "xerox",  nome: "color xerox",     colunas: 440, nitido: false, borda: true },
+];
+const SCAN = { leitura: 650, varredura: 1100 }; // ms
+
 const BAYER = (() => { // matriz de Bayer 8×8, de 0 a 1
   let m = [[0]];
   for (let n = 1; n < 8; n *= 2) {
@@ -271,51 +307,174 @@ const BAYER = (() => { // matriz de Bayer 8×8, de 0 a 1
   }
   return m.map((l) => l.map((v) => (v + 0.5) / 64));
 })();
+const sorte = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const lerp = (a, b, t) => a + (b - a) * t;
 
-function pixelar(tela, url, titulo, reduzido) {
-  tela.innerHTML = "";
-  if (!url) { tela.innerHTML = `<div class="vazio">${esc(titulo)}</div>`; return; }
-  const img = new Image();
-  img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer"; img.decoding = "async";
-  img.onload = () => {
-    const W = PIXEL.colunas, H = Math.round(W * 1.5);
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const cx = cv.getContext("2d", { willReadFrequently: true });
-    const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
-    cx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-    let px;
-    try { px = cx.getImageData(0, 0, W, H); } catch (e) { meioTom(tela, url, titulo); return; }
-    const d = px.data, lum = new Float32Array(W * H);
-    for (let i = 0; i < W * H; i++) lum[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
-    const ord = Float32Array.from(lum).sort();
-    const lo = ord[Math.floor(ord.length * 0.03)], hi = ord[Math.floor(ord.length * 0.97)] || 1;
-    const out = cx.createImageData(W, H), o = out.data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      const v = Math.min(1, Math.max(0, (lum[i] - lo) / Math.max(0.05, hi - lo)));
-      const on = v > BAYER[y % 8][x % 8];
-      const c = on ? [251, 248, 244] : [0, 0, 0];
-      o[i * 4] = c[0]; o[i * 4 + 1] = c[1]; o[i * 4 + 2] = c[2]; o[i * 4 + 3] = 255;
-    }
-    cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
-    tela.appendChild(cv);
-    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `${titulo} poster`);
-    if (reduzido) { cx.putImageData(out, 0, 0); return; }
-    const t0 = performance.now(); let feito = 0;
-    const varre = (t) => { // varredura de cima para baixo, como uma tela antiga
-      const ate = Math.min(H, Math.ceil(((t - t0) / PIXEL.revelar) * H));
-      if (ate > feito) { cx.putImageData(out, 0, 0, 0, feito, W, ate - feito); feito = ate; }
-      if (feito < H && tela.contains(cv)) requestAnimationFrame(varre);
-    };
-    requestAnimationFrame(varre);
-  };
-  img.onerror = () => meioTom(tela, url, titulo);
-  img.src = url;
+// luminância com níveis automáticos (corta 3% de cada ponta)
+function luminancia(d, n) {
+  const lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) lum[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+  const ord = Float32Array.from(lum).sort();
+  const lo = ord[Math.floor(n * 0.03)], hi = ord[Math.floor(n * 0.97)] || 1, amp = Math.max(0.05, hi - lo);
+  for (let i = 0; i < n; i++) lum[i] = Math.min(1, Math.max(0, (lum[i] - lo) / amp));
+  return lum;
 }
-// se a imagem não deixa ler os pixels, um meio-tom em CSS faz os pontos
-function meioTom(tela, url, titulo) {
-  tela.innerHTML = `<div class="meio"><div class="ht"><img alt="${esc(titulo)} poster" referrerpolicy="no-referrer" src="${esc(url)}"></div></div>`;
-  tela.querySelector("img").onerror = () => { tela.innerHTML = `<div class="vazio">${esc(titulo)}</div>`; };
+
+const PROCESSOS = {
+  pixel(src, W, H) {
+    const lum = luminancia(src.data, W * H), out = new ImageData(W, H), o = out.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, on = lum[i] > BAYER[y % 8][x % 8], c = on ? 251 : 0;
+      o[i * 4] = c; o[i * 4 + 1] = on ? 248 : 0; o[i * 4 + 2] = on ? 244 : 0; o[i * 4 + 3] = 255;
+    }
+    return out;
+  },
+  // impressora térmica: pontos ao acaso, tinta gasta, faixas onde a cabeça falhou
+  recibo(src, W, H, semente) {
+    const r = sorte(semente), lum = luminancia(src.data, W * H), out = new ImageData(W, H), o = out.data;
+    const coluna = new Float32Array(W).fill(1);
+    for (let k = 0; k < Math.round(W / 26); k++) { const x = Math.floor(r() * W); coluna[x] = 0.05 + r() * 0.25; if (x + 1 < W && r() > 0.6) coluna[x + 1] = 0.4; }
+    for (let y = 0; y < H; y++) {
+      const gasto = 0.78 + 0.22 * Math.sin((y / H) * Math.PI); // a tinta falha mais nas pontas da tira
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x, escuro = Math.pow(1 - lum[i], 1.15) * gasto * coluna[x];
+        const tinta = escuro > r();
+        o[i * 4] = tinta ? 30 : 246; o[i * 4 + 1] = tinta ? 29 : 243; o[i * 4 + 2] = tinta ? 27 : 236; o[i * 4 + 3] = 255;
+      }
+    }
+    return out;
+  },
+  // cianotipia: azul da Prússia nas sombras, papel nas luzes
+  ciano(src, W, H, semente) {
+    const r = sorte(semente), lum = luminancia(src.data, W * H), out = new ImageData(W, H), o = out.data;
+    const escuro = [8, 34, 74], meio = [26, 84, 148], claro = [226, 234, 234];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, v = Math.pow(lum[i], 0.95), ruido = (r() - 0.5) * 10;
+      const [a, b, t] = v < 0.58 ? [escuro, meio, v / 0.58] : [meio, claro, (v - 0.58) / 0.42];
+      for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.max(0, Math.min(255, lerp(a[c], b[c], t) + ruido));
+      o[i * 4 + 3] = 255;
+    }
+    return out;
+  },
+  // xerox colorido: limiar que esmaga as sombras em preto, cor estourada e ruído por cima
+  xerox(src, W, H, semente) {
+    const r = sorte(semente), d = src.data, lum = luminancia(d, W * H), out = new ImageData(W, H), o = out.data;
+    for (let i = 0; i < W * H; i++) {
+      const n = r() - 0.5;
+      if (lum[i] < 0.36 + n * 0.22) {
+        const p = r() > 0.985 ? 70 : 17;
+        o[i * 4] = p; o[i * 4 + 1] = p; o[i * 4 + 2] = p;
+      } else {
+        const ruido = n * 95;
+        for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.max(0, Math.min(255, (d[i * 4 + c] - 128) * 1.45 + 150 + ruido));
+      }
+      o[i * 4 + 3] = 255;
+    }
+    return out;
+  },
+};
+
+class Cartaz {
+  constructor(celula, filme, reduzido) {
+    this.celula = celula; this.tela = celula.querySelector(".tela");
+    this.filme = filme; this.reduzido = reduzido; this.modo = 0; this.ocupado = false;
+    this.tela.innerHTML = "";
+    if (!filme.image) { this.vazio(); return; }
+    const img = new Image();
+    img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer"; img.decoding = "async";
+    img.onload = () => { this.img = img; this.desenhar(0, false); };
+    img.onerror = () => this.semPixels();
+    img.src = filme.image;
+    celula.addEventListener("click", () => this.proximo());
+    celula.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.proximo(); } });
+  }
+  vazio() { this.tela.innerHTML = `<div class="vazio">${esc(this.filme.title)}</div>`; }
+
+  // se o site da imagem não deixa ler os pixels: meio-tom em CSS, e os modos viram filtros
+  semPixels() {
+    this.css = true;
+    this.tela.innerHTML = `<div class="meio m-pixel"><div class="ht"><img alt="${esc(this.filme.title)} poster" referrerpolicy="no-referrer" src="${esc(this.filme.image)}"></div></div>`;
+    this.tela.querySelector("img").onerror = () => this.vazio();
+  }
+
+  amostra(W) {
+    const H = Math.round(W * 1.5), cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    const im = this.img, s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
+    cx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    return { cv, cx, W, H, src: cx.getImageData(0, 0, W, H) };
+  }
+
+  desenhar(m, comScan) {
+    const modo = MODOS[m];
+    let a;
+    try { a = this.amostra(modo.colunas); } catch (e) { this.semPixels(); return; }
+    a.cx.putImageData(PROCESSOS[modo.id](a.src, a.W, a.H, this.filme.i * 7919 + m), 0, 0);
+    a.cv.className = modo.nitido ? "nitido" : "";
+    a.cv.setAttribute("role", "img"); a.cv.setAttribute("aria-label", `${this.filme.title} poster, ${modo.nome}`);
+    this.celula.classList.toggle("sem-borda", !modo.borda);
+    const antigo = this.tela.querySelector("canvas");
+    this.tela.appendChild(a.cv);
+    if (!comScan || this.reduzido) { if (antigo) antigo.remove(); return Promise.resolve(); }
+    a.cv.style.clipPath = "inset(0 0 100% 0)";
+    return this.varrer((u) => { a.cv.style.clipPath = `inset(0 0 ${(100 - u * 100).toFixed(2)}% 0)`; }).then(() => {
+      a.cv.style.clipPath = ""; if (antigo) antigo.remove();
+    });
+  }
+
+  // a barra do scanner desce; chama passo(u) de 0 a 1
+  varrer(passo) {
+    const barra = document.createElement("div"); barra.className = "barra"; this.tela.appendChild(barra);
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const f = (t) => {
+        const u = Math.min(1, (t - t0) / SCAN.varredura), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        barra.style.top = `${(e * 100).toFixed(2)}%`; passo(e);
+        if (u < 1) requestAnimationFrame(f); else { barra.remove(); res(); }
+      };
+      requestAnimationFrame(f);
+    });
+  }
+
+  // a leitura de dados falsa, linha a linha
+  ler(m) {
+    const modo = MODOS[m], f = this.filme;
+    const log = document.createElement("pre"); log.className = "log"; this.tela.appendChild(log);
+    const W = modo.colunas, H = Math.round(W * 1.5);
+    const linhas = [
+      `> scan ${f.id.toLowerCase()}.img`,
+      `> source ${this.img ? `${this.img.naturalWidth}×${this.img.naturalHeight}` : "remote"}`,
+      `> mode ${modo.nome}`,
+      `> out ${W}×${H} px`,
+    ];
+    return new Promise((res) => {
+      if (this.reduzido) { log.remove(); res(); return; }
+      const t0 = performance.now();
+      const f2 = (t) => {
+        const u = Math.min(1, (t - t0) / SCAN.leitura);
+        const n = Math.ceil(u * linhas.length), cheio = Math.round(u * 12);
+        log.textContent = `${linhas.slice(0, n).join("\n")}\n> read ${"█".repeat(cheio)}${"░".repeat(12 - cheio)} ${Math.round(u * 100)}%`;
+        if (u < 1) requestAnimationFrame(f2); else res(log);
+      };
+      requestAnimationFrame(f2);
+    });
+  }
+
+  async proximo() {
+    if (this.ocupado || (!this.img && !this.css)) return;
+    this.ocupado = true;
+    const m = (this.modo + 1) % MODOS.length;
+    const log = await this.ler(m);
+    if (this.css) {
+      const meio = this.tela.querySelector(".meio");
+      this.celula.classList.toggle("sem-borda", !MODOS[m].borda);
+      if (meio && !this.reduzido) await this.varrer(() => {});
+      if (meio) meio.className = `meio m-${MODOS[m].id}`;
+    } else await this.desenhar(m, true);
+    if (log) { log.classList.add("some"); setTimeout(() => log.remove(), 500); }
+    this.modo = m; this.ocupado = false;
+  }
 }
 
 /* ================= COMPONENTE ================= */
@@ -395,29 +554,31 @@ class OcpScifiHome extends HTMLElement {
     if (novo && location.hash.slice(1) !== f.id) history.replaceState(null, "", `#${encodeURIComponent(f.id)}`);
     this.$cmd.textContent = `cat ${f.id.toLowerCase()}`;
     const it = f.it, linhas = (arr) => arr.map((x) => `<p>${this.tk(x)}</p>`).join("");
-    const href = f.link || `https://www.imdb.com/find/?q=${encodeURIComponent(`${f.title} ${f.year}`)}`;
     const recibo = [
       [TEXTOS.country_, it.country.map((x) => this.tk(x)).join(", ") || "—"],
       [TEXTOS.runtime, f.runtime ? `${esc(f.runtime)} ${TEXTOS.min}` : "—"],
       [TEXTOS.imdb, esc(f.imdb || "—")],
       [TEXTOS.code, esc(f.id)],
     ].map(([a, b]) => `<div class="lin"><span>${a}</span><span class="pts" aria-hidden="true"></span><span class="val">${b}</span></div>`).join("");
+    // o botão só existe quando a coluna Script tem o link do roteiro
+    const roteiro = f.script ? `<div class="lin"><span>&nbsp;</span><span class="pts" aria-hidden="true"></span>
+        <a class="tecla abrir" href="${esc(f.script)}" target="_blank" rel="noopener">[ ${TEXTOS.abrir} ↗ ]</a></div>` : "";
+    const tags = it.tag.map((x) => this.tk(x)).join(`<span class="sep" aria-hidden="true"> / </span>`);
     this.$ficha.innerHTML = `
       <div class="c e"></div>
       <div class="c"><p>${this.tk(it.dec[0], String(f.year))}</p><p class="titulo">${esc(f.title)}</p></div>
-      <div class="c e"><p class="rot">${TEXTOS.direction}</p><p>${TEXTOS.by} ${it.director.map((x) => this.tk(x)).join(", ")}</p></div>
+      <div class="c e"><p class="rot">${TEXTOS.written}</p>${linhas(it.writer)}</div>
       <div class="c"></div>
-      <div class="c e cartaz"><div class="tela"></div></div>
-      <div class="c"><p class="rot">${TEXTOS.written}</p>${linhas(it.writer)}</div>
+      <div class="c e cartaz" role="button" tabindex="0" aria-label="${TEXTOS.trocar}"><div class="tela"></div></div>
+      <div class="c"><p class="rot">${TEXTOS.synopsis}</p><p class="sinopse">${this.sinopse(f)}</p></div>
       <div class="c e"><p class="rot">${TEXTOS.subgenres}</p>${linhas(it.sub)}</div>
       <div class="c"></div>
-      <div class="c e"></div>
-      <div class="c"><p class="rot">${TEXTOS.tags}</p>${linhas(it.tag)}</div>
-      <div class="c larga"><p class="rot">${TEXTOS.synopsis}</p><p class="sinopse">${this.sinopse(f)}</p></div>
-      <div class="recibo">${recibo}<div class="lin"><span>&nbsp;</span><span class="pts" aria-hidden="true"></span>
-        <a class="tecla abrir" href="${esc(href)}" target="_blank" rel="noopener">[ ${TEXTOS.abrir} ↗ ]</a></div></div>
+      <div class="c e"><p class="rot">${TEXTOS.direction}</p><p>${TEXTOS.by} ${it.director.map((x) => this.tk(x)).join(", ")}</p></div>
+      <div class="c"></div>
+      <div class="c larga"><p class="rot">${TEXTOS.tags}</p><p class="tags">${tags}</p></div>
+      <div class="recibo">${recibo}${roteiro}</div>
       <div class="fim"><i></i></div>`;
-    pixelar(this.$ficha.querySelector(".tela"), f.image, f.title, this.reduzido);
+    this.cartaz = new Cartaz(this.$ficha.querySelector(".cartaz"), f, this.reduzido);
     if (this.arvRaiz) this.desenharArvore();
   }
 
@@ -486,18 +647,25 @@ class OcpScifiHome extends HTMLElement {
     });
     if (this.abertos.has("0")) andar(arvore, "");
     const por = niveis.map((t) => TEXTOS.plural[t]).join(",");
+    // nas tags: subir um nível, para cada macrotag que a tag tem
+    const acima = raiz.tipo === "tag" && raiz.macs.length
+      ? `<p class="acima">${raiz.macs.map((m) => `<button class="tecla sobe" data-k="${esc(m.k)}">[ cd ../${esc(m.rotulo)} ]</button>`).join(" ")}</p>` : "";
     this.$arv.innerHTML = `
       <div class="prompt"><span>gira:scifi</span><button class="tecla fecha" aria-label="${TEXTOS.fechar}">[esc] ${TEXTOS.fechar}</button></div>
+      ${acima}
       <p class="cmd">% tree "${esc(raiz.rotulo.toLowerCase())}" <span>--by ${por}</span></p>
       <ul class="tree">
         <li><button class="pasta raiz" data-id="0" aria-expanded="${this.abertos.has("0")}">${esc(raiz.rotulo.toLowerCase())}/</button><span class="n"> ${TEXTOS[raiz.tipo]}</span></li>
         ${linhas.join("")}
       </ul>
-      <p class="rodape">${TEXTOS.rodape(pastas, filmesRaiz.length)}</p>`;
+      <p class="rodape">${TEXTOS.rodape(pastas, filmesRaiz.length)}</p>
+      <ul class="todos">${filmesRaiz.map((f) => `<li><button class="filme${f === this.filme ? " atual" : ""}" data-f="${f.i}">${f.year} ${esc(f.title.toLowerCase())}</button></li>`).join("")}</ul>`;
   }
 
   cliqueArvore(e) {
     if (e.target.closest(".fecha")) { this.fecharArvore(); return; }
+    const sobe = e.target.closest(".sobe");
+    if (sobe) { this.abrirArvore("mac", sobe.dataset.k); return; }
     const p = e.target.closest(".pasta");
     if (p) {
       const id = p.dataset.id;
