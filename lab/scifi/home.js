@@ -17,7 +17,9 @@
      fagulha animada, since 2016, contador de filmes), "GIRA. SCI-FI ARCHIVE" em letreiro de
      pontos (fonte 5×7 em PONTOS) e faixa ciano com as décadas. Itens das faixas abrem a árvore.
      Rede (antes do rodapé): do filme para baixo, subgêneros dele → subgêneros principais →
-     décadas; para cima, tags → macrotags → roteiristas → países; dados andam pelas linhas (REDE).
+     décadas (principais = os da década do filme); para cima, tags → macrotags → roteiristas →
+     todos os países. O país ativo (amarelo) passa sozinho a cada REDE.troca ou segue o mouse,
+     e muda os roteiristas e as macrotags. Dados andam pelas linhas.
      A ficha e a árvore usam o ciano do DS (#00d2d3) como cor do monitor.
      Tudo com cara de monitor antigo (linhas, vinheta, faixa de luz e flickers de vez em quando,
      ritmo em PISCA) e um botão de tela cheia no computador.
@@ -32,7 +34,7 @@
    Country of Origin · Synopsis · IMDb Rating · Subgenres · Image · AI-Gen Tags ·
    Script (opcional: link do roteiro; o botão "open script" só aparece quando há link)
 
-   Pôster: as cópias passam sozinhas (SCAN.fase, 2,5 s cada) — 1-bit pixel → recibo térmico →
+   Pôster: as cópias passam sozinhas (SCAN.fase, 2 s cada) — 1-bit pixel → recibo térmico →
    cianotipia (sem borda) → xerox colorido, que é a cópia final (o pôster "foi atualizado"). Os modos e o tempo do scanner ficam em MODOS e SCAN.
 
    O módulo é isolado (Shadow DOM). As fontes vêm de /lab/projects-hub/fonts/.
@@ -203,6 +205,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .rede .nd[data-t]:hover rect,.rede .nd[data-t]:focus-visible rect{fill:var(--papel);filter:drop-shadow(0 0 6px rgba(251,248,244,.9))}
 .rede .nd[data-t]:hover text,.rede .nd[data-t]:focus-visible text{fill:var(--papel);text-shadow:0 0 6px rgba(251,248,244,.8)}
 .rede .nd:focus{outline:none}
+.rede svg{animation:surge .6s ease-out}
+.rede .nd.ativo{opacity:1}
+.rede .nd.ativo rect{fill:var(--amarelo);filter:drop-shadow(0 0 6px rgba(255,196,20,.8))}
+.rede .nd.ativo text{fill:var(--amarelo)}
 .rede .filme-no rect{fill:var(--ciano);filter:drop-shadow(0 0 8px rgba(0,210,211,.9))}
 .rede .filme-no text{fill:var(--ciano);font-size:12px;text-transform:uppercase}
 .rede .pt{fill:var(--ciano);filter:drop-shadow(0 0 3px rgba(0,210,211,.9))}
@@ -419,7 +425,7 @@ const MODOS = [
   { id: "ciano",  nome: "cyanotype",       colunas: 440, nitido: false, borda: false },
   { id: "xerox",  nome: "color xerox",     colunas: 440, nitido: false, borda: true },
 ];
-const SCAN = { leitura: 650, varredura: 1100, fase: 2500 }; // ms; fase = quanto cada cópia fica na tela
+const SCAN = { leitura: 650, varredura: 1100, fase: 2000 }; // ms; fase = quanto cada cópia fica na tela
 
 const BAYER = (() => { // matriz de Bayer 8×8, de 0 a 1
   let m = [[0]];
@@ -612,7 +618,7 @@ class Cartaz {
 
 /* ================= REDE ================= */
 // Quantos itens entram em cada linha da rede, a altura de cada linha e quantos dados andam nela.
-const REDE = { principais: 8, macs: 10, escritores: 14, particulas: 48, linha: 88 };
+const REDE = { principais: 8, macs: 10, escritores: 14, particulas: 48, linha: 88, troca: 7000 }; // troca: ms entre um país e outro
 
 /* ================= LETREIRO DE PONTOS ================= */
 // Fonte 5×7: cada linha é um número de 5 bits. Pontos seguidos na mesma linha viram uma barra.
@@ -739,6 +745,21 @@ class OcpScifiHome extends HTMLElement {
     });
     rede.addEventListener("pointerout", (e) => { if (e.target.closest(".nd")) { const s2 = rede.querySelector("svg"); if (s2) s2.classList.remove("foco"); } });
     new IntersectionObserver(([e]) => { this.redeVisivel = e.isIntersecting; }).observe(rede);
+    // passar o mouse num país troca o país ativo; sem mouse, os países vão passando sozinhos
+    rede.addEventListener("pointerover", (e) => {
+      const n = e.target.closest('.nd[data-t="country"]'); this.redeMouse = !!e.target.closest(".nd");
+      if (!n || !this.redeFilme) return;
+      const it = this.dados.idxs.country.get(n.dataset.k);
+      clearTimeout(this._redeHover);
+      if (it && it !== this.redePais) this._redeHover = setTimeout(() => this.rede(this.redeFilme, it), 220);
+    });
+    rede.addEventListener("pointerleave", () => { this.redeMouse = false; clearTimeout(this._redeHover); });
+    if (!this.reduzido) setInterval(() => {
+      if (!this.redeFilme || this.redeVisivel === false || this.redeMouse || document.hidden) return;
+      const ps = [...this.dados.idxs.country.values()].sort((a, b) => b.filmes.size - a.filmes.size || a.rotulo.localeCompare(b.rotulo));
+      const i = ps.indexOf(this.redePais);
+      this.rede(this.redeFilme, ps[(i + 1) % ps.length]);
+    }, REDE.troca);
     this.raiz.querySelector(".rodape-sis").addEventListener("click", (e) => {
       const b = e.target.closest(".tk"); if (b) this.abrirArvore(b.dataset.t, b.dataset.k);
     });
@@ -847,17 +868,30 @@ class OcpScifiHome extends HTMLElement {
   /* ---------- rede ---------- */
   // Do filme para baixo: subgêneros dele que ainda não se repetem tanto → subgêneros principais → décadas.
   // Do filme para cima: tags → macrotags principais ligadas a elas → roteiristas → países.
-  rede(f) {
+  // A rede é viva: o país ativo (começa pelo do filme e vai passando pelos outros, ou segue o mouse)
+  // muda os roteiristas e as macrotags; embaixo, os subgêneros principais são os da década do filme.
+  rede(f, ativo) {
     const { idxs } = this.dados;
     const porTam = (a, b) => b.filmes.size - a.filmes.size || a.rotulo.localeCompare(b.rotulo);
-    const principais = [...idxs.sub.values()].sort(porTam).slice(0, REDE.principais);
+    if (f !== this.redeFilme) { this.redeFilme = f; this.redeVolta = 0; }
+    const paises = [...idxs.country.values()].sort(porTam);
+    const pais = ativo || f.it.country[0] || paises[0];
+    this.redePais = pais;
+    // embaixo: os subgêneros que mais se repetem na década do filme
+    const dec = f.it.dec[0];
+    const contaSub = new Map();
+    dec.filmes.forEach((x) => x.it.sub.forEach((s2) => contaSub.set(s2, (contaSub.get(s2) || 0) + 1)));
+    const principais = [...contaSub.keys()].sort((a, b) => contaSub.get(b) - contaSub.get(a) || a.rotulo.localeCompare(b.rotulo)).slice(0, REDE.principais);
     const raros = f.it.sub.filter((x) => !principais.includes(x));
-    const macs = [...f.it.mac].sort(porTam).slice(0, REDE.macs);
-    const perto = new Set(); macs.forEach((m) => m.filmes.forEach((x) => perto.add(x)));
-    const conta = new Map();
-    perto.forEach((x) => x.it.writer.forEach((w) => conta.set(w, (conta.get(w) || 0) + 1)));
-    const escritores = [...new Set([...f.it.writer, ...[...conta.keys()].sort((a, b) => conta.get(b) - conta.get(a) || a.rotulo.localeCompare(b.rotulo))])].slice(0, Math.max(REDE.escritores, f.it.writer.length));
-    const paises = [...new Set(escritores.flatMap((w) => [...w.filmes].filter((x) => perto.has(x) || x === f).flatMap((x) => x.it.country)))].sort(porTam);
+    // em cima: roteiristas dos filmes do país ativo (os do filme primeiro, se forem dele)
+    const doPais = [...pais.filmes];
+    const contaW = new Map();
+    doPais.forEach((x) => x.it.writer.forEach((w) => contaW.set(w, (contaW.get(w) || 0) + 1)));
+    const escritores = [...new Set([...f.it.writer.filter((w) => contaW.has(w)), ...[...contaW.keys()].sort((a, b) => contaW.get(b) - contaW.get(a) || a.rotulo.localeCompare(b.rotulo))])].slice(0, REDE.escritores);
+    // macrotags: as do filme que também aparecem no país, depois as mais fortes do país
+    const contaM = new Map();
+    doPais.forEach((x) => x.it.mac.forEach((m) => contaM.set(m, (contaM.get(m) || 0) + 1)));
+    const macs = [...new Set([...[...f.it.mac].filter((m) => contaM.has(m)).sort(porTam), ...[...contaM.keys()].sort((a, b) => contaM.get(b) - contaM.get(a) || a.rotulo.localeCompare(b.rotulo))])].slice(0, REDE.macs);
     const filme = { tipo: "film", k: f.id, rotulo: f.title, filmes: new Set([f]) };
     const linhas = [
       ["country", paises], ["writer", escritores], ["macrotag", macs], ["tag", f.it.tag], ["film", [filme]],
@@ -908,14 +942,14 @@ class OcpScifiHome extends HTMLElement {
     this.redeNos = ordem.flat();
     ordem.forEach((nos) => nos.forEach((n) => {
       const c = coords.get(n), ty = c.cima ? c.y - BAR / 2 - 7 : c.y + BAR / 2 + 12;
-      const dele = n.filmes.has(f) ? " dele" : ""; // os que são do filme ficam acesos; os outros, apagadinhos
+      const dele = (n.filmes.has(f) ? " dele" : "") + (n === pais ? " ativo" : ""); // os do filme acesos; os outros apagadinhos
       const attrs = n.tipo === "film" ? `class="nd filme-no dele"` : `class="nd${dele}" data-t="${n.tipo}" data-k="${esc(n.k)}" role="button" tabindex="0"`;
       svg.push(`<g ${attrs}><title>${esc(n.rotulo)} · ${TEXTOS.filmesN(n.filmes.size)}</title>
         <rect x="${(c.x - c.w / 2).toFixed(1)}" y="${c.y - BAR / 2}" width="${c.w.toFixed(1)}" height="${BAR}"/>
         <text x="${c.x.toFixed(1)}" y="${ty}" text-anchor="middle">${esc(corta(n.rotulo.toLowerCase(), c.slot))}</text></g>`);
     }));
     const caixa = this.raiz.querySelector(".rede");
-    caixa.innerHTML = `<p class="cmd">% graph "${esc(f.title.toLowerCase())}" <span>--from decade --to country</span></p>
+    caixa.innerHTML = `<p class="cmd">% graph "${esc(f.title.toLowerCase())}" <span>--from decade --to country</span> --country "${esc(pais.rotulo.toLowerCase())}"</p>
       <div class="rede-tela"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(f.title)}">${svg.join("")}<g class="dados"></g></svg></div>`;
     this.redeArestas = arestas;
     this.redePaths = [...caixa.querySelectorAll("path.ar")];
