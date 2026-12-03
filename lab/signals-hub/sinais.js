@@ -38,13 +38,72 @@ const RESERVA = {
 "e": "#,Description,STEEP #1,STEEP #2\nE-001,A guerra eletrônica se espalhou pela frente ucraniana e deixou os drones sem fio vulneráveis.,Tecnologia,\nE-002,\"Fabricantes chineses ofereciam versões de drones com fio às guerras antes da invasão em larga escala, mas não havia procura.\",Tecnologia,Economia\nE-003,\"A Rússia lançou a sua versão de um Drone sem Fio em 2024; depois da repercussão nas redes sociais, um membro de uma rede de apoio à Ucrânia fez engenharia reversa e a DTU (Defense Tech for Ukrayne) viabilizou o primeiro uso ucraniano.\",Tecnologia,Social\nE-004,\"O Drone sem Fio como uma arma simples e barata ameaça alvos muito mais caros e complexos. Ficam em espera ao longo de rotas por até 24h e atacam com cerca de 3 segundos de aviso. Entram em bunkers, trincheiras e áreas cobertas.\",Economia,\nE-005,\"Um morador diz que os mísseis pararam com o cessar-fogo e os drones começaram a vir no lugar deles. Com foguetes há 15s para chegar ao abrigo; com drones não há como saber; \"\"se você foge, ele te segue\"\".\",Social,Político\nE-006,\"A câmera do Drone de guerra permite escolher o alvo pela aparência, por exemplo pelo uniforme.\",Tecnologia,Social\nE-007,\"Na Ucrânia, cabos de fibra óptica para Drones com Fio cobrem campos, florestas e cidades; pássaros os usam em ninhos; animais, pessoas e veículos ficam enredados. Há um medo novo numa comunidade acostumada à guerra.\",Ecologia,Social\nE-008,O Hezbollah divulga vídeos editados dos ataques com trilha dramática; o exército israelense divulga vídeo de um ataque a um operador.,Social,Político"
 };
 
-const MARCACAO = "<div class=\"nav\" id=\"navegador\" aria-label=\"Navegador de cartas de sinais\">\n  <div class=\"nav-barra\">\n    <div>\n      <div class=\"versal\" style=\"margin-bottom:8px\">Mostrar</div>\n      <div class=\"sel versal\" id=\"filtro\" role=\"group\" aria-label=\"Filtrar por tipo\">\n        <button data-f=\"todos\" aria-pressed=\"true\"><span class=\"rot\">Todos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"act\" aria-pressed=\"false\"><span class=\"rot\">Atos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"artifact\" aria-pressed=\"false\"><span class=\"rot\">Artefatos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n      </div>\n    </div>\n    <div class=\"busca\">\n      <label class=\"versal\" for=\"busca\" style=\"display:block;margin-bottom:8px\">Buscar</label>\n      <div class=\"busca-campo\">\n        <input id=\"busca\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"\n          placeholder=\"palavras em cartas, evidências e sinais\" aria-describedby=\"busca-res\">\n        <button type=\"button\" id=\"busca-limpa\" aria-label=\"Limpar busca\" hidden>&times;</button>\n      </div>\n    </div>\n    <div class=\"busca-res\" id=\"busca-res\" aria-live=\"polite\"></div>\n    <div class=\"setas\" role=\"group\" aria-label=\"Navegar cartas\">\n      <button type=\"button\" id=\"ant\" aria-label=\"Carta anterior\"><svg viewBox=\"0 0 18 10\"><path d=\"M17 5H1M5 1L1 5l4 4\"/></svg></button>\n      <button type=\"button\" id=\"prox\" aria-label=\"Próxima carta\"><svg viewBox=\"0 0 18 10\"><path d=\"M1 5h16M13 1l4 4-4 4\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"grade\" id=\"grade\" tabindex=\"0\" aria-label=\"Cartas (use as setas do teclado)\"></div>\n</div>\n\n<section class=\"detalhe\" id=\"detalhe\" hidden aria-live=\"polite\">\n  <article class=\"det-esq\" id=\"det-esq\"></article>\n  <div class=\"det-dir\">\n    <section class=\"det-ev\" id=\"det-ev\" aria-label=\"Evidências\"></section>\n    <section class=\"det-si\" id=\"det-si\" aria-label=\"Sinais\"></section>\n  </div>\n</section>\n\n<!-- Cópia local dos dados: só é usada se a planilha do Google não responder. -->";
+// Vista por evidências: arquivo com abas STEEP; cada pasta é uma evidência
+const ESTILO_ARQ = `
+[hidden]{display:none!important}
+.sel button:disabled{cursor:default;opacity:.45}
+.sel small{font-family:var(--mono);font-size:10px;letter-spacing:0;text-transform:none;margin-left:6px;font-weight:400}
+.arq-abas{display:flex;align-items:flex-end;gap:3px;height:46px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.arq-abas::-webkit-scrollbar{display:none}
+.arq-aba{--t:var(--papel);flex:0 0 auto;display:flex;align-items:flex-end;gap:10px;height:34px;padding:0 38px 8px 12px;border:0;
+  background:var(--t);color:var(--sobre-faixa);font:inherit;cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 100%,0 100%);transition:height var(--tempo-fecha) var(--curva-portal)}
+.arq-aba .num,.arq-aba .qt{font-family:var(--mono);font-size:12px;line-height:1}
+.arq-aba .qt{opacity:.65}
+.arq-aba .nome{font-size:12px;line-height:1;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.arq-aba:hover,.arq-aba:focus-visible{height:40px;outline:none;transition-duration:var(--tempo-abre)}
+.arq-aba[aria-selected="true"]{height:46px}
+.arq-painel{background:var(--c);color:var(--sobre-faixa);padding:var(--passo-3) var(--passo-3) var(--passo-4);min-height:420px}
+.arq-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-top:1px dotted var(--sobre-faixa);
+  padding-top:var(--passo-2);margin-bottom:var(--passo-4)}
+.arq-rot{font-family:var(--mono);font-size:17px;line-height:1.25;text-transform:uppercase}
+.arq-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--passo-3);align-items:stretch}
+.pasta{position:relative;display:flex;flex-direction:column;min-width:0;opacity:0;transform:translateY(24px);
+  animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(min(var(--i,0),12) * var(--tempo-escada))}
+.pasta-aba{align-self:flex-start;display:inline-flex;align-items:flex-end;height:26px;padding:0 28px 5px 10px;background:var(--papel);
+  font-family:var(--mono);font-size:12px;line-height:1;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 100%,0 100%)}
+.pasta-corpo{background:var(--papel);display:flex;flex-direction:column;flex:1}
+.pasta-cab{padding:14px 18px 18px}
+.pasta-cab .dados{margin-bottom:18px}
+.pasta-steeps{display:flex;gap:4px}
+.pasta-steeps span{font-size:10px;letter-spacing:.12em;font-weight:500;padding:1px 5px;border:1px solid currentColor;background:var(--st)}
+.pasta-titulo{font-size:34px;line-height:.98;font-weight:500;letter-spacing:-.035em;font-stretch:86%;text-wrap:balance}
+.pasta-titulo.cod{font-family:var(--mono);font-weight:400;letter-spacing:0;font-stretch:100%}
+.sg{display:inline-flex;align-items:center;gap:8px;padding:0 18px 0 0;font-size:14px;font-weight:500;cursor:pointer}
+.sg-cod{font-family:var(--mono);font-weight:400;padding:2px 7px;background:var(--t)}
+.sg-cod.escura{color:var(--rosa-vivo)}
+.sg:hover .sg-tit{text-decoration:underline;text-underline-offset:3px}
+.mq-vazio{border-top:1px solid var(--sobre-faixa);border-bottom:1px solid var(--sobre-faixa);height:40px;display:flex;align-items:center;
+  padding:0 18px;font-family:var(--mono);font-size:12px;color:var(--texto-suave)}
+.pasta-txt{padding:16px 18px 20px;font-size:15px;line-height:1.45}
+.pasta-pe{margin-top:auto;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--sobre-faixa);
+  padding:10px 18px;font-family:var(--mono);font-size:12px}
+.pasta .zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
+.pasta .achado{color:var(--sobre-faixa)}
+@media (max-width:520px){
+  .arq-painel{padding:var(--passo-2) var(--passo-2) var(--passo-3);margin-inline:calc(var(--passo-2) * -1)}
+  .arq-grade{grid-template-columns:1fr}
+  .arq-rot{font-size:15px}
+}`;
+const CIRC_SVG = '<svg class="circ" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9"/></svg>';
+const VISTA_HTML = `
+    <div id="vista-bloco">
+      <div class="versal" style="margin-bottom:8px">Ver por</div>
+      <div class="sel versal" id="vista" role="group" aria-label="Ver por">
+        <button data-v="cartas" aria-pressed="true"><span class="rot">Atos / artefatos</span>${CIRC_SVG}</button>
+        <button data-v="evidencias" aria-pressed="false"><span class="rot">Evidências</span>${CIRC_SVG}</button>
+        <button data-v="sinais" aria-pressed="false" disabled title="Em breve"><span class="rot">Sinais</span><small>em breve</small>${CIRC_SVG}</button>
+      </div>
+    </div>`;
+
+const MARCACAO = "<div class=\"nav\" id=\"navegador\" aria-label=\"Navegador de cartas de sinais\">\n  <div class=\"nav-barra\">" + VISTA_HTML + "\n    <div id=\"bloco-filtro\">\n      <div class=\"versal\" style=\"margin-bottom:8px\">Mostrar</div>\n      <div class=\"sel versal\" id=\"filtro\" role=\"group\" aria-label=\"Filtrar por tipo\">\n        <button data-f=\"todos\" aria-pressed=\"true\"><span class=\"rot\">Todos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"act\" aria-pressed=\"false\"><span class=\"rot\">Atos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"artifact\" aria-pressed=\"false\"><span class=\"rot\">Artefatos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n      </div>\n    </div>\n    <div class=\"busca\">\n      <label class=\"versal\" for=\"busca\" style=\"display:block;margin-bottom:8px\">Buscar</label>\n      <div class=\"busca-campo\">\n        <input id=\"busca\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"\n          placeholder=\"palavras em cartas, evidências e sinais\" aria-describedby=\"busca-res\">\n        <button type=\"button\" id=\"busca-limpa\" aria-label=\"Limpar busca\" hidden>&times;</button>\n      </div>\n    </div>\n    <div class=\"busca-res\" id=\"busca-res\" aria-live=\"polite\"></div>\n    <div class=\"setas\" id=\"setas\" role=\"group\" aria-label=\"Navegar cartas\">\n      <button type=\"button\" id=\"ant\" aria-label=\"Carta anterior\"><svg viewBox=\"0 0 18 10\"><path d=\"M17 5H1M5 1L1 5l4 4\"/></svg></button>\n      <button type=\"button\" id=\"prox\" aria-label=\"Próxima carta\"><svg viewBox=\"0 0 18 10\"><path d=\"M1 5h16M13 1l4 4-4 4\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"grade\" id=\"grade\" tabindex=\"0\" aria-label=\"Cartas (use as setas do teclado)\"></div>\n  <div class=\"arquivo\" id=\"arquivo\" hidden></div>\n</div>\n\n<section class=\"detalhe\" id=\"detalhe\" hidden aria-live=\"polite\">\n  <article class=\"det-esq\" id=\"det-esq\"></article>\n  <div class=\"det-dir\">\n    <section class=\"det-ev\" id=\"det-ev\" aria-label=\"Evidências\"></section>\n    <section class=\"det-si\" id=\"det-si\" aria-label=\"Sinais\"></section>\n  </div>\n</section>\n\n<!-- Cópia local dos dados: só é usada se a planilha do Google não responder. -->";
 
 function iniciar(HOST) {
 const MODO = (HOST.getAttribute("modo") || "completo").toLowerCase();
 const DESTINO = HOST.getAttribute("destino") || BASE;
 const ROOT = HOST.attachShadow({ mode: "open" });
-ROOT.innerHTML = "<style>" + ESTILO + "</style><div class=\"raiz\">" + MARCACAO + "</div>";
+ROOT.innerHTML = "<style>" + ESTILO + ESTILO_ARQ + "</style><div class=\"raiz\">" + MARCACAO + "</div>";
+if (MODO !== "completo") ROOT.getElementById("vista-bloco").hidden = true; // o bloco mostra só as cartas
 
 /* ================= CONFIG ================= */
 // Planilha "Signals Hub" publicada na web (Arquivo → Compartilhar → Publicar na Web → Documento inteiro).
@@ -306,6 +365,7 @@ function ligarMarquee(mq) {
   const VEL = reduz ? 0 : -38; // px/s
   const wrap = () => { if (x <= -w) x += w; if (x > 0) x -= w; };
   function tick(t) {
+    if (!tr.isConnected) return; // a faixa saiu da página (novo desenho): para o laço
     const dt = Math.min(64, t - last) / 1000; last = t;
     if (!arr && visivel) { x += VEL * dt + vel; vel *= 0.94; if (Math.abs(vel) < .02) vel = 0; wrap(); }
     tr.style.transform = `translate3d(${x}px,0,0)`;
@@ -426,7 +486,8 @@ function bate(c) {
   }
   return { ok: true, onde: [...onde] };
 }
-function desenhar() {
+function desenhar() { if (VISTA === "evidencias") desenharArquivo(); else desenharCartas(); }
+function desenharCartas() {
   const g = ROOT.getElementById("grade");
   const achadas = CARTAS.map(c => ({ c, m: bate(c) })).filter(x => x.m.ok);
   const vis = achadas.filter(({ c }) => FILTRO === "todos" || (FILTRO === "act" ? ehAtoC(c) : !ehAtoC(c)));
@@ -447,7 +508,7 @@ function desenhar() {
 function abrir(cod, area, ref) {
   // o endereço guarda só a carta (#A-001); área e referência escolhem o que fica em foco
   // fora do hub (modo="bloco"), o clique leva para a página completa do hub
-  const alvo = area === "sinal" && ref ? `${cod}/${ref}` : cod;
+  const alvo = (area === "sinal" || area === "evidencia") && ref ? `${cod}/${ref}` : cod;
   if (MODO !== "completo") { location.href = DESTINO + "#" + alvo; return; }
   PEDIDO = { area, ref };
   if (location.hash === "#" + alvo) rota(); else location.hash = alvo;
@@ -455,6 +516,13 @@ function abrir(cod, area, ref) {
 ROOT.addEventListener("click", e => {
   const z = e.target.closest("[data-area]"); const carta = e.target.closest(".carta");
   if (z && carta) abrir(carta.dataset.cod, z.dataset.area, z.dataset.ref);
+  const p = e.target.closest(".pasta");
+  if (p) {
+    // sinal na marquee: abre o ato / artefato do sinal com ele em foco
+    const si = e.target.closest("[data-si]");
+    if (si) { const a = (SIN[si.dataset.si]?.arts || []).find(x => CARTAS.some(c => c.cod === x)); if (a) abrir(a, "sinal", si.dataset.si); return; }
+    if (z && p.dataset.art) abrir(p.dataset.art, z.dataset.area === "sinais" ? "sinais" : "evidencia", p.dataset.ev);
+  }
 });
 ROOT.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches(".zona[data-area]")) { e.preventDefault(); e.target.click(); }
@@ -492,6 +560,109 @@ ROOT.getElementById("filtro").addEventListener("click", e => {
   FILTRO = b.dataset.f;
   ROOT.querySelectorAll("#filtro button").forEach(x => x.setAttribute("aria-pressed", x === b));
   desenhar();
+});
+
+/* ================= VISTA POR EVIDÊNCIAS ================= */
+// Arquivo com uma aba por bloco STEEP. Cada pasta é uma evidência:
+// título = título do ato / artefato ligado (ou só o código), marquee = sinais ligados à evidência.
+let VISTA = "cartas", SECAO = 0, EVS = [];
+const lembra = (k, v) => { try { if (v === undefined) return localStorage.getItem("ocp-sinais-" + k); localStorage.setItem("ocp-sinais-" + k, v); } catch (e) { return null; } };
+const codN = cod => parseInt(String(cod).replace(/\D/g, ""), 10) || 0;
+
+function montarEvs() {
+  EVS = Object.values(EVID).map(e => {
+    const arts = CARTAS.filter(c => c.evid.some(x => x.cod === e.cod));
+    const sinais = Object.values(SIN).filter(s => s.evid.includes(e.cod));
+    const secoes = [...new Set(e.steep.map(steepDe).filter(Boolean))];
+    const partes = [
+      ["código", e.cod], ["evidência", e.txt],
+      ["STEEP", [...e.steep, ...secoes.map(d => d.ab + " " + d.nome)].join(" ")],
+      ...arts.map(c => [c.cod, [c.cod, c.titulo, c.subtitulo].join(" ")]),
+      ...sinais.map(s => [s.cod, [s.cod, s.tipo, s.titulo, s.texto].join(" ")]),
+    ].map(([onde, t]) => ({ onde, t: normal(t || "") }));
+    return { ...e, arts, sinais, secoes, partes };
+  }).sort((a, b) => codN(a.cod) - codN(b.cod));
+}
+
+function htmlPasta(e, k, onde = []) {
+  const art = e.arts[0];
+  const ehAto = art && ehAtoC(art);
+  const steeps = e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("");
+  const sins = e.sinais.map(s => { const v = vergeDe(s.tipo);
+    return `<span class="sg" data-si="${esc(s.cod)}" title="${esc(v.nome)}"><span class="sg-cod${v.escura ? " escura" : ""}" style="--t:${v.t}">${esc(s.cod)}</span><span class="sg-tit">${esc(s.titulo)}</span></span><span class="ev-sep" aria-hidden="true"></span>`; }).join("");
+  const zona = art ? `zona" tabindex="0` : "";
+  return `
+  <article class="pasta" style="--i:${k}" data-ev="${esc(e.cod)}" data-art="${art ? esc(art.cod) : ""}">
+    <div class="pasta-aba">${esc(e.cod)}</div>
+    <div class="pasta-corpo">
+      <header class="pasta-cab ${zona}" data-area="evidencia"${art ? ` aria-label="${esc(e.cod)} · abrir ${esc(art.cod)} ${esc(art.titulo)}"` : ""}>
+        <div class="dados">
+          <span class="codigo">${art ? `${esc(art.cod)} · ${ehAto ? "ato" : "artefato"}` : "sem ato / artefato"}</span>
+          <span class="pasta-steeps">${steeps}</span>
+        </div>
+        <h3 class="pasta-titulo${art ? "" : " cod"}">${esc(art ? art.titulo : e.cod)}</h3>
+      </header>
+      ${e.sinais.length
+        ? `<div class="zona mq" data-area="sinais" tabindex="0" aria-label="${e.sinais.length} ${e.sinais.length === 1 ? "sinal" : "sinais"}: ${esc(e.sinais.map(s => s.cod + " " + s.titulo).join(", "))}. Arraste para os lados."><div class="mq-trilho">${sins}</div></div>`
+        : `<div class="mq-vazio">sem sinais ligados</div>`}
+      <div class="pasta-txt ${zona}" data-area="evidencia"><p>${esc(e.txt)}</p></div>
+      <footer class="pasta-pe">
+        <span>${pl(e.sinais.length, "sinal", "sinais")}</span>
+        <span>${e.arts.length > 1 ? `+${e.arts.length - 1} ${e.arts.length === 2 ? "ato / artefato" : "atos / artefatos"}` : ""}</span>
+      </footer>
+    </div>
+    ${onde.length ? `<p class="achado">encontrado em ${onde.map(o => `<b>${esc(o)}</b>`).join(" ")}</p>` : ""}
+  </article>`;
+}
+
+function desenharArquivo(foca) {
+  const box = ROOT.getElementById("arquivo");
+  const achadas = EVS.map(e => ({ e, m: bate(e) })).filter(x => x.m.ok);
+  const por = STEEP.map(d => achadas.filter(x => x.e.secoes.includes(d)));
+  // na busca, se a seção aberta ficou vazia, pula para a primeira que tem resultado
+  if (BUSCA.length && !por[SECAO].length) { const k = por.findIndex(l => l.length); if (k >= 0) SECAO = k; }
+  const d = STEEP[SECAO], lista = por[SECAO];
+  const abas = STEEP.map((s, k) => `<button class="arq-aba" role="tab" id="arq-aba-${k}" aria-controls="arq-painel"
+      aria-selected="${k === SECAO}" tabindex="${k === SECAO ? 0 : -1}" data-secao="${k}" style="--t:var(--${s.matiz})">
+      <span class="num">${n2(k + 1)}</span><span class="nome">${esc(s.nome)}</span><span class="qt">${n2(por[k].length)}</span></button>`).join("");
+  box.innerHTML = `
+    <div class="arq-abas" role="tablist" aria-label="Blocos STEEP">${abas}</div>
+    <section class="arq-painel" id="arq-painel" role="tabpanel" aria-labelledby="arq-aba-${SECAO}" style="--c:var(--${d.matiz});--cv:var(--${d.matiz}-vivo)">
+      <header class="arq-cab">
+        <p class="arq-rot">Evidências:<br>Arquivo STEEP<br>-<br>Seção ${n2(SECAO + 1)}<br>${esc(d.nome)}<br>-</p>
+        <span class="codigo">${pl(lista.length, "evidência", "evidências")}</span>
+      </header>
+      <div class="arq-grade">${lista.length ? lista.map(({ e, m }, k) => htmlPasta(e, k, m.onde)).join("")
+        : `<p class="vazio">${BUSCA.length ? "Nenhuma evidência com essas palavras." : "Nenhuma evidência nesta seção ainda."}</p>`}</div>
+    </section>`;
+  box.querySelectorAll(".mq[data-area]").forEach(ligarMarquee);
+  ROOT.getElementById("busca-res").textContent = BUSCA.length ? `${achadas.length} de ${EVS.length}` : "";
+  if (foca) box.querySelector(".arq-aba[aria-selected=true]")?.focus();
+}
+function escolheSecao(k, foca) {
+  SECAO = (k + STEEP.length) % STEEP.length; lembra("secao", SECAO); desenharArquivo(foca);
+}
+ROOT.getElementById("arquivo").addEventListener("click", e => {
+  const b = e.target.closest(".arq-aba"); if (b) escolheSecao(+b.dataset.secao);
+});
+ROOT.getElementById("arquivo").addEventListener("keydown", e => {
+  if (!e.target.closest(".arq-aba")) return;
+  const k = { ArrowRight: SECAO + 1, ArrowLeft: SECAO - 1, Home: 0, End: STEEP.length - 1 }[e.key];
+  if (k === undefined) return; e.preventDefault(); escolheSecao(k, true);
+});
+
+function mudaVista(v) {
+  VISTA = v === "evidencias" ? "evidencias" : "cartas";
+  const ev = VISTA === "evidencias";
+  ROOT.querySelectorAll("#vista button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === VISTA));
+  ["bloco-filtro", "setas", "grade"].forEach(id => ROOT.getElementById(id).hidden = ev);
+  ROOT.getElementById("arquivo").hidden = !ev;
+  campo.placeholder = ev ? "palavras em evidências, atos e sinais" : "palavras em cartas, evidências e sinais";
+  lembra("vista", VISTA);
+  desenhar();
+}
+ROOT.getElementById("vista").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return; mudaVista(b.dataset.v);
 });
 
 
@@ -548,7 +719,7 @@ function rota() {
   marcarEndereco(end.e ? "ev" : end.s ? "si" : "a");
   renderEsq(c); renderSinal(true); renderEvs(false);
   if (!mesma) scrollTo(0, 0);
-  const alvo = { fontes: "#fontes", sinais: ".det-si", sinal: ".det-si", evidencias: ".det-ev" }[ped.area];
+  const alvo = { fontes: "#fontes", sinais: ".det-si", sinal: ".det-si", evidencias: ".det-ev", evidencia: ".det-ev" }[ped.area];
   if (alvo) requestAnimationFrame(() => ROOT.querySelector(alvo)?.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "start" }));
 }
 if (MODO === "completo") addEventListener("hashchange", rota);
@@ -840,7 +1011,9 @@ ROOT.getElementById("detalhe").addEventListener("pointerover", e => {
 
 carregarTudo().then(({ a: A, s: S, e: E }) => {
   CARTAS = ordenar(montar(A, S, E));
-  desenhar();
+  montarEvs();
+  SECAO = Math.min(STEEP.length - 1, Math.max(0, parseInt(lembra("secao"), 10) || 0));
+  if (MODO === "completo" && lembra("vista") === "evidencias") mudaVista("evidencias"); else desenhar();
   if (MODO === "completo") rota();
 });
 
