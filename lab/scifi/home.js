@@ -12,6 +12,13 @@
                                    se falhar, scifi.csv ao lado deste arquivo)
 
    O que faz:
+     Topo: só o selo do laborateliê (fagulha animada e o nome sendo digitado).
+     Rodapé de sistema: faixa ciano com os subgêneros, linhas de registro (laborateliê com a
+     fagulha animada, since 2016, contador de filmes), "GIRA. SCI-FI ARCHIVE" em letreiro de
+     pontos (fonte 5×7 em PONTOS) e faixa ciano com as décadas. Itens das faixas abrem a árvore.
+     A ficha e a árvore usam o ciano do DS (#00d2d3) como cor do monitor.
+     Tudo com cara de monitor antigo (linhas, vinheta, faixa de luz e flickers de vez em quando,
+     ritmo em PISCA) e um botão de tela cheia no computador.
      Mostra um filme sorteado da planilha como uma ficha de créditos de terminal
      (pôster em pixel, pontilhado por ordem de Bayer). Tudo é clicável: o ano leva à década,
      roteiro, direção, país, subgêneros, tags e as macrotags que aparecem na sinopse.
@@ -61,11 +68,20 @@ const NIVEIS = {
 // Para onde "cd .." sobe, a partir do tipo da raiz da árvore.
 const ACIMA = { tag: "mac", mac: "sub", sub: "dec", writer: "sub", director: "sub", country: "sub" };
 
+// Cores do DS usadas aqui (pouco, sem o rosa): ciano para a luz do monitor, amarelo para o contador.
+const COR = { ciano: "#00d2d3", amarelo: "#ffc414" };
+const LOGO_GIRA = "https://gira.guru/lab/repo/images/logo-gira.png";
+const PISCA = { min: 5000, max: 14000 }; // ms entre um flicker e outro
+
 const TEXTOS = {
   dec: "decade", sub: "subgenre", mac: "macrotag", tag: "ai-gen tag", writer: "writer", director: "director", country: "country",
   plural: { dec: "decade", sub: "subgenre", mac: "macrotag", tag: "tag", writer: "writer", director: "director", country: "country" },
   direction: "Direction", by: "By", written: "Written by", subgenres: "Subgenres", tags: "Tags", synopsis: "Synopsis",
   country_: "Country", runtime: "Runtime", imdb: "IMDb", code: "Code", min: "min",
+  lab: "laborateliê", desde: "since 2016", arquivo: "sci-fi archive", noArquivo: "films in archive", filmesPl: "films",
+  letreiro: "GIRA. SCI-FI ARCHIVE", letreiro2: "GIRA. SCI-FI|ARCHIVE", // | quebra a linha no celular
+  canal: "signal established", fonteDados: "source: live spreadsheet", status: "terminal online // random pick",
+  cheia: "full screen", sairCheia: "exit full screen",
   outro: "another film", abrir: "open script", fechar: "close", trocar: "change print",
   carregando: "loading films…", erro: "could not load the spreadsheet.",
   filmesN: (n) => `${n} ${n === 1 ? "film" : "films"}`,
@@ -83,23 +99,90 @@ if (!document.getElementById("ocp-scifi-fontes")) {
 
 /* ================= ESTILO ================= */
 const CSS = `
-:host{--papel:#fbf8f4;--tinta:#141414;--linha:rgba(251,248,244,.26);--no:#8a867f;--apagado:#8a867f;
+:host{--papel:#fbf8f4;--tinta:#141414;--ciano:${COR.ciano};--amarelo:${COR.amarelo};--fg:var(--ciano);--linha:rgba(0,210,211,.3);--no:rgba(0,210,211,.7);--apagado:#5f9c9c;
   display:block;background:var(--tinta);color:var(--papel);
   font:400 14px/1.32 "Courier Prime","Courier New",monospace;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-transform:inherit;letter-spacing:inherit}
 .aviso{padding:80px 24px;text-align:center;color:var(--apagado)}
 .home{display:flex;justify-content:center;align-items:flex-start;gap:clamp(28px,4vw,72px);
-  padding:clamp(28px,6vw,96px) clamp(12px,3vw,40px);min-height:min(100vh,1100px)}
+  padding:clamp(24px,4vw,56px) clamp(12px,3vw,40px) clamp(28px,6vw,96px);min-height:min(100vh,1100px)}
 .coluna{width:min(780px,100%);flex:none}
+.home{color:var(--fg)}
+
+/* monitor antigo */
+.crt{position:fixed;inset:0;pointer-events:none;z-index:40}
+.crt::before{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.24) 0 1px,transparent 1px 3px),
+  radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.6) 100%)}
+.crt::after{content:"";position:absolute;left:0;right:0;top:-30%;height:22%;
+  background:linear-gradient(to bottom,transparent,rgba(0,210,211,.05) 45%,rgba(251,248,244,.07) 50%,rgba(0,210,211,.05) 55%,transparent);
+  animation:faixa 11s linear infinite}
+@keyframes faixa{0%{transform:translateY(0)}38%{transform:translateY(620%)}100%{transform:translateY(620%)}}
+.vidro{transition:filter .08s}
+.vidro.pisca{animation:pisca-tela .22s steps(2) 1}
+@keyframes pisca-tela{0%{filter:brightness(1.35) contrast(1.1);transform:translateX(1px)}50%{filter:brightness(.82);transform:translateX(-1px)}100%{filter:none;transform:none}}
+:host{text-shadow:0 0 .6px rgba(251,248,244,.6),0 0 9px rgba(0,210,211,.14)}
+:host(:fullscreen){overflow:auto;height:100vh}
+
+/* topo: registro de sistema */
+.rodape-sis{display:flex;flex-direction:column;align-items:center;padding:clamp(12px,3vw,40px) clamp(12px,3vw,40px) clamp(28px,5vw,72px)}
+/* topo: só o selo do laborateliê, como num monitor antigo */
+.topo-lab{display:flex;justify-content:center;padding:clamp(28px,5vw,64px) 12px 0}
+.selo{display:flex;align-items:center;gap:14px;color:var(--ciano);text-transform:lowercase}
+.selo .fagulha{width:clamp(34px,4vw,52px);height:clamp(34px,4vw,52px);filter:drop-shadow(0 0 6px rgba(0,210,211,.7)) drop-shadow(0 0 18px rgba(0,210,211,.3))}
+.selo .fagulha .t2{fill:var(--ciano);opacity:.55}
+.selo .nome{font:400 clamp(20px,2.4vw,30px)/1 "Courier Prime",monospace;letter-spacing:.08em;text-shadow:0 0 8px rgba(0,210,211,.6),0 0 22px rgba(0,210,211,.25)}
+.selo .nome .letra{opacity:0;animation:acende .02s linear forwards}
+.selo .cur{display:inline-block;width:.55em;height:1em;margin-left:3px;vertical-align:-.12em;background:var(--ciano);box-shadow:0 0 8px rgba(0,210,211,.7);animation:pisca 1.1s steps(1) infinite}
+.vidro.pisca .selo{text-shadow:-2px 0 rgba(255,196,20,.6),2px 0 rgba(0,210,211,.9)}
+.painel{width:min(1280px,100%);text-transform:uppercase;letter-spacing:.06em}
+.faixa{display:block;height:26px;background:var(--ciano);color:var(--tinta);overflow:hidden;white-space:nowrap;
+  box-shadow:0 0 18px rgba(0,210,211,.28);text-shadow:none}
+.faixa .trilho{display:inline-block;line-height:26px;animation:passa var(--dur,60s) linear infinite}
+.faixa.volta .trilho{animation-direction:reverse}
+.faixa:hover .trilho{animation-play-state:paused}
+@keyframes passa{to{transform:translateX(-50%)}}
+.faixa .tk{border-bottom:0;color:var(--tinta);padding:0 2px}
+.faixa .tk:hover,.faixa .tk:focus-visible{background:var(--tinta);color:var(--ciano)}
+.faixa .x{opacity:.55;padding:0 .9ch}
+.registro{padding:14px 0 10px;color:var(--ciano)}
+.registro.baixo{padding:10px 0 14px}
+.registro .lin{line-height:1.6}
+.registro .lin .pts{color:rgba(0,210,211,.55)}
+.registro .lin .pts::before{content:"................................................................................................................................................................................"}
+.registro b{font-weight:400;color:var(--papel)}
+.registro .num{color:var(--amarelo);text-shadow:0 0 10px rgba(255,196,20,.35)}
+.registro .marca{display:inline-flex;align-items:center;gap:8px}
+.fagulha{width:15px;height:15px;overflow:visible;flex:none}
+.fagulha path{fill:var(--ciano);transform-box:fill-box;transform-origin:center;animation:corte-a 2400ms step-end infinite}
+.fagulha .t2{fill:var(--papel);animation-name:corte-b}
+@keyframes corte-a{0%{transform:rotate(0)}12.5%{transform:rotate(40deg)}25%{transform:rotate(-25deg)}37.5%{transform:rotate(90deg)}50%{transform:rotate(15deg)}62.5%{transform:rotate(-60deg)}75%{transform:rotate(120deg)}87.5%{transform:rotate(-15deg)}}
+@keyframes corte-b{0%{transform:rotate(0)}12.5%{transform:rotate(-35deg)}25%{transform:rotate(20deg)}37.5%{transform:rotate(-80deg)}50%{transform:rotate(45deg)}62.5%{transform:rotate(10deg)}75%{transform:rotate(-110deg)}87.5%{transform:rotate(30deg)}}
+.logo-gira{display:inline-block;height:1.05em;vertical-align:-.15em;aspect-ratio:814/350;background:var(--papel);
+  -webkit-mask:url("${LOGO_GIRA}") center/contain no-repeat;mask:url("${LOGO_GIRA}") center/contain no-repeat}
+.letreiro{margin:6px 0 4px;line-height:0}
+.letreiro svg{display:block;width:100%;height:auto;overflow:visible}
+.letreiro .duas{display:none}
+.letreiro circle,.letreiro rect{fill:var(--ciano);filter:drop-shadow(0 0 .35px rgba(0,210,211,.9))}
+.letreiro .acende{opacity:0}
+.letreiro.ligado .acende{animation:acende .02s linear forwards}
+@keyframes acende{to{opacity:1}}
+.tela-cheia{color:var(--papel)}
+.tela-cheia:hover,.tela-cheia:focus-visible{background:var(--ciano);color:var(--tinta)}
+@media (max-width:760px),(pointer:coarse){.tela-cheia{display:none}}
+@media (max-width:760px){
+  .letreiro .uma{display:none}.letreiro .duas{display:block}
+  .registro .lin{white-space:normal;flex-wrap:wrap}.registro .lin .pts{min-width:2ch}
+}
 
 /* prompt */
 .prompt{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0 0 14px;color:var(--apagado);text-transform:lowercase}
-.prompt b{font-weight:400;color:var(--papel)}
-.cursor{display:inline-block;width:.6em;height:1.05em;margin-left:4px;vertical-align:-2px;background:var(--papel);animation:pisca 1.1s steps(1) infinite}
+.prompt b{font-weight:400;color:var(--fg)}
+.cursor{display:inline-block;width:.6em;height:1.05em;margin-left:4px;vertical-align:-2px;background:var(--ciano);animation:pisca 1.1s steps(1) infinite}
 @keyframes pisca{50%{opacity:0}}
-.tecla{color:var(--papel);text-transform:uppercase}
-.tecla:hover,.tecla:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
+.tecla{color:var(--fg);text-transform:uppercase}
+.tecla:hover,.tecla:focus-visible{background:var(--fg);color:var(--tinta);outline:none}
 
 /* ficha */
 .ficha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-transform:uppercase;position:relative}
@@ -114,36 +197,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fim::before{left:-3px}.fim::after{right:-3px}
 .fim i{position:absolute;left:50%;top:-3px;width:5px;height:5px;margin-left:-3px;background:var(--no)}
 .c p{margin:0}
-.rot{color:var(--papel)}
-.tk{border-bottom:1px dotted rgba(251,248,244,.45);transition:background .12s,color .12s}
-.tk:hover,.tk:focus-visible{background:var(--papel);color:var(--tinta);border-bottom-color:transparent;outline:none}
-.tk.ativo{background:var(--papel);color:var(--tinta);border-bottom-color:transparent}
+.rot{color:var(--apagado)}
+.tk{border-bottom:1px dotted rgba(0,210,211,.45);transition:background .12s,color .12s}
+.tk:hover,.tk:focus-visible{background:var(--fg);color:var(--tinta);border-bottom-color:transparent;outline:none}
+.tk.ativo{background:var(--fg);color:var(--tinta);border-bottom-color:transparent}
 .titulo{font-size:1em}
 .sinopse{margin:0;text-align:left}
 .tags{margin:0}
 .tags .sep{color:var(--apagado)}
-.sinopse .tk{border-bottom:0;outline:1px solid rgba(251,248,244,.5);outline-offset:0}
-.sinopse .tk.ativo,.sinopse .tk:hover{outline-color:var(--papel)}
+.sinopse .tk{border-bottom:0;outline:1px solid rgba(0,210,211,.5);outline-offset:0}
+.sinopse .tk.ativo,.sinopse .tk:hover{outline-color:var(--fg)}
 
 /* pôster */
 .c.cartaz{padding:9px;cursor:pointer}
 .c.cartaz.sem-borda{padding:0}
 .c.cartaz.final{cursor:default}
-.c.cartaz:focus-visible{outline:1px solid var(--papel);outline-offset:-4px}
+.c.cartaz:focus-visible{outline:1px solid var(--fg);outline-offset:-4px}
 .tela{position:relative;aspect-ratio:2/3;width:100%;background:#000;overflow:hidden}
 .tela canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .tela canvas.nitido{image-rendering:pixelated;image-rendering:crisp-edges}
-.tela .barra{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:var(--papel);
-  box-shadow:0 0 10px 3px rgba(251,248,244,.75),0 0 40px 10px rgba(251,248,244,.25);z-index:3;pointer-events:none}
+.tela .barra{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:var(--fg);
+  box-shadow:0 0 10px 3px rgba(0,210,211,.7),0 0 40px 10px rgba(0,210,211,.22);z-index:3;pointer-events:none}
 .tela .log{position:absolute;left:0;right:0;top:0;margin:0;padding:8px 9px;z-index:2;pointer-events:none;text-align:left;
-  font:inherit;font-size:.82em;line-height:1.35;text-transform:lowercase;white-space:pre-wrap;color:var(--papel);
+  font:inherit;font-size:.82em;line-height:1.35;text-transform:lowercase;white-space:pre-wrap;color:var(--fg);
   background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,.62) 75%,transparent);transition:opacity .45s}
 .tela .log.some{opacity:0}
 .tela .meio{position:absolute;inset:0}
 .tela .meio .ht{position:absolute;inset:0;background:#fff;filter:contrast(30) grayscale(1);overflow:hidden}
 .tela .meio img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.62) blur(2px)}
 .tela .meio .ht::after{content:"";position:absolute;inset:-60%;background:radial-gradient(circle,#000,#fff) 0 0/7px 7px;transform:rotate(18deg);mix-blend-mode:color-dodge}
-.tela .m-pixel{filter:invert(1)}
+.tela .m-pixel{filter:invert(1) sepia(1) hue-rotate(130deg) saturate(4) brightness(.9)}
 .tela .m-recibo{filter:sepia(.15)}
 .tela .m-recibo .ht::after{background-size:4px 4px}
 .tela .m-ciano .ht,.tela .m-xerox .ht{filter:none;background:none}
@@ -167,29 +250,31 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   text-transform:lowercase;scrollbar-width:thin;scrollbar-color:var(--apagado) transparent}
 .arvore[hidden]{display:none}
 .arvore .prompt{position:sticky;top:0;background:var(--tinta);padding-bottom:6px;margin:0;z-index:1}
-.arvore .cmd{margin:0 0 10px;color:var(--papel)}
+.arvore .cmd{margin:0 0 10px;color:var(--fg)}
 .arvore .cmd span{color:var(--apagado)}
 .tree{margin:0;padding:0;list-style:none}
 .tree li{display:flex}
 .tree .pre{color:var(--apagado);flex:none;white-space:pre}
 .tree button{white-space:pre-wrap;text-align:left}
-.tree .pasta{color:var(--papel)}
-.tree .pasta:hover,.tree .pasta:focus-visible,.tree .filme:hover,.tree .filme:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
+.tree .pasta{color:var(--fg)}
+.tree .pasta:hover,.tree .pasta:focus-visible,.tree .filme:hover,.tree .filme:focus-visible{background:var(--fg);color:var(--tinta);outline:none}
 .tree .n{color:var(--apagado);margin-left:1ch}
-.tree .filme{color:var(--papel)}
-.tree .filme.atual{background:var(--papel);color:var(--tinta)}
-.tree .raiz{color:var(--papel)}
-.arvore .rodape{margin:14px 0 6px;color:var(--papel)}
+.tree .filme{color:var(--fg)}
+.tree .filme.atual{background:var(--fg);color:var(--tinta)}
+.tree .raiz{color:var(--fg)}
+.arvore .rodape{margin:14px 0 0;color:var(--fg)}
 .arvore .acima{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px}
 .arvore .acima{display:block;margin:0 0 10px}
 .arvore .acima p{margin:0 0 4px;line-height:1.5}
 .arvore .tecla.sobe,.arvore .tecla.volta{text-transform:lowercase}
-.tree .pasta.sel{outline:1px solid var(--papel);outline-offset:1px}
-.arvore .ls{margin:0 0 4px}
+.tree .pasta.sel{outline:1px solid var(--fg);outline-offset:1px}
+.caixa{position:relative;margin:18px 0 8px;padding:8px 10px;border:1px solid var(--linha);max-height:220px;overflow:auto;
+  scrollbar-width:thin;scrollbar-color:var(--apagado) transparent}
+.caixa .ls{margin:0 0 6px;position:sticky;top:-8px;background:var(--tinta);padding-top:2px}
 .todos{margin:0;padding:0 0 8px;list-style:none}
-.todos .filme{color:var(--papel)}
-.todos .filme:hover,.todos .filme:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
-.todos .filme.atual{background:var(--papel);color:var(--tinta)}
+.todos .filme{color:var(--fg)}
+.todos .filme:hover,.todos .filme:focus-visible{background:var(--fg);color:var(--tinta);outline:none}
+.todos .filme.atual{background:var(--fg);color:var(--tinta)}
 
 @media (max-width:1180px){
   .home{flex-direction:column;align-items:center}
@@ -199,7 +284,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   :host{font-size:11.5px}
   .c{padding:6px 6px;min-height:34px}
 }
-@media (prefers-reduced-motion:reduce){.cursor{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.selo .nome .letra{animation:none;opacity:1}.letreiro .acende{opacity:1}.cursor,.selo .cur,.fagulha path,.crt::after{animation:none}.faixa{overflow-x:auto}.faixa .trilho{animation:none}.letreiro .acende{animation:none;opacity:1}}`;
 
 /* ================= DADOS ================= */
 function lerCSV(t) {
@@ -333,8 +418,8 @@ const PROCESSOS = {
   pixel(src, W, H) {
     const lum = luminancia(src.data, W * H), out = new ImageData(W, H), o = out.data;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, on = lum[i] > BAYER[y % 8][x % 8], c = on ? 251 : 0;
-      o[i * 4] = c; o[i * 4 + 1] = on ? 248 : 0; o[i * 4 + 2] = on ? 244 : 0; o[i * 4 + 3] = 255;
+      const i = y * W + x, on = lum[i] > BAYER[y % 8][x % 8]; // pontos acesos na cor do monitor (ciano do DS)
+      o[i * 4] = on ? 0 : 0; o[i * 4 + 1] = on ? 210 : 0; o[i * 4 + 2] = on ? 211 : 0; o[i * 4 + 3] = 255;
     }
     return out;
   },
@@ -490,6 +575,50 @@ class Cartaz {
   }
 }
 
+/* ================= LETREIRO DE PONTOS ================= */
+// Fonte 5×7: cada linha é um número de 5 bits. Pontos seguidos na mesma linha viram uma barra.
+const PONTOS = {
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01111", "10000", "10000", "10111", "10001", "10001", "01111"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+  ".": ["00000", "00000", "00000", "00000", "00000", "00000", "00100"],
+  "-": ["00000", "00000", "00000", "01110", "00000", "00000", "00000"],
+  " ": ["000", "000", "000", "000", "000", "000", "000"],
+};
+function letreiro(texto, classe) {
+  const linhas = texto.split("|");
+  const largura = (l) => [...l].reduce((w, c) => w + (PONTOS[c] || PONTOS[" "])[0].length + 1, -1);
+  const W = Math.max(...linhas.map(largura)), H = linhas.length * 9 - 2;
+  const el = [];
+  linhas.forEach((l, li) => {
+    let x0 = 0;
+    for (const c of l) {
+      const g = PONTOS[c] || PONTOS[" "];
+      g.forEach((row, y) => {
+        let x = 0;
+        while (x < row.length) {
+          if (row[x] !== "1") { x++; continue; }
+          let fim = x; while (fim + 1 < row.length && row[fim + 1] === "1") fim++;
+          const cx = x0 + x, cy = li * 9 + y, atraso = ((cx / W) * 900 + Math.random() * 260).toFixed(0);
+          el.push(fim === x
+            ? `<circle class="acende" style="animation-delay:${atraso}ms" cx="${cx + 0.5}" cy="${cy + 0.5}" r=".36"/>`
+            : `<rect class="acende" style="animation-delay:${atraso}ms" x="${cx + 0.14}" y="${cy + 0.14}" width="${fim - x + 0.72}" height=".72" rx=".36"/>`);
+          x = fim + 1;
+        }
+      });
+      x0 += g[0].length + 1;
+    }
+  });
+  return `<svg class="${classe}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${el.join("")}</svg>`;
+}
+
 /* ================= COMPONENTE ================= */
 class OcpScifiHome extends HTMLElement {
   connectedCallback() {
@@ -508,7 +637,23 @@ class OcpScifiHome extends HTMLElement {
       catch (e2) { this.raiz.querySelector(".aviso").textContent = TEXTOS.erro; return; }
     }
     this.dados = montar(texto);
+    const { idxs, filmes } = this.dados;
+    const faixa = (tipo, volta) => {
+      const its = [...idxs[tipo].values()].sort(tipo === "dec" ? (a, b) => a.k.localeCompare(b.k) : (a, b) => b.filmes.size - a.filmes.size || a.rotulo.localeCompare(b.rotulo));
+      const um = its.map((x) => this.tk(x)).join(`<span class="x" aria-hidden="true">×</span>`) + `<span class="x" aria-hidden="true">×</span>`;
+      const rep = Math.max(2, Math.ceil(30 / its.length) * 2); // repete o bastante para a faixa não ter buraco
+      return `<div class="faixa${volta ? " volta" : ""}" style="--dur:${Math.max(30, its.length * 3)}s"><div class="trilho">${Array(rep).fill(um).join("")}</div></div>`;
+    };
+    const lin = (a, b) => `<div class="lin"><span>${a}</span><span class="pts" aria-hidden="true"></span><span>${b}</span></div>`;
     this.raiz.innerHTML = `<style>${CSS}</style>
+      <div class="crt" aria-hidden="true"></div>
+      <div class="vidro">
+      <header class="topo-lab">
+        <div class="selo" role="img" aria-label="${TEXTOS.lab}">
+          <svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg>
+          <span class="nome" aria-hidden="true">${[...TEXTOS.lab].map((c, i) => `<span class="letra" style="animation-delay:${300 + i * 90}ms">${c}</span>`).join("")}<span class="cur"></span></span>
+        </div>
+      </header>
       <div class="home">
         <div class="coluna">
           <div class="prompt"><span>gira:scifi % <b class="cmd-f"></b><span class="cursor" aria-hidden="true"></span></span>
@@ -516,7 +661,24 @@ class OcpScifiHome extends HTMLElement {
           <article class="ficha" aria-live="polite"></article>
         </div>
         <aside class="arvore" hidden aria-label="tree"></aside>
+      </div>
+      <footer class="rodape-sis">
+        <div class="painel">
+          ${faixa("sub", false)}
+          <div class="registro">
+            ${lin(`<span class="marca"><svg class="fagulha" viewBox="0 0 100 100" aria-hidden="true"><path class="t1" d="M53 8L91 72H15Z"/><path class="t2" d="M43 94L9 36H77Z"/></svg><b>${TEXTOS.lab}</b></span> // <span class="logo-gira" role="img" aria-label="gira."></span> ${TEXTOS.arquivo}`, `${TEXTOS.desde}`)}
+            ${lin(TEXTOS.canal, `${TEXTOS.fonteDados}`)}
+          </div>
+          <h1 class="letreiro" aria-label="gira. ${TEXTOS.arquivo}">${letreiro(TEXTOS.letreiro, "uma")}${letreiro(TEXTOS.letreiro2, "duas")}</h1>
+          <div class="registro baixo">
+            ${lin(TEXTOS.noArquivo, `<span class="num">000</span> ${TEXTOS.filmesPl}`)}
+            ${lin(TEXTOS.status, `<button class="tecla tela-cheia">[ ${TEXTOS.cheia} ]</button>`)}
+          </div>
+          ${faixa("dec", true)}
+        </div>
+      </footer>
       </div>`;
+    this.topo(filmes.length);
     this.$ficha = this.raiz.querySelector(".ficha");
     this.$arv = this.raiz.querySelector(".arvore");
     this.$cmd = this.raiz.querySelector(".cmd-f");
@@ -525,6 +687,9 @@ class OcpScifiHome extends HTMLElement {
       const b = e.target.closest(".tk"); if (b) this.abrirArvore(b.dataset.t, b.dataset.k);
     });
     this.$arv.addEventListener("click", (e) => this.cliqueArvore(e));
+    this.raiz.querySelector(".rodape-sis").addEventListener("click", (e) => {
+      const b = e.target.closest(".tk"); if (b) this.abrirArvore(b.dataset.t, b.dataset.k);
+    });
     document.addEventListener("keydown", (e) => {
       if (e.target !== document.body && !this.contains(e.target) && e.target !== this) return;
       if (e.key === "r" && !e.metaKey && !e.ctrlKey && !e.altKey) this.sortear();
@@ -532,6 +697,36 @@ class OcpScifiHome extends HTMLElement {
     });
     window.addEventListener("hashchange", () => this.doEndereco());
     if (!this.doEndereco()) this.sortear();
+  }
+
+  // contador, tela cheia e os flickers do monitor
+  topo(total) {
+    const num = this.raiz.querySelector(".registro .num");
+    const fim = () => { num.textContent = String(total).padStart(3, "0"); };
+    if (this.reduzido) fim();
+    else {
+      const t0 = performance.now();
+      const f = (t) => { const u = Math.min(1, (t - t0) / 1400); num.textContent = String(Math.round(total * u * u)).padStart(3, "0"); if (u < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    }
+    const bt = this.raiz.querySelector(".tela-cheia");
+    if (!this.requestFullscreen) bt.remove();
+    else {
+      bt.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : this.requestFullscreen()).catch(() => {}));
+      document.addEventListener("fullscreenchange", () => { bt.textContent = `[ ${document.fullscreenElement === this ? TEXTOS.sairCheia : TEXTOS.cheia} ]`; });
+    }
+    // o letreiro do rodapé acende quando aparece na tela
+    const letr = this.raiz.querySelector(".letreiro");
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { letr.classList.add("ligado"); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(letr);
+    if (this.reduzido) return;
+    const vidro = this.raiz.querySelector(".vidro");
+    const piscar = () => {
+      vidro.classList.remove("pisca"); void vidro.offsetWidth; vidro.classList.add("pisca");
+      if (Math.random() < 0.35) setTimeout(() => { vidro.classList.remove("pisca"); void vidro.offsetWidth; vidro.classList.add("pisca"); }, 160);
+      setTimeout(piscar, PISCA.min + Math.random() * (PISCA.max - PISCA.min));
+    };
+    setTimeout(piscar, 2500);
   }
 
   doEndereco() {
@@ -695,8 +890,10 @@ class OcpScifiHome extends HTMLElement {
         ${linhas.join("")}
       </ul>
       <p class="rodape">${TEXTOS.rodape(pastas, filmesRaiz.length)}</p>
-      <p class="cmd ls">% ls "${esc(onde)}" <span>${TEXTOS.filmesN(lista.length)}</span></p>
-      <ul class="todos">${lista.map((f) => `<li><button class="filme${f === this.filme ? " atual" : ""}" data-f="${f.i}">${f.year} ${esc(f.title.toLowerCase())}</button></li>`).join("")}</ul>`;
+      <div class="caixa">
+        <p class="cmd ls">% ls "${esc(onde)}" <span>${TEXTOS.filmesN(lista.length)}</span></p>
+        <ul class="todos">${lista.map((f) => `<li><button class="filme${f === this.filme ? " atual" : ""}" data-f="${f.i}">${f.year} ${esc(f.title.toLowerCase())}</button></li>`).join("")}</ul>
+      </div>`;
   }
 
   cliqueArvore(e) {
