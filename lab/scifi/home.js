@@ -16,6 +16,8 @@
      Rodapé de sistema: faixa ciano com os subgêneros, linhas de registro (laborateliê com a
      fagulha animada, since 2016, contador de filmes), "GIRA. SCI-FI ARCHIVE" em letreiro de
      pontos (fonte 5×7 em PONTOS) e faixa ciano com as décadas. Itens das faixas abrem a árvore.
+     Rede (antes do rodapé): do filme para baixo, subgêneros dele → subgêneros principais →
+     décadas; para cima, tags → macrotags → roteiristas → países; dados andam pelas linhas (REDE).
      A ficha e a árvore usam o ciano do DS (#00d2d3) como cor do monitor.
      Tudo com cara de monitor antigo (linhas, vinheta, faixa de luz e flickers de vez em quando,
      ritmo em PISCA) e um botão de tela cheia no computador.
@@ -30,8 +32,8 @@
    Country of Origin · Synopsis · IMDb Rating · Subgenres · Image · AI-Gen Tags ·
    Script (opcional: link do roteiro; o botão "open script" só aparece quando há link)
 
-   Pôster: clicar troca a cópia — 1-bit pixel → recibo térmico → cianotipia (sem borda) →
-   xerox colorido, que é a cópia final (o pôster "foi atualizado" e deixa de ser clicável). Os modos e o tempo do scanner ficam em MODOS e SCAN.
+   Pôster: as cópias passam sozinhas (SCAN.fase, 2,5 s cada) — 1-bit pixel → recibo térmico →
+   cianotipia (sem borda) → xerox colorido, que é a cópia final (o pôster "foi atualizado"). Os modos e o tempo do scanner ficam em MODOS e SCAN.
 
    O módulo é isolado (Shadow DOM). As fontes vêm de /lab/projects-hub/fonts/.
    Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
@@ -69,7 +71,7 @@ const NIVEIS = {
 const ACIMA = { tag: "mac", mac: "sub", sub: "dec", writer: "sub", director: "sub", country: "sub" };
 
 // Cores do DS usadas aqui (pouco, sem o rosa): ciano para a luz do monitor, amarelo para o contador.
-const COR = { ciano: "#00d2d3", amarelo: "#ffc414" };
+const COR = { ciano: "#00d2d3", amarelo: "#ffc414" }; // turquesa-vivo e ouro-vivo do DS
 const LOGO_GIRA = "https://gira.guru/lab/repo/images/logo-gira.png";
 const PISCA = { min: 5000, max: 14000 }; // ms entre um flicker e outro
 
@@ -84,6 +86,7 @@ const TEXTOS = {
   cheia: "full screen", sairCheia: "exit full screen",
   outro: "another film", abrir: "open script", fechar: "close", trocar: "change print",
   carregando: "loading films…", erro: "could not load the spreadsheet.",
+  rede: { country: "country", writer: "writer", macrotag: "macrotag", tag: "tag", film: "film", subgenre: "subgenre", "main subgenre": "main subgenre", decade: "decade" },
   filmesN: (n) => `${n} ${n === 1 ? "film" : "films"}`,
   rodape: (d, f) => `${d} ${d === 1 ? "directory" : "directories"}, ${f} ${f === 1 ? "film" : "films"}`,
 };
@@ -129,13 +132,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .rodape-sis{display:flex;flex-direction:column;align-items:center;padding:clamp(12px,3vw,40px) clamp(12px,3vw,40px) clamp(28px,5vw,72px)}
 /* topo: só o selo do laborateliê, como num monitor antigo */
 .topo-lab{display:flex;justify-content:center;padding:clamp(28px,5vw,64px) 12px 0}
-.selo{display:flex;align-items:center;gap:14px;color:var(--ciano);text-transform:lowercase}
-.selo .fagulha{width:clamp(34px,4vw,52px);height:clamp(34px,4vw,52px);filter:drop-shadow(0 0 6px rgba(0,210,211,.7)) drop-shadow(0 0 18px rgba(0,210,211,.3))}
-.selo .fagulha .t2{fill:var(--ciano);opacity:.55}
-.selo .nome{font:400 clamp(20px,2.4vw,30px)/1 "Courier Prime",monospace;letter-spacing:.08em;text-shadow:0 0 8px rgba(0,210,211,.6),0 0 22px rgba(0,210,211,.25)}
+.selo{display:flex;align-items:center;gap:8px;color:var(--papel);text-transform:lowercase}
+.selo .fagulha{width:clamp(17px,2vw,26px);height:clamp(17px,2vw,26px);filter:drop-shadow(0 0 4px rgba(251,248,244,.5))}
+.selo .fagulha .t1{fill:var(--papel)}
+.selo .fagulha .t2{fill:var(--ciano);opacity:1;filter:drop-shadow(0 0 5px rgba(0,210,211,.9))}
+.selo .nome{font:400 clamp(11px,1.2vw,15px)/1 "Courier Prime",monospace;letter-spacing:.08em;text-shadow:0 0 6px rgba(251,248,244,.55),0 0 16px rgba(251,248,244,.18)}
 .selo .nome .letra{opacity:0;animation:acende .02s linear forwards}
-.selo .cur{display:inline-block;width:.55em;height:1em;margin-left:3px;vertical-align:-.12em;background:var(--ciano);box-shadow:0 0 8px rgba(0,210,211,.7);animation:pisca 1.1s steps(1) infinite}
-.vidro.pisca .selo{text-shadow:-2px 0 rgba(255,196,20,.6),2px 0 rgba(0,210,211,.9)}
+.selo .cur{display:inline-block;width:.55em;height:1em;margin-left:3px;vertical-align:-.12em;background:var(--papel);box-shadow:0 0 6px rgba(251,248,244,.6);animation:pisca 1.1s steps(1) infinite}
+.vidro.pisca .selo{text-shadow:-2px 0 rgba(255,196,20,.6),2px 0 rgba(0,210,211,.85)}
 .painel{width:min(1280px,100%);text-transform:uppercase;letter-spacing:.06em}
 .faixa{display:block;height:26px;background:var(--ciano);color:var(--tinta);overflow:hidden;white-space:nowrap;
   box-shadow:0 0 18px rgba(0,210,211,.28);text-shadow:none}
@@ -176,6 +180,34 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   .registro .lin{white-space:normal;flex-wrap:wrap}.registro .lin .pts{min-width:2ch}
 }
 
+/* rede */
+.rede{width:min(1280px,calc(100% - 2 * clamp(12px,3vw,40px)));margin:0 auto clamp(20px,4vw,48px);color:var(--ciano)}
+.rede .cmd{margin:0 0 6px;text-transform:lowercase}
+.rede .cmd span{color:var(--apagado)}
+.rede-tela{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--apagado) transparent}
+.rede svg{display:block;width:100%;min-width:900px;height:auto}
+.rede .rl{fill:var(--apagado);font:400 11px "Courier Prime",monospace;text-transform:uppercase;letter-spacing:.06em}
+.rede .ar{fill:none;stroke:var(--papel);stroke-opacity:.08;transition:stroke-opacity .25s}
+.rede .ar.quente{stroke:var(--ciano);stroke-opacity:.6}
+.rede svg.foco .ar{stroke-opacity:.04}
+.rede svg.foco .ar.quente{stroke-opacity:.18}
+.rede svg.foco .ar.on{stroke:var(--ciano);stroke-opacity:.95}
+.rede .nd{opacity:.28;transition:opacity .25s}
+.rede .nd.dele{opacity:1}
+.rede .nd[data-t]:hover,.rede .nd[data-t]:focus-visible{opacity:1}
+.rede .nd rect{fill:var(--papel)}
+.rede .nd text{fill:var(--papel);font:400 10.5px "Courier Prime",monospace}
+.rede .nd.dele rect{fill:var(--ciano);filter:drop-shadow(0 0 4px rgba(0,210,211,.7))}
+.rede .nd.dele text{fill:var(--ciano)}
+.rede .nd[data-t]{cursor:pointer}
+.rede .nd[data-t]:hover rect,.rede .nd[data-t]:focus-visible rect{fill:var(--papel);filter:drop-shadow(0 0 6px rgba(251,248,244,.9))}
+.rede .nd[data-t]:hover text,.rede .nd[data-t]:focus-visible text{fill:var(--papel);text-shadow:0 0 6px rgba(251,248,244,.8)}
+.rede .nd:focus{outline:none}
+.rede .filme-no rect{fill:var(--ciano);filter:drop-shadow(0 0 8px rgba(0,210,211,.9))}
+.rede .filme-no text{fill:var(--ciano);font-size:12px;text-transform:uppercase}
+.rede .pt{fill:var(--ciano);filter:drop-shadow(0 0 3px rgba(0,210,211,.9))}
+.rede .pt.ouro{fill:var(--amarelo);filter:drop-shadow(0 0 3px rgba(255,196,20,.9))}
+
 /* prompt */
 .prompt{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0 0 14px;color:var(--apagado);text-transform:lowercase}
 .prompt b{font-weight:400;color:var(--fg)}
@@ -209,9 +241,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sinopse .tk.ativo,.sinopse .tk:hover{outline-color:var(--fg)}
 
 /* pôster */
-.c.cartaz{padding:9px;cursor:pointer}
+.c.cartaz{padding:9px}
 .c.cartaz.sem-borda{padding:0}
-.c.cartaz.final{cursor:default}
 .c.cartaz:focus-visible{outline:1px solid var(--fg);outline-offset:-4px}
 .tela{position:relative;aspect-ratio:2/3;width:100%;background:#000;overflow:hidden}
 .tela canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -381,14 +412,14 @@ function montar(texto) {
 }
 
 /* ================= PÔSTER ================= */
-// Quatro cópias do mesmo pôster. Clicar no pôster passa para a próxima, com leitura e scanner.
+// Quatro cópias do mesmo pôster. Elas passam sozinhas, com leitura e scanner, e param no xerox.
 const MODOS = [
   { id: "pixel",  nome: "1-bit pixel",     colunas: 112, nitido: true,  borda: true },
   { id: "recibo", nome: "thermal receipt", colunas: 250, nitido: true,  borda: true },
   { id: "ciano",  nome: "cyanotype",       colunas: 440, nitido: false, borda: false },
   { id: "xerox",  nome: "color xerox",     colunas: 440, nitido: false, borda: true },
 ];
-const SCAN = { leitura: 650, varredura: 1100 }; // ms
+const SCAN = { leitura: 650, varredura: 1100, fase: 2500 }; // ms; fase = quanto cada cópia fica na tela
 
 const BAYER = (() => { // matriz de Bayer 8×8, de 0 a 1
   let m = [[0]];
@@ -476,11 +507,19 @@ class Cartaz {
     if (!filme.image) { this.vazio(); return; }
     const img = new Image();
     img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer"; img.decoding = "async";
-    img.onload = () => { this.img = img; this.desenhar(0, false); };
-    img.onerror = () => this.semPixels();
+    img.onload = () => { this.img = img; this.desenhar(0, false); this.rodar(); };
+    img.onerror = () => { this.semPixels(); this.rodar(); };
     img.src = filme.image;
-    celula.addEventListener("click", () => this.proximo());
-    celula.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.proximo(); } });
+  }
+  parar() { this.morto = true; }
+  // passa pelas fases sozinho: cada cópia fica SCAN.fase na tela, até o xerox
+  async rodar() {
+    if (this.rodando) return; this.rodando = true;
+    while (!this.morto && this.modo < MODOS.length - 1 && (this.img || this.css)) {
+      await new Promise((r) => setTimeout(r, SCAN.fase));
+      if (this.morto || !this.tela.isConnected) return;
+      await this.proximo();
+    }
   }
   vazio() { this.tela.innerHTML = `<div class="vazio">${esc(this.filme.title)}</div>`; }
 
@@ -568,12 +607,12 @@ class Cartaz {
     } else await this.desenhar(m, true);
     if (log) { log.classList.add("some"); setTimeout(() => log.remove(), 500); }
     this.modo = m; this.ocupado = false;
-    if (m === MODOS.length - 1) { // atualizado: o pôster deixa de ser clicável
-      this.celula.classList.add("final");
-      this.celula.removeAttribute("role"); this.celula.removeAttribute("tabindex"); this.celula.removeAttribute("aria-label");
-    }
   }
 }
+
+/* ================= REDE ================= */
+// Quantos itens entram em cada linha da rede, a altura de cada linha e quantos dados andam nela.
+const REDE = { principais: 8, macs: 10, escritores: 14, particulas: 48, linha: 88 };
 
 /* ================= LETREIRO DE PONTOS ================= */
 // Fonte 5×7: cada linha é um número de 5 bits. Pontos seguidos na mesma linha viram uma barra.
@@ -662,6 +701,7 @@ class OcpScifiHome extends HTMLElement {
         </div>
         <aside class="arvore" hidden aria-label="tree"></aside>
       </div>
+      <section class="rede" aria-label="graph"></section>
       <footer class="rodape-sis">
         <div class="painel">
           ${faixa("sub", false)}
@@ -687,6 +727,18 @@ class OcpScifiHome extends HTMLElement {
       const b = e.target.closest(".tk"); if (b) this.abrirArvore(b.dataset.t, b.dataset.k);
     });
     this.$arv.addEventListener("click", (e) => this.cliqueArvore(e));
+    const rede = this.raiz.querySelector(".rede");
+    rede.addEventListener("click", (e) => { const n = e.target.closest(".nd[data-t]"); if (n) this.abrirArvore(n.dataset.t, n.dataset.k); });
+    rede.addEventListener("keydown", (e) => { const n = e.target.closest(".nd[data-t]"); if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); this.abrirArvore(n.dataset.t, n.dataset.k); } });
+    rede.addEventListener("pointerover", (e) => {
+      const n = e.target.closest(".nd"); if (!n) return;
+      const idx = [...rede.querySelectorAll(".nd")].indexOf(n);
+      const no = this.redeNos && this.redeNos[idx];
+      rede.querySelector("svg").classList.add("foco");
+      this.redePaths.forEach((p, i) => { const a = this.redeArestas[i]; p.classList.toggle("on", !!no && (a.a === no || a.b === no)); });
+    });
+    rede.addEventListener("pointerout", (e) => { if (e.target.closest(".nd")) { const s2 = rede.querySelector("svg"); if (s2) s2.classList.remove("foco"); } });
+    new IntersectionObserver(([e]) => { this.redeVisivel = e.isIntersecting; }).observe(rede);
     this.raiz.querySelector(".rodape-sis").addEventListener("click", (e) => {
       const b = e.target.closest(".tk"); if (b) this.abrirArvore(b.dataset.t, b.dataset.k);
     });
@@ -777,7 +829,7 @@ class OcpScifiHome extends HTMLElement {
       <div class="c"><p>${this.tk(it.dec[0], String(f.year))}</p><p class="titulo">${esc(f.title)}</p></div>
       <div class="c e"><p class="rot">${TEXTOS.written}</p>${linhas(it.writer)}</div>
       <div class="c"></div>
-      <div class="c e cartaz" role="button" tabindex="0" aria-label="${TEXTOS.trocar}"><div class="tela"></div></div>
+      <div class="c e cartaz"><div class="tela"></div></div>
       <div class="c"><p class="rot">${TEXTOS.synopsis}</p><p class="sinopse">${this.sinopse(f)}</p></div>
       <div class="c e"><p class="rot">${TEXTOS.subgenres}</p>${linhas(it.sub)}</div>
       <div class="c"></div>
@@ -786,8 +838,117 @@ class OcpScifiHome extends HTMLElement {
       <div class="c larga"><p class="rot">${TEXTOS.tags}</p><p class="tags">${tags}</p></div>
       <div class="recibo">${recibo}${roteiro}</div>
       <div class="fim"><i></i></div>`;
+    if (this.cartaz) this.cartaz.parar();
     this.cartaz = new Cartaz(this.$ficha.querySelector(".cartaz"), f, this.reduzido);
+    this.rede(f);
     if (this.arvRaiz) this.desenharArvore();
+  }
+
+  /* ---------- rede ---------- */
+  // Do filme para baixo: subgêneros dele que ainda não se repetem tanto → subgêneros principais → décadas.
+  // Do filme para cima: tags → macrotags principais ligadas a elas → roteiristas → países.
+  rede(f) {
+    const { idxs } = this.dados;
+    const porTam = (a, b) => b.filmes.size - a.filmes.size || a.rotulo.localeCompare(b.rotulo);
+    const principais = [...idxs.sub.values()].sort(porTam).slice(0, REDE.principais);
+    const raros = f.it.sub.filter((x) => !principais.includes(x));
+    const macs = [...f.it.mac].sort(porTam).slice(0, REDE.macs);
+    const perto = new Set(); macs.forEach((m) => m.filmes.forEach((x) => perto.add(x)));
+    const conta = new Map();
+    perto.forEach((x) => x.it.writer.forEach((w) => conta.set(w, (conta.get(w) || 0) + 1)));
+    const escritores = [...new Set([...f.it.writer, ...[...conta.keys()].sort((a, b) => conta.get(b) - conta.get(a) || a.rotulo.localeCompare(b.rotulo))])].slice(0, Math.max(REDE.escritores, f.it.writer.length));
+    const paises = [...new Set(escritores.flatMap((w) => [...w.filmes].filter((x) => perto.has(x) || x === f).flatMap((x) => x.it.country)))].sort(porTam);
+    const filme = { tipo: "film", k: f.id, rotulo: f.title, filmes: new Set([f]) };
+    const linhas = [
+      ["country", paises], ["writer", escritores], ["macrotag", macs], ["tag", f.it.tag], ["film", [filme]],
+      ["subgenre", raros], ["main subgenre", principais], ["decade", [...idxs.dec.values()].sort((a, b) => a.k.localeCompare(b.k))],
+    ].filter(([, nos]) => nos.length);
+    const meio = linhas.findIndex(([n]) => n === "film");
+
+    // ligações entre linhas vizinhas: o quanto os dois compartilham de filmes
+    const peso = (a, b) => {
+      if (a.tipo === "tag" && b.tipo === "mac") return a.macs.includes(b) ? a.filmes.size : 0;
+      if (a.tipo === "mac" && b.tipo === "tag") return b.macs.includes(a) ? b.filmes.size : 0;
+      let n = 0; a.filmes.forEach((x) => { if (b.filmes.has(x)) n++; }); return n;
+    };
+    const arestas = [];
+    for (let i = 0; i < linhas.length - 1; i++) for (const a of linhas[i][1]) for (const b of linhas[i + 1][1]) {
+      const w = peso(a, b); if (w) arestas.push({ a, b, w, quente: a.filmes.has(f) && b.filmes.has(f) });
+    }
+    // ordem dentro de cada linha: média da posição dos vizinhos (menos cruzamentos)
+    const ordem = linhas.map(([, nos]) => [...nos]);
+    const pos = new Map();
+    const marcar = () => ordem.forEach((nos) => nos.forEach((n, j) => pos.set(n, (j + 0.5) / nos.length)));
+    marcar();
+    for (let volta = 0; volta < 4; volta++) {
+      ordem.forEach((nos, i) => {
+        if (i === meio) return;
+        const viz = (n) => { const ps = arestas.filter((e) => e.a === n || e.b === n).map((e) => pos.get(e.a === n ? e.b : e.a)); return ps.length ? ps.reduce((s, v) => s + v, 0) / ps.length : pos.get(n); };
+        nos.sort((a, b) => viz(a) - viz(b)); marcar();
+      });
+    }
+    // desenho
+    const W = 1280, X0 = 150, LARG = W - X0 - 16, ALT = REDE.linha, H = linhas.length * ALT + 30, BAR = 7;
+    const coords = new Map();
+    ordem.forEach((nos, i) => {
+      const slot = LARG / nos.length, y = 20 + i * ALT + ALT / 2;
+      nos.forEach((n, j) => {
+        const w = n.tipo === "film" ? Math.min(160, slot * 0.8) : Math.min(slot * 0.82, 6 + n.filmes.size * 5);
+        coords.set(n, { x: X0 + slot * (j + 0.5), y, w, slot, cima: i < meio });
+      });
+    });
+    const curva = (e) => {
+      const p = coords.get(e.a), q = coords.get(e.b), y1 = p.y + BAR / 2, y2 = q.y - BAR / 2, m = (y1 + y2) / 2;
+      return `M${p.x.toFixed(1)},${y1}C${p.x.toFixed(1)},${m} ${q.x.toFixed(1)},${m} ${q.x.toFixed(1)},${y2}`;
+    };
+    const corta = (t, slot) => { const max = Math.max(3, Math.floor((slot - 4) / 6.4)); return t.length > max ? `${t.slice(0, max - 1)}…` : t; };
+    const svg = [];
+    linhas.forEach(([nome], i) => svg.push(`<text class="rl" x="0" y="${20 + i * ALT + ALT / 2}" dominant-baseline="central">${esc(TEXTOS.rede[nome] || nome)}</text>`));
+    arestas.forEach((e, i) => svg.push(`<path class="ar${e.quente ? " quente" : ""}" data-i="${i}" d="${curva(e)}" stroke-width="${Math.min(6, 0.6 + e.w * 0.8).toFixed(2)}"/>`));
+    this.redeNos = ordem.flat();
+    ordem.forEach((nos) => nos.forEach((n) => {
+      const c = coords.get(n), ty = c.cima ? c.y - BAR / 2 - 7 : c.y + BAR / 2 + 12;
+      const dele = n.filmes.has(f) ? " dele" : ""; // os que são do filme ficam acesos; os outros, apagadinhos
+      const attrs = n.tipo === "film" ? `class="nd filme-no dele"` : `class="nd${dele}" data-t="${n.tipo}" data-k="${esc(n.k)}" role="button" tabindex="0"`;
+      svg.push(`<g ${attrs}><title>${esc(n.rotulo)} · ${TEXTOS.filmesN(n.filmes.size)}</title>
+        <rect x="${(c.x - c.w / 2).toFixed(1)}" y="${c.y - BAR / 2}" width="${c.w.toFixed(1)}" height="${BAR}"/>
+        <text x="${c.x.toFixed(1)}" y="${ty}" text-anchor="middle">${esc(corta(n.rotulo.toLowerCase(), c.slot))}</text></g>`);
+    }));
+    const caixa = this.raiz.querySelector(".rede");
+    caixa.innerHTML = `<p class="cmd">% graph "${esc(f.title.toLowerCase())}" <span>--from decade --to country</span></p>
+      <div class="rede-tela"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(f.title)}">${svg.join("")}<g class="dados"></g></svg></div>`;
+    this.redeArestas = arestas;
+    this.redePaths = [...caixa.querySelectorAll("path.ar")];
+    this.particulas();
+  }
+
+  // dados navegando pelas linhas
+  particulas() {
+    cancelAnimationFrame(this._pRaf);
+    if (this.reduzido || !this.redePaths.length) return;
+    const g = this.raiz.querySelector(".rede .dados"), paths = this.redePaths, arestas = this.redeArestas;
+    const quentes = paths.filter((p) => p.classList.contains("quente"));
+    const nova = () => {
+      const p = Math.random() < 0.8 && quentes.length ? quentes[Math.floor(Math.random() * quentes.length)] : paths[Math.floor(Math.random() * paths.length)];
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("r", (1.4 + Math.random() * 1.4).toFixed(1));
+      c.setAttribute("class", Math.random() < 0.12 ? "pt ouro" : "pt");
+      g.appendChild(c);
+      return { p, c, L: p.getTotalLength(), t: Math.random(), v: (0.08 + Math.random() * 0.18) * (Math.random() < 0.5 ? 1 : -1) };
+    };
+    const ps = Array.from({ length: REDE.particulas }, nova);
+    let t0 = performance.now();
+    const f = (t) => {
+      const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+      if (this.redeVisivel !== false) for (let i = 0; i < ps.length; i++) {
+        const q = ps[i]; q.t += q.v * dt;
+        if (q.t > 1 || q.t < 0) { q.c.remove(); ps[i] = nova(); ps[i].t = ps[i].v > 0 ? 0 : 1; continue; }
+        const pt = q.p.getPointAtLength(q.t * q.L);
+        q.c.setAttribute("cx", pt.x.toFixed(1)); q.c.setAttribute("cy", pt.y.toFixed(1));
+      }
+      this._pRaf = requestAnimationFrame(f);
+    };
+    this._pRaf = requestAnimationFrame(f);
   }
 
   /* ---------- árvore ---------- */
