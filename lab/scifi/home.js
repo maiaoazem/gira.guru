@@ -24,7 +24,7 @@
    Script (opcional: link do roteiro; o botão "open script" só aparece quando há link)
 
    Pôster: clicar troca a cópia — 1-bit pixel → recibo térmico → cianotipia (sem borda) →
-   xerox colorido → volta ao pixel. Os modos e o tempo do scanner ficam em MODOS e SCAN.
+   xerox colorido, que é a cópia final (o pôster "foi atualizado" e deixa de ser clicável). Os modos e o tempo do scanner ficam em MODOS e SCAN.
 
    O módulo é isolado (Shadow DOM). As fontes vêm de /lab/projects-hub/fonts/.
    Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
@@ -58,6 +58,9 @@ const NIVEIS = {
   dec:      ["sub", "director"],
 };
 
+// Para onde "cd .." sobe, a partir do tipo da raiz da árvore.
+const ACIMA = { tag: "mac", mac: "sub", sub: "dec", writer: "sub", director: "sub", country: "sub" };
+
 const TEXTOS = {
   dec: "decade", sub: "subgenre", mac: "macrotag", tag: "ai-gen tag", writer: "writer", director: "director", country: "country",
   plural: { dec: "decade", sub: "subgenre", mac: "macrotag", tag: "tag", writer: "writer", director: "director", country: "country" },
@@ -65,6 +68,7 @@ const TEXTOS = {
   country_: "Country", runtime: "Runtime", imdb: "IMDb", code: "Code", min: "min",
   outro: "another film", abrir: "open script", fechar: "close", trocar: "change print",
   carregando: "loading films…", erro: "could not load the spreadsheet.",
+  filmesN: (n) => `${n} ${n === 1 ? "film" : "films"}`,
   rodape: (d, f) => `${d} ${d === 1 ? "directory" : "directories"}, ${f} ${f === 1 ? "film" : "films"}`,
 };
 
@@ -124,6 +128,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* pôster */
 .c.cartaz{padding:9px;cursor:pointer}
 .c.cartaz.sem-borda{padding:0}
+.c.cartaz.final{cursor:default}
 .c.cartaz:focus-visible{outline:1px solid var(--papel);outline-offset:-4px}
 .tela{position:relative;aspect-ratio:2/3;width:100%;background:#000;overflow:hidden}
 .tela canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -176,7 +181,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tree .raiz{color:var(--papel)}
 .arvore .rodape{margin:14px 0 6px;color:var(--papel)}
 .arvore .acima{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px}
-.arvore .sobe{text-transform:lowercase}
+.arvore .acima{display:block;margin:0 0 10px}
+.arvore .acima p{margin:0 0 4px;line-height:1.5}
+.arvore .tecla.sobe,.arvore .tecla.volta{text-transform:lowercase}
+.tree .pasta.sel{outline:1px solid var(--papel);outline-offset:1px}
+.arvore .ls{margin:0 0 4px}
 .todos{margin:0;padding:0 0 8px;list-style:none}
 .todos .filme{color:var(--papel)}
 .todos .filme:hover,.todos .filme:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
@@ -462,9 +471,9 @@ class Cartaz {
   }
 
   async proximo() {
-    if (this.ocupado || (!this.img && !this.css)) return;
+    if (this.ocupado || (!this.img && !this.css) || this.modo >= MODOS.length - 1) return; // o xerox é a cópia final
     this.ocupado = true;
-    const m = (this.modo + 1) % MODOS.length;
+    const m = this.modo + 1;
     const log = await this.ler(m);
     if (this.css) {
       const meio = this.tela.querySelector(".meio");
@@ -474,6 +483,10 @@ class Cartaz {
     } else await this.desenhar(m, true);
     if (log) { log.classList.add("some"); setTimeout(() => log.remove(), 500); }
     this.modo = m; this.ocupado = false;
+    if (m === MODOS.length - 1) { // atualizado: o pôster deixa de ser clicável
+      this.celula.classList.add("final");
+      this.celula.removeAttribute("role"); this.celula.removeAttribute("tabindex"); this.celula.removeAttribute("aria-label");
+    }
   }
 }
 
@@ -583,20 +596,28 @@ class OcpScifiHome extends HTMLElement {
   }
 
   /* ---------- árvore ---------- */
-  abrirArvore(tipo, k) {
+  // origem: "ficha" (clique na ficha, recomeça o histórico), "sobe" (cd ..) ou "volta" (cd -)
+  abrirArvore(tipo, k, origem = "ficha") {
     const it = this.dados.idxs[tipo] && this.dados.idxs[tipo].get(k);
     if (!it) return;
-    if (this.arvRaiz === it) { this.fecharArvore(); return; }
+    if (origem === "ficha" && this.arvRaiz === it) { this.fecharArvore(); return; }
+    if (origem === "ficha") this.historico = [];
+    else if (origem === "sobe" && this.arvRaiz) this.historico.push(this.arvRaiz);
     this.arvRaiz = it;
     this.abertos = new Set(["0"]);
+    this.selId = "0";
     this.$ficha.querySelectorAll(".tk").forEach((b) => b.classList.toggle("ativo", b.dataset.t === tipo && b.dataset.k === k));
     this.$arv.hidden = false;
     this.desenharArvore();
     if (matchMedia("(max-width:1180px)").matches) this.$arv.scrollIntoView({ behavior: this.reduzido ? "auto" : "smooth", block: "start" });
   }
+  marcarFicha() {
+    const r = this.arvRaiz;
+    this.$ficha.querySelectorAll(".tk").forEach((b) => b.classList.toggle("ativo", !!r && b.dataset.t === r.tipo && b.dataset.k === r.k));
+  }
   fecharArvore() {
     if (!this.arvRaiz) return;
-    this.arvRaiz = null; this.$arv.hidden = true; this.$arv.innerHTML = "";
+    this.arvRaiz = null; this.historico = []; this.$arv.hidden = true; this.$arv.innerHTML = "";
     this.$ficha.querySelectorAll(".tk.ativo").forEach((b) => b.classList.remove("ativo"));
   }
 
@@ -621,6 +642,7 @@ class OcpScifiHome extends HTMLElement {
     const raiz = this.arvRaiz, niveis = NIVEIS[raiz.tipo];
     const filmesRaiz = [...raiz.filmes].sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
     let pastas = 0;
+    const porId = new Map([["0", { filmes: filmesRaiz, caminho: [raiz] }]]);
     const montarNo = (filmes, nivel, ancestrais, id) => {
       if (nivel >= niveis.length) return filmes.map((f) => ({ filme: f }));
       const gs = this.grupos(filmes, niveis[nivel], ancestrais);
@@ -628,7 +650,10 @@ class OcpScifiHome extends HTMLElement {
       return gs.map((g, i) => {
         pastas++;
         const fid = `${id}.${i}`;
-        return { it: g.it, n: g.filmes.length, id: fid, filhos: montarNo(g.filmes, nivel + 1, [...ancestrais, g.it], fid) };
+        const no = { it: g.it, n: g.filmes.length, id: fid, filmes: g.filmes, caminho: [...ancestrais, g.it], filhos: null };
+        porId.set(fid, no);
+        no.filhos = montarNo(g.filmes, nivel + 1, [...ancestrais, g.it], fid);
+        return no;
       });
     };
     const arvore = montarNo(filmesRaiz, 0, [raiz], "0");
@@ -642,34 +667,52 @@ class OcpScifiHome extends HTMLElement {
         return;
       }
       const aberto = this.abertos.has(no.id);
-      linhas.push(`<li><span class="pre" aria-hidden="true">${pre}</span><button class="pasta" data-id="${no.id}" aria-expanded="${aberto}">${esc(no.it.rotulo.toLowerCase())}/</button><span class="n"> ${no.n}</span></li>`);
+      linhas.push(`<li><span class="pre" aria-hidden="true">${pre}</span><button class="pasta${no.id === this.selId ? " sel" : ""}" data-id="${no.id}" aria-expanded="${aberto}">${esc(no.it.rotulo.toLowerCase())}/</button><span class="n"> ${no.n}</span></li>`);
       if (aberto) andar(no.filhos, prefixo + (ultimo ? "    " : "│   "));
     });
     if (this.abertos.has("0")) andar(arvore, "");
     const por = niveis.map((t) => TEXTOS.plural[t]).join(",");
-    // nas tags: subir um nível, para cada macrotag que a tag tem
-    const acima = raiz.tipo === "tag" && raiz.macs.length
-      ? `<p class="acima">${raiz.macs.map((m) => `<button class="tecla sobe" data-k="${esc(m.k)}">[ cd ../${esc(m.rotulo)} ]</button>`).join(" ")}</p>` : "";
+    // subir um nível (cd ..) e voltar à árvore anterior (cd -)
+    const tipoAcima = ACIMA[raiz.tipo];
+    let pais = [];
+    if (tipoAcima === "mac") pais = raiz.macs.map((m) => ({ it: m, n: m.filmes.size }));
+    else if (tipoAcima) pais = this.grupos(filmesRaiz, tipoAcima, [raiz]).map((g) => ({ it: g.it, n: g.filmes.length }));
+    const anterior = this.historico && this.historico[this.historico.length - 1];
+    const acima = pais.length || anterior ? `<div class="acima">
+        ${anterior ? `<p><button class="tecla volta">[ cd - ]</button> <span class="n">${esc(anterior.rotulo.toLowerCase())}/</span></p>` : ""}
+        ${pais.length ? `<p><span class="n">cd ../</span>${pais.map((x) => `<button class="tecla sobe" data-t="${x.it.tipo}" data-k="${esc(x.it.k)}">${esc(x.it.rotulo.toLowerCase())}</button>`).join(`<span class="n"> · </span>`)}</p>` : ""}
+      </div>` : "";
+    // a lista acompanha a última pasta clicada
+    const sel = porId.get(this.selId) || porId.get("0");
+    const lista = [...sel.filmes].sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+    const onde = sel.caminho.map((x) => x.rotulo.toLowerCase()).join("/");
     this.$arv.innerHTML = `
       <div class="prompt"><span>gira:scifi</span><button class="tecla fecha" aria-label="${TEXTOS.fechar}">[esc] ${TEXTOS.fechar}</button></div>
       ${acima}
       <p class="cmd">% tree "${esc(raiz.rotulo.toLowerCase())}" <span>--by ${por}</span></p>
       <ul class="tree">
-        <li><button class="pasta raiz" data-id="0" aria-expanded="${this.abertos.has("0")}">${esc(raiz.rotulo.toLowerCase())}/</button><span class="n"> ${TEXTOS[raiz.tipo]}</span></li>
+        <li><button class="pasta raiz${this.selId === "0" ? " sel" : ""}" data-id="0" aria-expanded="${this.abertos.has("0")}">${esc(raiz.rotulo.toLowerCase())}/</button><span class="n"> ${TEXTOS[raiz.tipo]}</span></li>
         ${linhas.join("")}
       </ul>
       <p class="rodape">${TEXTOS.rodape(pastas, filmesRaiz.length)}</p>
-      <ul class="todos">${filmesRaiz.map((f) => `<li><button class="filme${f === this.filme ? " atual" : ""}" data-f="${f.i}">${f.year} ${esc(f.title.toLowerCase())}</button></li>`).join("")}</ul>`;
+      <p class="cmd ls">% ls "${esc(onde)}" <span>${TEXTOS.filmesN(lista.length)}</span></p>
+      <ul class="todos">${lista.map((f) => `<li><button class="filme${f === this.filme ? " atual" : ""}" data-f="${f.i}">${f.year} ${esc(f.title.toLowerCase())}</button></li>`).join("")}</ul>`;
   }
 
   cliqueArvore(e) {
     if (e.target.closest(".fecha")) { this.fecharArvore(); return; }
     const sobe = e.target.closest(".sobe");
-    if (sobe) { this.abrirArvore("mac", sobe.dataset.k); return; }
+    if (sobe) { this.abrirArvore(sobe.dataset.t, sobe.dataset.k, "sobe"); this.marcarFicha(); return; }
+    if (e.target.closest(".volta")) {
+      const ant = this.historico.pop();
+      if (ant) { this.abrirArvore(ant.tipo, ant.k, "volta"); this.marcarFicha(); }
+      return;
+    }
     const p = e.target.closest(".pasta");
     if (p) {
       const id = p.dataset.id;
-      if (this.abertos.has(id)) [...this.abertos].forEach((x) => { if (x === id || x.startsWith(`${id}.`)) this.abertos.delete(x); });
+      this.selId = id;
+      if (this.abertos.has(id) && id !== "0") [...this.abertos].forEach((x) => { if (x === id || x.startsWith(`${id}.`)) this.abertos.delete(x); });
       else this.abertos.add(id);
       this.desenharArvore();
       const b = this.$arv.querySelector(`.pasta[data-id="${id}"]`); if (b) b.focus({ preventScroll: true });
