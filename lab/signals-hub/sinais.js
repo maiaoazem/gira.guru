@@ -54,36 +54,34 @@ const ESTILO_ARQ = `
 .arq-aba:hover,.arq-aba:focus-visible{height:40px;outline:none;transition-duration:var(--tempo-abre)}
 .arq-aba[aria-selected="true"]{height:46px}
 .arq-painel{background:var(--c);color:var(--sobre-faixa);padding:var(--passo-3) var(--passo-3) var(--passo-4);min-height:420px}
-.arq-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-top:1px dotted var(--sobre-faixa);
-  padding-top:var(--passo-2);margin-bottom:var(--passo-4)}
-.arq-rot{font-family:var(--mono);font-size:17px;line-height:1.25;text-transform:uppercase}
 .arq-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--passo-3);align-items:stretch}
 .pasta{position:relative;display:flex;flex-direction:column;min-width:0;opacity:0;transform:translateY(24px);
   animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(min(var(--i,0),12) * var(--tempo-escada))}
-.pasta-aba{align-self:flex-start;display:inline-flex;align-items:flex-end;height:26px;padding:0 28px 5px 10px;background:var(--papel);
-  font-family:var(--mono);font-size:12px;line-height:1;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 100%,0 100%)}
+.pasta-abas .aba.pasta-cod{--t:var(--papel);cursor:default;height:28px}
+.pasta-abas .aba.pasta-art{--t:var(--mata);color:var(--ouro-vivo)}
 .pasta-corpo{background:var(--papel);display:flex;flex-direction:column;flex:1}
-.pasta-cab{padding:14px 18px 18px}
-.pasta-cab .dados{margin-bottom:18px}
-.pasta-steeps{display:flex;gap:4px}
+.pasta-steeps{display:flex;gap:4px;margin-bottom:12px}
 .pasta-steeps span{font-size:10px;letter-spacing:.12em;font-weight:500;padding:1px 5px;border:1px solid currentColor;background:var(--st)}
-.pasta-titulo{font-size:34px;line-height:.98;font-weight:500;letter-spacing:-.035em;font-stretch:86%;text-wrap:balance}
-.pasta-titulo.cod{font-family:var(--mono);font-weight:400;letter-spacing:0;font-stretch:100%}
+.pasta-txt{flex:1;padding:14px 18px 20px;font-size:15px;line-height:1.45}
+.pasta-txt strong{font-weight:600}
+.pasta .pasta-txt.zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
+.pasta-barra{display:flex;align-items:stretch;min-height:60px;border-top:1px solid var(--sobre-faixa)}
+.pasta-fontes{flex:0 0 auto;display:flex;align-items:flex-end;gap:10px;padding:8px 14px 10px;background:var(--mata);color:var(--ouro-vivo);
+  transition:background 250ms var(--curva-pouso),color 250ms var(--curva-pouso)}
+.pasta-fontes .n{font-size:42px;line-height:.82;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.pasta-fontes .r{align-self:flex-start}
+.pasta-fontes.zona:hover{background:var(--ouro-vivo);color:var(--mata)}
+.pasta-barra .mq,.pasta-barra .mq-vazio{flex:1;min-width:0;height:auto;border:0}
 .sg{display:inline-flex;align-items:center;gap:8px;padding:0 18px 0 0;font-size:14px;font-weight:500;cursor:pointer}
 .sg-cod{font-family:var(--mono);font-weight:400;padding:2px 7px;background:var(--t)}
 .sg-cod.escura{color:var(--rosa-vivo)}
 .sg:hover .sg-tit{text-decoration:underline;text-underline-offset:3px}
 .mq-vazio{border-top:1px solid var(--sobre-faixa);border-bottom:1px solid var(--sobre-faixa);height:40px;display:flex;align-items:center;
   padding:0 18px;font-family:var(--mono);font-size:12px;color:var(--texto-suave)}
-.pasta-txt{padding:16px 18px 20px;font-size:15px;line-height:1.45}
-.pasta-pe{margin-top:auto;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--sobre-faixa);
-  padding:10px 18px;font-family:var(--mono);font-size:12px}
-.pasta .zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
 .pasta .achado{color:var(--sobre-faixa)}
 @media (max-width:520px){
   .arq-painel{padding:var(--passo-2) var(--passo-2) var(--passo-3);margin-inline:calc(var(--passo-2) * -1)}
   .arq-grade{grid-template-columns:1fr}
-  .arq-rot{font-size:15px}
 }`;
 const CIRC_SVG = '<svg class="circ" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9"/></svg>';
 const VISTA_HTML = `
@@ -265,8 +263,9 @@ function montar(A, S, E) {
 /* ================= RENDER ================= */
 const CIRC = '<svg class="circ" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9"/></svg>';
 
-function primeiroBloco(t) {
-  const m = t.match(/^[\s\S]*?[.!?:](?=\s|$)/);
+// pontoEVirgula: nas evidências, o bloco em negrito também termina no ";"
+function primeiroBloco(t, pontoEVirgula) {
+  const m = t.match(pontoEVirgula ? /^[\s\S]*?[.;!?:](?=\s|$)/ : /^[\s\S]*?[.!?:](?=\s|$)/);
   return m ? [m[0], t.slice(m[0].length)] : [t, ""];
 }
 
@@ -505,10 +504,10 @@ function desenharCartas() {
 }
 
 // Cada área da carta abre a visão completa (próxima etapa). Por ora: hash + evento.
-function abrir(cod, area, ref) {
-  // o endereço guarda só a carta (#A-001); área e referência escolhem o que fica em foco
+function abrir(cod, area, ref, ev) {
+  // o endereço guarda a carta e o que está aberto (#A-001, #A-001/S-005, #A-001/S-005/E-007)
   // fora do hub (modo="bloco"), o clique leva para a página completa do hub
-  const alvo = (area === "sinal" || area === "evidencia") && ref ? `${cod}/${ref}` : cod;
+  const alvo = (area === "sinal" || area === "evidencia") && ref ? `${cod}/${ref}${ev ? "/" + ev : ""}` : cod;
   if (MODO !== "completo") { location.href = DESTINO + "#" + alvo; return; }
   PEDIDO = { area, ref };
   if (location.hash === "#" + alvo) rota(); else location.hash = alvo;
@@ -518,10 +517,19 @@ ROOT.addEventListener("click", e => {
   if (z && carta) abrir(carta.dataset.cod, z.dataset.area, z.dataset.ref);
   const p = e.target.closest(".pasta");
   if (p) {
-    // sinal na marquee: abre o ato / artefato do sinal com ele em foco
+    // sinal na marquee: abre o ato / artefato desta evidência que tem o sinal, com sinal e evidência marcados
     const si = e.target.closest("[data-si]");
-    if (si) { const a = (SIN[si.dataset.si]?.arts || []).find(x => CARTAS.some(c => c.cod === x)); if (a) abrir(a, "sinal", si.dataset.si); return; }
-    if (z && p.dataset.art) abrir(p.dataset.art, z.dataset.area === "sinais" ? "sinais" : "evidencia", p.dataset.ev);
+    if (si) {
+      const s = si.dataset.si, ev = p.dataset.ev, S = SIN[s]; if (!S) return;
+      const temS = c => c.sinais.some(x => x.cod === s);
+      const c = CARTAS.find(c => temS(c) && c.evid.some(x => x.cod === ev)) || CARTAS.find(temS)
+        || CARTAS.find(c => S.arts.includes(c.cod));
+      if (c) abrir(c.cod, "sinal", s, c.evid.some(x => x.cod === ev) ? ev : null);
+      return;
+    }
+    // aba de um ato / artefato: abre aquele; o resto da pasta abre o primeiro
+    const a = z && (z.dataset.art || p.dataset.art);
+    if (a) abrir(a, z.dataset.area === "fontes" ? "fontes" : z.dataset.area === "sinais" ? "sinais" : "evidencia", p.dataset.ev);
   }
 });
 ROOT.addEventListener("keydown", e => {
@@ -584,31 +592,36 @@ function montarEvs() {
   }).sort((a, b) => codN(a.cod) - codN(b.cod));
 }
 
+// Pasta: aba do código + abas dos atos / artefatos ligados; texto com o primeiro bloco em negrito;
+// barra com as fontes (dos atos / artefatos ligados) e a marquee dos sinais.
 function htmlPasta(e, k, onde = []) {
   const art = e.arts[0];
-  const ehAto = art && ehAtoC(art);
+  const fontes = new Set(e.arts.flatMap(c => c.fontes));
+  const [lead, rest] = primeiroBloco(e.txt || "", true);
+  const abaArt = c => `<button class="aba pasta-art" data-area="evidencia" data-art="${esc(c.cod)}"
+      data-dica="${esc(c.cod)} · ${ehAtoC(c) ? "Ato" : "Artefato"}" data-titulo="${esc(c.titulo)}"
+      aria-label="Abrir ${esc(c.cod)} · ${esc(c.titulo)}">${esc(c.cod)}</button>`;
   const steeps = e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("");
   const sins = e.sinais.map(s => { const v = vergeDe(s.tipo);
     return `<span class="sg" data-si="${esc(s.cod)}" title="${esc(v.nome)}"><span class="sg-cod${v.escura ? " escura" : ""}" style="--t:${v.t}">${esc(s.cod)}</span><span class="sg-tit">${esc(s.titulo)}</span></span><span class="ev-sep" aria-hidden="true"></span>`; }).join("");
   const zona = art ? `zona" tabindex="0` : "";
   return `
   <article class="pasta" style="--i:${k}" data-ev="${esc(e.cod)}" data-art="${art ? esc(art.cod) : ""}">
-    <div class="pasta-aba">${esc(e.cod)}</div>
+    <nav class="abas pasta-abas" aria-label="${esc(e.cod)} e atos / artefatos ligados">
+      <span class="aba pasta-cod">${esc(e.cod)}</span>${e.arts.map(abaArt).join("")}
+    </nav>
     <div class="pasta-corpo">
-      <header class="pasta-cab ${zona}" data-area="evidencia"${art ? ` aria-label="${esc(e.cod)} · abrir ${esc(art.cod)} ${esc(art.titulo)}"` : ""}>
-        <div class="dados">
-          <span class="codigo">${art ? `${esc(art.cod)} · ${ehAto ? "ato" : "artefato"}` : "sem ato / artefato"}</span>
-          <span class="pasta-steeps">${steeps}</span>
+      <div class="pasta-txt ${zona}" data-area="evidencia"${art ? ` aria-label="${esc(e.cod)} · abrir ${esc(art.cod)}"` : ""}>
+        <div class="pasta-steeps">${steeps}</div>
+        <p><strong>${esc(lead)}</strong>${esc(rest)}</p>
+      </div>
+      <footer class="pasta-barra">
+        <div class="pasta-fontes ${zona}" data-area="fontes" aria-label="${fontes.size} fontes">
+          <span class="n">${fontes.size}</span><span class="r versal">Fontes</span>
         </div>
-        <h3 class="pasta-titulo${art ? "" : " cod"}">${esc(art ? art.titulo : e.cod)}</h3>
-      </header>
-      ${e.sinais.length
-        ? `<div class="zona mq" data-area="sinais" tabindex="0" aria-label="${e.sinais.length} ${e.sinais.length === 1 ? "sinal" : "sinais"}: ${esc(e.sinais.map(s => s.cod + " " + s.titulo).join(", "))}. Arraste para os lados."><div class="mq-trilho">${sins}</div></div>`
-        : `<div class="mq-vazio">sem sinais ligados</div>`}
-      <div class="pasta-txt ${zona}" data-area="evidencia"><p>${esc(e.txt)}</p></div>
-      <footer class="pasta-pe">
-        <span>${pl(e.sinais.length, "sinal", "sinais")}</span>
-        <span>${e.arts.length > 1 ? `+${e.arts.length - 1} ${e.arts.length === 2 ? "ato / artefato" : "atos / artefatos"}` : ""}</span>
+        ${e.sinais.length
+          ? `<div class="zona mq" data-area="sinais" tabindex="0" aria-label="${e.sinais.length} ${e.sinais.length === 1 ? "sinal" : "sinais"}: ${esc(e.sinais.map(s => s.cod + " " + s.titulo).join(", "))}. Arraste para os lados."><div class="mq-trilho">${sins}</div></div>`
+          : `<div class="mq-vazio">sem sinais ligados</div>`}
       </footer>
     </div>
     ${onde.length ? `<p class="achado">encontrado em ${onde.map(o => `<b>${esc(o)}</b>`).join(" ")}</p>` : ""}
@@ -628,10 +641,6 @@ function desenharArquivo(foca) {
   box.innerHTML = `
     <div class="arq-abas" role="tablist" aria-label="Blocos STEEP">${abas}</div>
     <section class="arq-painel" id="arq-painel" role="tabpanel" aria-labelledby="arq-aba-${SECAO}" style="--c:var(--${d.matiz});--cv:var(--${d.matiz}-vivo)">
-      <header class="arq-cab">
-        <p class="arq-rot">Evidências:<br>Arquivo STEEP<br>-<br>Seção ${n2(SECAO + 1)}<br>${esc(d.nome)}<br>-</p>
-        <span class="codigo">${pl(lista.length, "evidência", "evidências")}</span>
-      </header>
       <div class="arq-grade">${lista.length ? lista.map(({ e, m }, k) => htmlPasta(e, k, m.onde)).join("")
         : `<p class="vazio">${BUSCA.length ? "Nenhuma evidência com essas palavras." : "Nenhuma evidência nesta seção ainda."}</p>`}</div>
     </section>`;
