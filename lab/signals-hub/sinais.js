@@ -58,18 +58,20 @@ const ESTILO_ARQ = `
 .pasta{position:relative;display:flex;flex-direction:column;min-width:0;opacity:0;transform:translateY(24px);
   animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(min(var(--i,0),12) * var(--tempo-escada))}
 .pasta-abas .aba.pasta-cod{--t:var(--papel);cursor:default;height:28px}
-.pasta-abas .aba.pasta-art{--t:var(--mata);color:var(--ouro-vivo)}
+.pasta-abas .aba.pasta-cod{flex:0 0 auto}
+.pasta-abas .aba.pasta-art{--t:var(--mata);color:var(--ouro-vivo);flex:0 1 auto;max-width:240px;
+  font-family:var(--grotesca);font-weight:500;font-size:12px;padding-right:24px}
+.pasta-abas .aba.pasta-art span{overflow:hidden;text-overflow:ellipsis}
 .pasta-corpo{background:var(--papel);display:flex;flex-direction:column;flex:1}
 .pasta-steeps{display:flex;gap:4px;margin-bottom:12px}
 .pasta-steeps span{font-size:10px;letter-spacing:.12em;font-weight:500;padding:1px 5px;border:1px solid currentColor;background:var(--st)}
 .pasta-txt{flex:1;padding:14px 18px 20px;font-size:15px;line-height:1.45}
 .pasta-txt strong{font-weight:600}
 .pasta .pasta-txt.zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
-.pasta-barra{display:flex;align-items:stretch;min-height:60px;border-top:1px solid var(--sobre-faixa)}
-.pasta-fontes{flex:0 0 auto;display:flex;align-items:flex-end;gap:10px;padding:8px 14px 10px;background:var(--mata);color:var(--ouro-vivo);
+.pasta-barra{display:flex;align-items:stretch;height:40px;border-top:1px solid var(--sobre-faixa)}
+.pasta-fontes{flex:0 0 auto;display:flex;align-items:center;padding:0 12px;background:var(--mata);color:var(--ouro-vivo);
+  font-family:var(--mono);font-size:12px;white-space:nowrap;
   transition:background 250ms var(--curva-pouso),color 250ms var(--curva-pouso)}
-.pasta-fontes .n{font-size:42px;line-height:.82;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.pasta-fontes .r{align-self:flex-start}
 .pasta-fontes.zona:hover{background:var(--ouro-vivo);color:var(--mata)}
 .pasta-barra .mq,.pasta-barra .mq-vazio{flex:1;min-width:0;height:auto;border:0}
 .sg{display:inline-flex;align-items:center;gap:8px;padding:0 18px 0 0;font-size:14px;font-weight:500;cursor:pointer}
@@ -600,7 +602,7 @@ function htmlPasta(e, k, onde = []) {
   const [lead, rest] = primeiroBloco(e.txt || "", true);
   const abaArt = c => `<button class="aba pasta-art" data-area="evidencia" data-art="${esc(c.cod)}"
       data-dica="${esc(c.cod)} · ${ehAtoC(c) ? "Ato" : "Artefato"}" data-titulo="${esc(c.titulo)}"
-      aria-label="Abrir ${esc(c.cod)} · ${esc(c.titulo)}">${esc(c.cod)}</button>`;
+      aria-label="Abrir ${esc(c.cod)} · ${esc(c.titulo)}"><span>${esc(c.titulo || c.cod)}</span></button>`;
   const steeps = e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("");
   const sins = e.sinais.map(s => { const v = vergeDe(s.tipo);
     return `<span class="sg" data-si="${esc(s.cod)}" title="${esc(v.nome)}"><span class="sg-cod${v.escura ? " escura" : ""}" style="--t:${v.t}">${esc(s.cod)}</span><span class="sg-tit">${esc(s.titulo)}</span></span><span class="ev-sep" aria-hidden="true"></span>`; }).join("");
@@ -616,9 +618,7 @@ function htmlPasta(e, k, onde = []) {
         <p><strong>${esc(lead)}</strong>${esc(rest)}</p>
       </div>
       <footer class="pasta-barra">
-        <div class="pasta-fontes ${zona}" data-area="fontes" aria-label="${fontes.size} fontes">
-          <span class="n">${fontes.size}</span><span class="r versal">Fontes</span>
-        </div>
+        <div class="pasta-fontes ${zona}" data-area="fontes" aria-label="${fontes.size} fontes">${pl(fontes.size, "fonte", "fontes")}</div>
         ${e.sinais.length
           ? `<div class="zona mq" data-area="sinais" tabindex="0" aria-label="${e.sinais.length} ${e.sinais.length === 1 ? "sinal" : "sinais"}: ${esc(e.sinais.map(s => s.cod + " " + s.titulo).join(", "))}. Arraste para os lados."><div class="mq-trilho">${sins}</div></div>`
           : `<div class="mq-vazio">sem sinais ligados</div>`}
