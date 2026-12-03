@@ -94,7 +94,26 @@ const ESTILO_ARQ = `
 .sinc .ev{cursor:pointer}
 .sinc .ev:hover .ev-txt{text-decoration:underline;text-underline-offset:3px}
 .sinc .pasta-txt.zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
-.sin-mapa{position:sticky;top:var(--passo-2);background:var(--mata);color:var(--papel);padding:var(--passo-2) var(--passo-2) var(--passo-3)}
+.sin-lado{position:sticky;top:var(--passo-2);display:flex;flex-direction:column;gap:var(--passo-2);min-width:0}
+.sin-mapa{background:var(--mata);color:var(--papel);padding:var(--passo-2) var(--passo-2) var(--passo-3)}
+/* blocos de linhas unidas, como uma ficha: uma borda em volta e um fio entre as linhas */
+.sin-bloco{list-style:none;min-width:0;border:1px solid var(--sobre-faixa);background:var(--papel)}
+.sin-bloco:empty{display:none}
+.sin-bloco li+li{border-top:1px solid var(--sobre-faixa)}
+.sl-ev,.sl-art{display:flex;align-items:stretch;width:100%;height:40px;padding:0;border:0;background:var(--papel);color:var(--sobre-faixa);
+  font:500 14px/1 var(--grotesca);text-align:left;cursor:pointer;transition:background 200ms var(--curva-pouso)}
+.sl-cod{flex:0 0 64px;display:flex;align-items:center;padding:0 10px;border-right:1px solid var(--sobre-faixa);font:400 12px/1 var(--mono);letter-spacing:0}
+.sl-tira{width:6px;flex:0 0 auto;background:var(--st);border-right:1px solid var(--sobre-faixa)}
+.sl-ev .sl-txt,.sl-art .sl-nome{align-self:center;padding:0 12px}
+.sl-nome{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sl-art svg{align-self:center;width:18px;height:10px;flex:0 0 auto;margin-right:12px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform 200ms var(--curva-pouso)}
+.sl-art:hover svg,.sl-art:focus-visible svg{transform:translateX(3px)}
+.sl-art:hover,.sl-art:focus-visible{background:color-mix(in oklch,var(--papel),var(--c) 45%);outline:none}
+.sl-txt{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.sl-txt span{display:inline-block;white-space:nowrap;transform:translateX(0);transition:transform var(--dur,300ms) linear}
+.sl-ev.corre .sl-txt span{transform:translateX(var(--desloc,0px))}
+.sl-ev.corre .sl-txt,.sl-ev.cabe .sl-txt{-webkit-mask-image:none;mask-image:none}
+.sl-ev:hover,.sl-ev:focus-visible{background:color-mix(in oklch,var(--papel),var(--c) 45%);outline:none}
 .sm-campo{position:relative;aspect-ratio:1/1;margin:0 8%}
 .sm-campo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .sm-campo line{stroke:var(--ouro-vivo);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.4}
@@ -107,14 +126,10 @@ const ESTILO_ARQ = `
 .sm-no.n2{opacity:.7}
 .sm-no.on{background:var(--ouro-vivo);color:var(--mata);font-size:14px;z-index:1}
 .sm-no:hover,.sm-no:focus-visible{background:var(--ouro-vivo);color:var(--mata);opacity:1;outline:none;z-index:2}
-.sm-abrir{display:inline-flex;align-items:center;gap:10px;margin-top:var(--passo-2);padding:8px 12px;border:1px solid currentColor;
-  background:none;color:var(--papel);font:500 11px/1.2 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;text-align:left}
-.sm-abrir svg{width:18px;height:10px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.4}
-.sm-abrir:hover,.sm-abrir:focus-visible{background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo);outline:none}
 .sm-vazio{font-family:var(--serifa);font-style:italic;font-size:22px}
 @media (max-width:900px){
   .sin-layout{grid-template-columns:1fr}
-  .sin-mapa{position:static;order:-1}
+  .sin-lado{position:static;order:-1}
   .sm-campo{aspect-ratio:4/3;margin:0 6%}
 }
 @media (max-width:520px){
@@ -763,7 +778,11 @@ function desenharSinais(foca) {
       <div class="sin-layout">
         <div class="arq-grade">${lista.length ? lista.map(({ s, m }, k) => htmlSinal(s, k, m.onde)).join("")
           : `<p class="vazio">${BUSCA.length ? "Nenhum sinal com essas palavras." : "Nenhum sinal neste domínio ainda."}</p>`}</div>
-        <aside class="sin-mapa" id="sin-mapa" aria-live="polite"></aside>
+        <div class="sin-lado">
+          <aside class="sin-mapa" id="sin-mapa" aria-live="polite"></aside>
+          <ul class="sin-bloco" id="sin-arts" aria-label="Atos e artefatos do sinal"></ul>
+          <ul class="sin-bloco" id="sin-evs" aria-label="Evidências do sinal"></ul>
+        </div>
       </div>
     </section>`;
   box.querySelectorAll(".mq[data-area]").forEach(ligarMarquee);
@@ -776,6 +795,18 @@ function desenharSinais(foca) {
 function desenharMapaSinal() {
   const el = ROOT.getElementById("sin-mapa"); if (!el) return;
   const S = SIN[SEL];
+  // atos e artefatos em que o sinal aparece (pode ser mais de um)
+  const la = ROOT.getElementById("sin-arts");
+  if (la) la.innerHTML = S ? CARTAS.filter(c => c.sinais.some(x => x.cod === SEL) || S.arts.includes(c.cod)).map(c =>
+    `<li><button type="button" class="sl-art" data-art="${esc(c.cod)}" aria-label="Abrir ${esc(c.titulo)} com ${esc(SEL)}">
+      <span class="sl-cod">${esc(c.cod)}</span><span class="sl-nome">${esc(c.titulo)}</span>${SETA}</button></li>`).join("") : "";
+  // lista das evidências do sinal: só o trecho em negrito, numa linha que corre no hover
+  const lst = ROOT.getElementById("sin-evs");
+  if (lst) lst.innerHTML = S ? S.evid.map(c => EVID[c]).filter(Boolean).map(e => {
+    const d = steepDe(e.steep[0] || "");
+    return `<li><button type="button" class="sl-ev" data-ev="${esc(e.cod)}" aria-label="${esc(e.cod)} · ${esc(e.txt)}">
+      <span class="sl-cod">${esc(e.cod)}</span><span class="sl-tira" style="--st:var(--${d ? d.matiz : "papel"})"></span>
+      <span class="sl-txt"><span>${esc(primeiroBloco(e.txt || "", true)[0])}</span></span></button></li>`; }).join("") : "";
   if (!S) { el.innerHTML = `<p class="sm-vazio">Escolha um sinal para ver as correlações.</p>`; return; }
   const pos = { [SEL]: { x: 50, y: 50, n: 0 } };
   const n1 = vizinhos(SEL);
@@ -799,11 +830,8 @@ function desenharMapaSinal() {
   const nos = cods.map(c => { const v = vergeDe(SIN[c].tipo), p = pos[c];
     return `<button type="button" class="sm-no${c === SEL ? " on" : ""} n${p.n}" data-no="${esc(c)}" data-x="${p.x}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;--t:${v.t}"
       data-dica="${esc(c)} · ${esc(v.nome)}" data-titulo="${esc(SIN[c].titulo)}" aria-label="${esc(c)} · ${esc(SIN[c].titulo)}"><i></i><span>${esc(c)}</span></button>`; }).join("");
-  const art = CARTAS.find(c => c.sinais.some(x => x.cod === SEL)) || CARTAS.find(c => S.arts.includes(c.cod));
   el.setAttribute("aria-label", `Correlações de ${SEL}: ${n1.length ? n1.join(", ") : "nenhuma"}`);
-  el.innerHTML = `
-    <div class="sm-campo"><svg aria-hidden="true"></svg>${nos}</div>
-    ${art ? `<button type="button" class="sm-abrir" data-art="${esc(art.cod)}" aria-label="Abrir ${esc(art.titulo)} com ${esc(SEL)}">${esc(art.titulo)}${SETA}</button>` : ""}`;
+  el.innerHTML = `<div class="sm-campo"><svg aria-hidden="true"></svg>${nos}</div>`;
   arrumaMapa();
   roSinal.observe(el.querySelector(".sm-campo"));
 }
@@ -857,7 +885,9 @@ function escolheSecao(k, foca) {
 ROOT.getElementById("arquivo").addEventListener("click", e => {
   const b = e.target.closest(".arq-aba"); if (b) return escolheSecao(+b.dataset.secao);
   const no = e.target.closest(".sm-no"); if (no) return selecionaSinal(no.dataset.no);
-  const ab = e.target.closest(".sm-abrir"); if (ab) return abrir(ab.dataset.art, "sinal", SEL);
+  const ab = e.target.closest(".sl-art"); if (ab) return abrir(ab.dataset.art, "sinal", SEL);
+  const le = e.target.closest(".sl-ev"); // evidência da lista: abre o ato com sinal e evidência marcados
+  if (le) { const c = cartaDoSinal(SEL, le.dataset.ev); if (c) abrir(c.cod, "sinal", SEL, c.evid.some(x => x.cod === le.dataset.ev) ? le.dataset.ev : null); return; }
   const sc = e.target.closest(".sinc"); if (!sc) return;
   const s = sc.dataset.sinal;
   const ev = e.target.closest("[data-ev]");
@@ -865,6 +895,19 @@ ROOT.getElementById("arquivo").addEventListener("click", e => {
   const tab = e.target.closest(".pasta-art"); if (tab) return abrir(tab.dataset.art, "sinal", s);
   if (e.target.closest("[data-area]")) selecionaSinal(s);
 });
+// lista de evidências: a linha cortada corre até o fim no hover (ou no foco) e volta ao sair
+function correLinha(b, vai) {
+  const caixa = b.querySelector(".sl-txt"), sp = caixa && caixa.firstElementChild; if (!sp) return;
+  const falta = sp.scrollWidth - caixa.clientWidth;
+  if (!vai || falta <= 2) { b.style.setProperty("--dur", "300ms"); b.classList.remove("corre"); if (falta <= 2) b.classList.add("cabe"); return; }
+  b.style.setProperty("--desloc", -falta - 4 + "px");
+  b.style.setProperty("--dur", (reduz ? 0 : Math.max(500, falta * 22)) + "ms");
+  b.classList.add("corre");
+}
+ROOT.getElementById("arquivo").addEventListener("pointerover", e => { const b = e.target.closest(".sl-ev"); if (b && !b.classList.contains("corre")) correLinha(b, true); });
+ROOT.getElementById("arquivo").addEventListener("pointerout", e => { const b = e.target.closest(".sl-ev"); if (b && !b.contains(e.relatedTarget)) correLinha(b, false); });
+ROOT.getElementById("arquivo").addEventListener("focusin", e => { const b = e.target.closest(".sl-ev"); if (b) correLinha(b, true); });
+ROOT.getElementById("arquivo").addEventListener("focusout", e => { const b = e.target.closest(".sl-ev"); if (b) correLinha(b, false); });
 ROOT.getElementById("arquivo").addEventListener("keydown", e => {
   if (!e.target.closest(".arq-aba")) return;
   const cur = VISTA === "sinais" ? SECAO_S : SECAO;
