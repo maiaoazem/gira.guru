@@ -1,6 +1,7 @@
 /* =====================================================================
    Módulo de sinais · Outra Coisa é Possível
-   Arquivo único: estilo, comportamento e cópia de reserva dos dados.
+   Arquivo único: estilo e comportamento. Os dados vêm da planilha do Google;
+   se ela não responder, dos CSVs ao lado deste arquivo (a-a.csv, e.csv, s.csv).
 
    Uso em qualquer página da gira.:
 
@@ -30,13 +31,6 @@ if (!document.getElementById("ocp-sinais-fontes")) {
 }
 
 const ESTILO = "\n\n:host,.raiz{\n  --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414;\n  --sobre-faixa:#141414; --papel:#fbf8f4; --tinta:#141414; --mata:#1b211d;\n  --rosa:#ffc4e1; --rosa-vivo:#ff3d9a; --rosa-tipo:#b0105f;\n  --ouro:#ffe78f; --ouro-vivo:#ffc414; --ouro-tipo:#7a5800;\n  --turquesa:#9ff4ef; --turquesa-vivo:#00d2d3; --turquesa-tipo:#00626a;\n  --violeta:#e0c9ff; --violeta-vivo:#a855ff; --violeta-tipo:#6420c8;\n  --cobalto:#c7d0ff; --cobalto-vivo:#2a3cff; --cobalto-tipo:#1a2ad6;\n  --vermelho:#ffbfb5; --vermelho-vivo:#ff3b2f; --verde:#c3f5a6; --vermelho-tinta:#b01f14; --verde-tinta:#17692c; --tempo-passagem:900ms; --verde-vivo:#2fcf5a; --mata-vivo:#000000;\n  --destroy:#3a272b; --destroy-vivo:#6e2a38; /* cinza quase preto puxado para o bordô */\n  --grotesca:\"Instrument Sans\",\"Helvetica Neue\",Arial,sans-serif;\n  --serifa:\"Cormorant Garamond\",Garamond,Georgia,serif;\n  --mono:\"Courier Prime\",\"Courier New\",monospace;\n  --passo-1:8px; --passo-2:16px; --passo-3:28px; --passo-4:48px; --passo-5:96px;\n  --tempo-abre:700ms; --tempo-fecha:450ms; --tempo-escada:70ms;\n  --curva-portal:cubic-bezier(0.7,0,0.2,1); --curva-pouso:cubic-bezier(0.2,0.7,0.2,1);\n}\n*{box-sizing:border-box;margin:0;padding:0;font-family:inherit}\n:host,.raiz{display:block;background:var(--fundo);color:var(--texto)}\n:host,.raiz{font-family:var(--grotesca);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased}\n\n/* ---------- navegador ---------- */\n.nav{padding:var(--passo-4) var(--passo-3) var(--passo-5)}\n.nav-barra{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--passo-2) var(--passo-4);\n  border-top:1px solid var(--fio);padding-top:var(--passo-2);margin-bottom:var(--passo-4)}\n.nav-cont{font-family:var(--mono);font-size:14px;color:var(--texto-suave)}\n.versal{font-size:12px;line-height:1.3;font-weight:500;letter-spacing:.12em;text-transform:uppercase}\n\n/* seleção estilo ficha: caixas com fio e o círculo à mão */\n.sel{display:flex;border:1px solid currentColor}\n.sel > *{position:relative;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}\n.sel > * + *{border-left:1px solid currentColor}\n.sel .circ{position:absolute;inset:-7px -6px;width:calc(100% + 12px);height:calc(100% + 14px);pointer-events:none;\n  overflow:visible;opacity:0}\n.sel .circ path{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260}\n.sel [aria-pressed=\"true\"] .circ,.sel .on .circ{opacity:1}\n.sel [aria-pressed=\"true\"] .circ path,.sel .on .circ path{animation:risca var(--tempo-abre) var(--curva-pouso) forwards}\n@keyframes risca{to{stroke-dashoffset:0}}\n\n.legendas{margin-left:auto;display:grid;gap:8px}\n.legenda-verge{display:flex;flex-wrap:wrap;gap:6px 14px}\n.legenda-verge b{font-weight:500;color:var(--texto-suave);min-width:62px}\n.legenda-verge span{display:inline-flex;align-items:center;gap:6px}\n.legenda-verge i{display:inline-block;width:12px;height:12px}\n\n.busca{flex:1 1 300px;max-width:460px}\n.busca-campo{position:relative;display:flex;border:1px solid var(--fio)}\n.busca input{flex:1;min-width:0;border:0;background:transparent;color:var(--texto);font:400 16px/1.2 var(--grotesca);\n  padding:6px 12px;height:31px;outline:none;-webkit-appearance:none;appearance:none}\n.busca input::-webkit-search-cancel-button{display:none}\n.busca input::placeholder{color:var(--texto-suave)}\n.busca-campo:focus-within{outline:1px solid var(--fio);outline-offset:2px}\n.busca-campo button{border:0;border-left:1px solid var(--fio);background:none;color:var(--texto);font:400 20px/1 var(--grotesca);\n  width:34px;cursor:pointer}\n.busca-campo button:hover{background:var(--mata);color:var(--ouro-vivo)}\n.busca-res{font-family:var(--mono);font-size:14px;color:var(--texto-suave);padding-bottom:6px}\n.achado{margin-top:10px;font-family:var(--mono);font-size:12px;line-height:1.4;color:var(--texto-suave)}\n.achado b{font-weight:400;background:var(--ouro-vivo);color:var(--tinta);padding:0 3px}\n/* carrossel horizontal: arrastar, rolar ou setas; sempre na horizontal */\n.grade{--larg:380px;display:flex;align-items:stretch;gap:var(--passo-3);\n  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;\n  margin-inline:calc(var(--passo-3) * -1);padding:0 var(--passo-3) var(--passo-2);scroll-padding-inline:var(--passo-3);\n  scrollbar-width:none;cursor:grab}\n.grade::-webkit-scrollbar{display:none}\n.grade.arrastando{cursor:grabbing;scroll-snap-type:none;user-select:none;-webkit-user-select:none}\n.grade.arrastando *{pointer-events:none}\n.grade > .carta{flex:0 0 var(--larg);width:var(--larg);min-width:0;scroll-snap-align:start}\n.grade > .vazio{flex:1}\n.grade-fim{flex:0 0 1px}\n.setas{display:flex;margin-left:auto;align-self:flex-end;border:1px solid var(--fio)}\n.setas button{width:44px;height:31px;border:0;background:none;color:var(--texto);cursor:pointer;display:grid;place-items:center}\n.setas button + button{border-left:1px solid var(--fio)}\n.setas button:hover:not(:disabled){background:var(--mata);color:var(--ouro-vivo)}\n.setas button:disabled{color:var(--texto-suave);opacity:.4;cursor:default}\n.setas svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4}\n.vazio{font-family:var(--serifa);font-style:italic;font-size:24px}\n\n/* ---------- carta / pasta ---------- */\n.carta{--c:var(--rosa);--cv:var(--rosa-vivo);position:relative;color:var(--sobre-faixa);\n  opacity:0;transform:translateY(24px);animation:sobe var(--tempo-abre) var(--curva-portal) forwards;\n  animation-delay:calc(var(--i,0) * var(--tempo-escada))}\n@keyframes sobe{to{opacity:1;transform:none}}\n\n/* abas: os sinais */\n.abas{display:flex;align-items:flex-end;gap:3px;height:34px;width:100%;overflow:hidden}\n.aba{--t:var(--papel);position:relative;display:flex;align-items:flex-end;height:28px;flex:1 1 0;min-width:0;max-width:84px;white-space:nowrap;\n  padding:0 20px 5px 10px;background:var(--t);color:var(--sobre-faixa);\n  font-family:var(--mono);font-size:12px;line-height:1;cursor:pointer;border:0;\n  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 100%,0 100%);\n  transition:height var(--tempo-fecha) var(--curva-portal)}\n.aba:hover,.aba:focus-visible{height:34px;outline:none;transition-duration:var(--tempo-abre)}\n.aba.escura{color:var(--rosa-vivo)}\n.aba.mais{--t:var(--tinta);color:var(--papel);flex:0 0 auto;padding-right:22px;letter-spacing:.04em}\n.aba-dica{position:fixed;left:0;top:0;z-index:50;width:max-content;max-width:280px;\n  background:var(--mata);color:var(--ouro-vivo);padding:6px 10px;font-family:var(--grotesca);\n  font-size:14px;font-weight:500;line-height:1.3;pointer-events:none;opacity:0;transform:translateY(calc(-100% + 4px));\n  transition:opacity 200ms,transform 200ms var(--curva-pouso)}\n.aba-dica b{display:block;font-family:var(--mono);font-weight:400;font-size:12px;color:var(--papel);margin-bottom:2px}\n.abas-wrap{position:relative}\n\n.carta{display:flex;flex-direction:column}\n.frente{background:var(--c);display:flex;flex-direction:column;flex:1}\n.frente .forcas{margin-top:auto}\n\n.zona{cursor:pointer;position:relative}\n.zona:focus-visible{outline:1px solid var(--sobre-faixa);outline-offset:-4px}\n\n/* cabeço */\n.cabeco{padding:14px 18px 18px}\n.dados{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}\n.codigo{font-family:var(--mono);font-size:14px;line-height:1.4}\n.carta .sel{font-size:11px;letter-spacing:.12em;font-weight:500;text-transform:uppercase;cursor:default}\n.carta .sel > *{cursor:inherit;padding:5px 10px}\n.cabeco{position:relative;z-index:2;overflow:visible}\n.titulo{position:relative;min-height:calc(2 * .98 * 40px);font-size:40px;line-height:.98;font-weight:500;letter-spacing:-.035em;font-stretch:86%;\n  transition:font-size var(--tempo-fecha) var(--curva-portal),font-stretch var(--tempo-fecha) var(--curva-portal),\n    color var(--tempo-fecha) var(--curva-portal),line-height var(--tempo-fecha) var(--curva-portal),\n    transform var(--tempo-fecha) var(--curva-portal)}\n/* no hover: o título cresce, quebra linha para dentro da imagem e fica branco */\n.titulo.uma{display:flex;align-items:center}\n.carta:hover .titulo,.carta:focus-within .titulo{font-size:var(--tam,78px);line-height:.9;font-stretch:100%;color:var(--it,var(--ouro));transform:translateY(var(--desce,0px));\n  transition-duration:var(--tempo-abre)}\n\n/* imagem: momento vivo, em monotom */\n.imagem{background:var(--cv);aspect-ratio:4/3;overflow:hidden;position:relative;\n  transition:background var(--tempo-abre) var(--curva-portal)}\n.imagem{z-index:1}\n.imagem img{width:100%;height:100%;object-fit:cover;display:block;filter:none;\n  transition:filter var(--tempo-fecha) var(--curva-portal)}\n/* em repouso: imagem colorida. No hover: escurece com a cor da carta (monotom) */\n.imagem::after{content:\"\";position:absolute;inset:0;background:var(--if,var(--rosa-tipo));mix-blend-mode:multiply;opacity:0;\n  pointer-events:none;transition:opacity var(--tempo-fecha) var(--curva-portal)}\n.carta:hover .imagem img,.carta:focus-within .imagem img{filter:grayscale(1) contrast(1.1) brightness(1.15);transition-duration:var(--tempo-abre)}\n.carta:hover .imagem::after,.carta:focus-within .imagem::after{opacity:1;transition-duration:var(--tempo-abre)}\n.imagem .sem{position:absolute;inset:0;display:flex;align-items:flex-end;padding:14px 18px;\n  font-family:var(--mono);font-size:14px}\n.imagem .fig{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:12px;\n  background:var(--c);padding:2px 6px}\n\n/* marquee */\n.mq{border-top:1px solid var(--sobre-faixa);border-bottom:1px solid var(--sobre-faixa);\n  overflow:hidden;height:40px;display:flex;align-items:center;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}\n.mq.arrastando{cursor:grabbing}\n.mq-trilho{display:flex;align-items:center;white-space:nowrap;will-change:transform}\n.ev{display:inline-flex;align-items:center;gap:8px;padding:0 18px 0 0;font-size:14px;font-weight:500}\n.ev-cod{position:relative;font-family:var(--mono);font-weight:400;padding:2px 7px;background:var(--mata);color:var(--ouro-vivo)}\n.ev-steep{background:var(--st,transparent);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;\n  border:1px solid currentColor;padding:2px 6px}\n.ev-txt{font-weight:400;max-width:none}\n.ev-sep{display:inline-block;width:6px;height:6px;background:var(--sobre-faixa);margin:0 18px 0 0}\n\n/* descrição */\n.desc{padding:16px 18px 20px;font-size:15px;line-height:1.45}\n.desc p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}\n.desc strong{font-weight:600}\n\n/* forças */\n.forcas{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--sobre-faixa)}\n.forca{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:10px 18px 12px;min-height:88px}\n.forca + .forca{border-left:1px solid var(--sobre-faixa)}\n.forca .n{font-size:64px;line-height:.82;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}\n.forca .r{align-self:flex-start}\n.forca.fontes{flex-direction:row}\n.forca.sinais{flex-direction:row-reverse;text-align:right}\n.forca.fontes .n{transition:color 200ms}\n.forca[data-par=\"noite\"]{background:var(--mata);color:var(--ouro-vivo)}\n.forca[data-par=\"coroa\"]{background:var(--violeta-tipo);color:var(--ouro-vivo)}\n.forca:hover{filter:none}\n.forca[data-par=\"noite\"]:hover{background:var(--ouro-vivo);color:var(--mata)}\n.forca[data-par=\"coroa\"]:hover{background:var(--ouro-vivo);color:var(--violeta-tipo)}\n.forca{transition:background 250ms var(--curva-pouso),color 250ms var(--curva-pouso)}\n\n.zona.descricao:hover,.zona.cabeco:hover{background:color-mix(in oklch,var(--c),var(--cv) 22%)}\n.zona{transition:background var(--tempo-fecha) var(--curva-portal)}\n\n/* ================= PÁGINA INTERNA ================= */\n.detalhe{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}\n.detalhe[hidden]{display:none}\n.det-esq{background:var(--c);color:var(--sobre-faixa);min-width:0}\n.det-dir{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 2fr;background:var(--mata);color:var(--papel);min-width:0}\n.det-ev,.det-si{overflow-y:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}\n.det-ev{padding:var(--passo-3) 14px var(--passo-4) var(--passo-3);border-right:1px solid #ffffff22}\n.det-si{padding:var(--passo-3) var(--passo-3) var(--passo-4) 14px}\n.det-rot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--passo-2)}\n.det-rot .codigo{color:var(--ouro-vivo)}\n\n/* esquerda */\n.esq-topo{display:flex;justify-content:space-between;align-items:center;padding:var(--passo-2) var(--passo-3);border-bottom:1px solid var(--sobre-faixa)}\n.voltar{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;padding:6px 0}\n.voltar svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform var(--tempo-fecha) var(--curva-portal)}\n.voltar:hover svg{transform:translateX(-6px)}\n.esq-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);border-bottom:1px solid var(--sobre-faixa)}\n.esq-cab{padding:var(--passo-2) var(--passo-3) var(--passo-3);display:flex;flex-direction:column;min-width:0}\n.esq-cab .dados{margin-bottom:var(--passo-4)}\n.esq-cab .dados{margin-bottom:var(--passo-3)!important}\n.esq-titulo{font-size:clamp(34px,3.3vw,56px);line-height:.92;font-weight:500;letter-spacing:-.04em;text-wrap:balance}\n.esq-img{aspect-ratio:auto;min-height:260px;height:100%;background:var(--cv);overflow:hidden}\n.esq-img{position:relative}\n.esq-img img{width:100%;height:100%;object-fit:cover;display:block}\n.galeria{position:absolute;inset:0}\n.galeria img,.galeria .sem{position:absolute;inset:0;opacity:0;transition:opacity var(--tempo-abre) var(--curva-portal)}\n.galeria img.on,.galeria .sem.on{opacity:1}\n.galeria[data-n=\"1\"] img,.galeria[data-n=\"1\"] .sem{opacity:1}\n.galeria-pontos{position:absolute;left:var(--passo-2);bottom:var(--passo-2);display:flex;gap:6px;z-index:2}\n.galeria-pontos button{width:14px;height:14px;padding:0;border:1px solid var(--papel);background:transparent;cursor:pointer;\n  box-shadow:0 0 0 1px var(--tinta);transition:background 250ms var(--curva-pouso)}\n.galeria-pontos button.on{background:var(--papel)}\n.galeria-pontos button:hover:not(.on){background:color-mix(in oklch,var(--papel),transparent 50%)}\n.galeria-pontos button:focus-visible{outline:2px solid var(--ouro-vivo);outline-offset:2px}\n.esq-img .sem{display:flex;height:100%;align-items:flex-end;padding:14px var(--passo-3);font-family:var(--mono);font-size:14px}\n.esq-sub{font-family:var(--serifa);font-style:italic;font-weight:400;font-size:22px;line-height:1.15;\n  padding:0;margin-top:auto;padding-top:var(--passo-3);max-width:34ch;text-wrap:balance}\n.esq-desc{padding:0;font-size:17px;line-height:1.5;max-width:62ch}\n.esq-desc strong{font-weight:600}\n.bloco{border-top:1px solid var(--sobre-faixa);padding:var(--passo-2) var(--passo-3) var(--passo-4)}\n.bloco-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--passo-2)}\n.fontes-lista{list-style:none;counter-reset:f}\n.fontes-lista li{counter-increment:f;border-top:1px solid color-mix(in oklch,var(--sobre-faixa),transparent 75%)}\n.fontes-lista li:first-child{border-top:0}\n.fontes-lista a{display:flex;align-items:center;gap:14px;padding:10px 0;color:inherit;text-decoration:none;font-size:17px;font-weight:500}\n.fontes-lista a::before{content:counter(f,decimal-leading-zero);font-family:var(--mono);font-weight:400;font-size:14px;width:2ch}\n.fontes-lista a span{flex:1;overflow-wrap:anywhere}\n.fontes-lista a svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform var(--tempo-fecha) var(--curva-portal)}\n.fontes-lista a:hover svg{transform:translateX(6px)}\n.fontes-lista a:hover span{text-decoration:underline;text-underline-offset:3px}\n\n/* mapa de conexões */\n.mapa{position:relative;display:grid;grid-template-columns:auto 1fr auto;column-gap:0;padding-right:56px;min-height:120px}\n.mapa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}\n.mapa path{fill:none;stroke:var(--sobre-faixa);stroke-width:1;opacity:.32;transition:opacity 200ms,stroke-width 200ms}\n.mapa path.corr{stroke-dasharray:3 3}\n.mapa path.on{opacity:1;stroke-width:2}\n.m-col{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}\n.m-col.m-s{grid-column:3}\n.m-col.m-e{justify-content:space-around}\n.chip{--t:var(--papel);display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:0;background:var(--t);color:var(--sobre-faixa);\n  font-family:var(--mono);font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap;\n  transition:background 200ms var(--curva-pouso),color 200ms var(--curva-pouso)}\n.chip.escura{color:var(--rosa-vivo)}\n.chip small{font-family:var(--grotesca);font-size:11px;letter-spacing:.06em;font-weight:500;opacity:.8}\n.chip:hover,.chip:focus-visible,.chip.on{background:var(--mata);color:var(--ouro-vivo);outline:none}\n.chip.fora{opacity:.45;cursor:default}\n.mapa .chip{box-shadow:inset 0 0 0 1px var(--sobre-faixa)}\n.mapa .chip.on,.mapa .chip:hover{box-shadow:none}\n.mapa .m-s .chip{max-width:min(260px,30vw)}\n.mapa .m-s .chip small{display:block;overflow:hidden;min-width:0;flex:1;text-align:left}\n.mapa .m-s .chip small span{display:inline-block;white-space:nowrap;transform:translateX(0);\n  transition:transform var(--dur,0ms) linear}\n.mapa .m-s .chip.corre small span{transform:translateX(var(--desloc,0px))}\n.mapa .m-s .chip small{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}\n.mapa .m-s .chip.corre small,.mapa .m-s .chip.cabe small{-webkit-mask-image:none;mask-image:none}\n\n/* evidências (33%) */\n.evs{display:flex;flex-direction:column;gap:12px}\n.evc{--c:var(--papel);--cv:var(--papel);display:block;width:100%;text-align:left;border:0;padding:0;background:none;color:var(--sobre-faixa);cursor:pointer;font:inherit}\n.evc-aba{display:inline-flex;height:24px;align-items:flex-end;padding:0 22px 4px 10px;background:var(--c);font-family:var(--mono);font-size:12px;\n  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 100%,0 100%);transition:background var(--tempo-abre) var(--curva-portal)}\n.evc-corpo{display:block;background:var(--c);padding:10px 12px 14px;transition:background var(--tempo-abre) var(--curva-portal)}\n.evc-steeps{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}\n.evc-steeps span{font-size:10px;letter-spacing:.12em;font-weight:500;padding:1px 5px;border:1px solid currentColor;background:var(--st)}\n.evc-txt{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}\n.evc:hover .evc-corpo,.evc:hover .evc-aba{background:color-mix(in oklch,var(--c),var(--cv) 30%)}\n.evc.on .evc-aba,.evc.on .evc-corpo{background:var(--cv)}\n.evc.on .evc-txt{display:block;-webkit-line-clamp:unset;font-size:16px;line-height:1.45}\n.evc.on.claro{color:var(--papel)}\n.evc.on.claro .evc-steeps span{color:var(--sobre-faixa);border-color:var(--papel)}\n.evc:focus-visible{outline:1px solid var(--ouro-vivo);outline-offset:3px}\n\n/* sinais (66%) */\n.si-abas{position:relative;display:flex;align-items:flex-end;gap:3px;height:34px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;\n  padding-inline:15%}\n.si-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:var(--passo-2)}\n.si-nav button{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid #ffffff55;background:none;\n  color:var(--papel);font:500 12px/1 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}\n.si-nav button svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4}\n.si-nav button:hover:not(:disabled){background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo)}\n.si-nav button:disabled{opacity:.3;cursor:default}\n.si-nav .codigo{color:var(--ouro-vivo);font-size:14px}\n.copiar{align-self:flex-start;margin-top:6px;padding:5px 9px;border:1px solid currentColor;background:none;color:var(--papel);font:500 11px/1 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}\n.link-codigo{padding:0;border:0;background:none;color:inherit;font-family:var(--mono);font-size:14px;line-height:1.4;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}\n.link-codigo:hover,.link-codigo:focus-visible{text-decoration-thickness:2px;outline:none}\n.copiar:hover,.copiar:focus-visible{background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo);outline:none}\n.si-abas::-webkit-scrollbar{display:none}\n.si-abas{cursor:grab}\n.si-abas.arrastando{cursor:grabbing;user-select:none;-webkit-user-select:none}\n.si-abas.arrastando .aba{pointer-events:none}\n.si-abas .aba{flex:0 0 auto;min-width:66px;max-width:none}\n.si-abas .aba.on{height:34px}\n.si-card{background:var(--papel);color:var(--sobre-faixa)}\n.si-faixas{background:var(--c)}\n.si-faixas .topo{display:flex;justify-content:space-between;align-items:center;padding:14px var(--passo-3);min-height:56px}\n.si-faixas .topo .versal{font-size:14px}\n.si-faixas i{display:block;height:8px;background:var(--cv)}\n.si-faixas i:nth-child(3){background:var(--c);height:6px}\n.si-faixas i:nth-child(4){height:4px}\n.si-faixas.escura{color:var(--rosa-vivo)}\n.si-corpo{padding:var(--passo-3) var(--passo-3) var(--passo-4)}\n.si-titulo{font-size:clamp(34px,3.4vw,56px);line-height:.96;font-weight:500;letter-spacing:-.035em;text-wrap:balance;margin-bottom:var(--passo-4)}\n.ficha{border-top:1px solid var(--sobre-faixa)}\n.ficha > div{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sobre-faixa)}\n.ficha dd{display:flex;flex-wrap:wrap;gap:6px}\n.chip.contorno{background:transparent;box-shadow:inset 0 0 0 1px var(--sobre-faixa)}\n.chip.contorno:hover,.chip.contorno.on{box-shadow:none;background:var(--mata);color:var(--ouro-vivo)}\n.si-texto{margin-top:var(--passo-4);font-size:22px;line-height:1.35;letter-spacing:-.01em;max-width:52ch}\n.si-texto::before{content:\"\";display:block;border-top:1px solid var(--sobre-faixa);margin-bottom:var(--passo-2)}\n.si-card.entra{animation:siEntra var(--tempo-abre) var(--curva-pouso)}\n@keyframes siEntra{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}\n\n@media (max-width:900px){\n  .detalhe{grid-template-columns:1fr}\n  .si-texto{font-size:19px}\n  .det-dir{position:static;height:auto;display:flex;flex-direction:column}\n  .det-ev,.det-si{overflow:visible}\n  .det-si{order:1;padding:var(--passo-3) var(--passo-2) var(--passo-4)}\n  .det-ev{order:2;padding:var(--passo-3) var(--passo-2) var(--passo-4);border-right:0;border-top:1px solid #ffffff22}\n  .esq-topo,.esq-cab,.bloco{padding-left:var(--passo-2);padding-right:var(--passo-2)}\n  .ficha > div{grid-template-columns:110px minmax(0,1fr)}\n}\n\n@media (max-width:640px){\n  .esq-hero{grid-template-columns:1fr}\n  .esq-img{aspect-ratio:3/2;height:auto;min-height:0}\n}\n@media (max-width:520px){\n  .nav{padding:var(--passo-3) var(--passo-2) var(--passo-4)}\n  /* mobile: a carta fica no centro da tela e as outras correm para os lados */\n  .grade{--larg:min(82vw,380px);margin-inline:calc(var(--passo-2) * -1);gap:var(--passo-2);\n    padding-inline:calc((100vw - var(--larg)) / 2);scroll-padding-inline:0}\n  .grade > .carta{scroll-snap-align:center}\n  .setas{display:none}\n  .legendas{margin-left:0}\n}\n@media (prefers-reduced-motion:reduce){\n  *,*::before,*::after{animation:none!important;transition:none!important}\n  .carta{opacity:1;transform:none}\n  .sel .circ path{stroke-dashoffset:0}\n}\n";
-
-// Cópia de reserva da planilha: usada só se o Google não responder.
-const RESERVA = {
-"a": "#,A-A,Title,Subtitle,Description,Evidences,sources,Image,Image Source,other-images,other-images-source,order\nA-001,artifact,Drones com Fio,\"Drones ligados ao operador por um cabo de fibra óptica, imunes ao bloqueio de sinal, mudam a forma da guerra\",\"Um cabo físico de 30 a 50 km substitui o rádio, e o bloqueio de sinal perde efeito. A guerra eletrônica se espalhou pela frente ucraniana e deixou os drones sem fio vulneráveis. A Rússia lançou a sua versão em 2024; depois da repercussão nas redes sociais, um membro de uma rede de apoio à Ucrânia fez engenharia reversa e a DTU (Defense Tech for Ukrayne) viabilizou o primeiro uso ucraniano. São feitos com peças comerciais de uso duplo e impressão 3D. Não há defesa confiável e difundida \"\"além de se esconder\"\".\",E-001; E-002; E-003; E-004; E-005; E-006; E-007; E-008; ,https://en.majalla.com/node/331233/science-technology/how-fibre-optic-drones-are-reshaping-warfare; https://www.bbc.com/news/articles/c0r2ydlvk41o; https://www.arabnews.jp/en/middle-east/how-fiber-optic-drones-are-changing-the-face-of-modern-warfare-173992; https://en.wikipedia.org/wiki/Fiber_optic_drone; ,wired-drone.webp,https://en.wikipedia.org/wiki/Fiber_optic_drone#/media/File:UA_fiber-optic_FPV_drone_01.webp,wired-drone-2.webp; wired-drone-3.jpg; drone_pilot.jpg; ,https://www.bbc.com/news/articles/ckgn47e5qyno; https://www.arabnews.com/middle-east/how-fiber-optic-drones-are-changing-the-face-of-modern-warfare-2650668; ,1\nA-002,act,Maquiagem por Crianças,Crianças desenham sobre moldes de rosto e uma equipe de beleza traduz seus traços em maquiagem de moda,\"O projeto convidou crianças a desenhar nos moldes de rosto usados por maquiadores para planejar composições. Com os desenhos de origem publicados junto aos retratos reconhecemos os traços infantis na maquiagem, e uma leveza do possível nessa realidade. O projeto amplia a imaginação coletiva sobre o que pode aparecer num rosto, o que é ou não maquiagem e beleza, e como a arte facial pode ser feita e pensada. O gesto de ateliê está em deixar que algo surgido da brincadeira passe a orientar a técnica, inclusive quando o traço contraria hábitos do ofício. Tiziana Raimondo recriou os desenhos em rostos de modelos. Pierre-Emmanuel Testard fotografou a série, com direção criativa de Aurélie Joly e do Buro Nōto.\",E-009; E-010; E-011; E-012; E-013; ,https://www.designboom.com/art/draw-me-a-face-childrens-imagination-playful-makeup/; https://revistatop.com.mx/antes-de-limitar-la-imaginacion-draw-me-a-face/; https://visie.io/project/various-editorials-draw-me-a-face-part-1-2026;,draw-me-a-face.jpeg,https://visie.io/project/various-editorials-draw-me-a-face-part-1-2026,draw-me-a-face-2.jpg; draw-me-a-face-3.jpg; draw-me-a-face-4.jpg; draw-me-a-face-5.jpg,https://www.designboom.com/art/draw-me-a-face-childrens-imagination-playful-makeup/,",
-"s": "#,verge-type,title (AI),signal,acts / artifacts,evidences,correlations\nS-001,CONNECT,Retorno às Redes Cabeadas,\"Do sem fio como infraestrutura dominante para o fio físico como garantia de não-conectividade externa. Transposição: infraestruturas civis críticas também podem voltar ao cabo, como forma de resiliência e soberania. Menor acesso sem fio permitido em espaços, e maior controle de acessos no nível dos despositivos.\",A-001;,E-001; E-007;,\nS-002,CONSUME,Guerras como Laboratórios Globais,\"De guerras locais para guerras como laboratórios compartilhados globais: táticas migram de um conflito para outro. Os conflitos são necessários tanto para as vendas, quanto para as demonstrações, quanto para os testes.\",A-001;,E-002; E-003; E-008;,S-003;\nS-003,DEFINE,Guerra como Estado Constante,\"Da guerra feita de rupturas momentâneas para a guerra como um ciclo contínuo de relacionamento, avanços, adaptação, ameaças e contra-ameaças. A guerra como estado constante do presente, no mundo físico e virtual.\",A-001;,E-005;,\nS-004,CREATE,Pequenos Labs de Grandes Tecnologias,\"Das armas e tecnologias como produtos caros da indústria estatal e corporativa para a bricolagem com material civil, peças de uso duplo e impressão 3D.\",A-001;,E-003; E-004;,S-012;\nS-005,DESTROY,O Humano entre a Morte e a Vida,\"Quanto a destruição, a guerra, a violência e as catástrofes deixam de ser um evento e viram parte da paisagem global cotidiana, há a emergência de um humano apático e um humano \"\"revolucionário\"\".\",A-001;,E-007; E-008;,S-003;\nS-006,CONSUME,Guerra como Conteúdo,\"A câmera que mira na guerra também filma. A guerra também é feita para uma audiência: a imagem do ataque faz parte do ataque. A barreira para que cada ataque se torne conteúdo de mídia e monetizável é apenas ético e moral, e cada vez mais porosa e sob ataque. \",A-001;,E-008;,S-003;\nS-007,CONNECT,Guerra como Paisagem,\"A guerra se torna parte persistente da paisagem. São armas, patrulhas, destroços, câmeras, drones, fios, veículos de duplo uso. Se não há a guerra, há a sensação e a visualização de um pré ou pós guerra contínuo.\",A-001;,E-005; E-007;,S-003;\nS-008,DEFINE,Obsoleto como Reserva Estratégica,\"O obsoleto é redefinido como reserva estratégica: o que foi superado vira repertório disponível para sobreviver em um mundo em guerra, de constante vigilância e alta volatilidade.\",A-001;,E-001;,\nS-009,CREATE,Retorno às Redes Cabeadas,\"Transposição: infraestruturas civis críticas também podem voltar ao cabo, como forma de resiliência e soberania. Menor acesso sem fio permitido em espaços, e maior controle de acessos no nível dos despositivos.\",A-001;,E-001;,S-003;\nS-010,RELATE,A Força do Pensamento de Longa-Temporalidade,\"A capacidade de pensamento e estratégia de longo-prazo da China tem se mostrado sem precedentes, jogando o jogo longo em seus avanços tecnológicos, econômicos, sociais e ambientais.\",A-001;,E-002;,S-003;\nS-011,DEFINE,Guerra como Negócio Lucrativo,\"Os negócios da Guerra estão por toda parte, de forma mais amplamente reconhecida e celebrada.\",A-001;,E-004; E-003; E-002; E-006; E-008;,S-003;\nS-012,CREATE,Engenharia Reversa em Todos Lugares,\"Com a popularização da impressão 3D se juntando à popularização das IAs de alta capacidade computacional, o custo de reprodução de tecnologias físicas e digitais caiu espantosamente. Tudo parece a um passo de ser copiado, recriado, expandido.\",A-001;,E-003; E-004;,S-004;\nS-013,RELATE,Emergência de Grupos Organizados de Enfrentamento,\"Com ameaças reais se avolumando e se aproximando, a emergência de grupos paramilitares, ONGs e coletivos organizados de ação militar, revolucionária e socioeconômica é vibrante e exponencial.\",A-001;,E-003; ,S-003;",
-"e": "#,Description,STEEP #1,STEEP #2\nE-001,A guerra eletrônica se espalhou pela frente ucraniana e deixou os drones sem fio vulneráveis.,Tecnologia,\nE-002,\"Fabricantes chineses ofereciam versões de drones com fio às guerras antes da invasão em larga escala, mas não havia procura.\",Tecnologia,Economia\nE-003,\"A Rússia lançou a sua versão de um Drone sem Fio em 2024; depois da repercussão nas redes sociais, um membro de uma rede de apoio à Ucrânia fez engenharia reversa e a DTU (Defense Tech for Ukrayne) viabilizou o primeiro uso ucraniano.\",Tecnologia,Social\nE-004,\"O Drone sem Fio como uma arma simples e barata ameaça alvos muito mais caros e complexos. Ficam em espera ao longo de rotas por até 24h e atacam com cerca de 3 segundos de aviso. Entram em bunkers, trincheiras e áreas cobertas.\",Economia,\nE-005,\"Um morador diz que os mísseis pararam com o cessar-fogo e os drones começaram a vir no lugar deles. Com foguetes há 15s para chegar ao abrigo; com drones não há como saber; \"\"se você foge, ele te segue\"\".\",Social,Político\nE-006,\"A câmera do Drone de guerra permite escolher o alvo pela aparência, por exemplo pelo uniforme.\",Tecnologia,Social\nE-007,\"Na Ucrânia, cabos de fibra óptica para Drones com Fio cobrem campos, florestas e cidades; pássaros os usam em ninhos; animais, pessoas e veículos ficam enredados. Há um medo novo numa comunidade acostumada à guerra.\",Ecologia,Social\nE-008,O Hezbollah divulga vídeos editados dos ataques com trilha dramática; o exército israelense divulga vídeo de um ataque a um operador.,Social,Político"
-};
 
 // Vista por evidências: arquivo com abas STEEP; cada pasta é uma evidência
 const ESTILO_ARQ = `
@@ -81,6 +75,48 @@ const ESTILO_ARQ = `
 .mq-vazio{border-top:1px solid var(--sobre-faixa);border-bottom:1px solid var(--sobre-faixa);height:40px;display:flex;align-items:center;
   padding:0 18px;font-family:var(--mono);font-size:12px;color:var(--texto-suave)}
 .pasta .achado{color:var(--sobre-faixa)}
+/* vista por sinais */
+.arq-aba.escura{color:var(--rosa-vivo)}
+.arq-painel.escuro{color:var(--papel)}
+.arq-painel.escuro .sinc .achado{color:var(--papel)}
+.sin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%);gap:var(--passo-3);align-items:start}
+.sin-layout .arq-grade{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.sinc{position:relative;display:flex;flex-direction:column;min-width:0;color:var(--sobre-faixa);opacity:0;transform:translateY(24px);
+  animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(min(var(--i,0),12) * var(--tempo-escada))}
+.sinc .pasta-corpo{transition:box-shadow 250ms var(--curva-pouso)}
+.sinc.on .pasta-corpo{box-shadow:0 0 0 3px var(--mata)}
+.sinc.on .pasta-cod{--t:var(--mata);color:var(--ouro-vivo)}
+.sinc-topo{background:var(--cv);color:var(--sobre-faixa);padding:12px 18px 20px;display:flex;flex-direction:column;gap:16px}
+.sinc-topo.claro{color:var(--papel)}
+.sinc-titulo{font-size:30px;line-height:.98;font-weight:500;letter-spacing:-.035em;font-stretch:86%;text-wrap:balance}
+.sinc-faixas i{display:block;height:6px;background:var(--c)}
+.sinc-faixas i + i{height:3px;margin-top:3px;background:var(--cv)}
+.sinc .ev{cursor:pointer}
+.sinc .ev:hover .ev-txt{text-decoration:underline;text-underline-offset:3px}
+.sinc .pasta-txt.zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
+.sin-mapa{position:sticky;top:var(--passo-2);background:var(--mata);color:var(--papel);padding:var(--passo-2) var(--passo-2) var(--passo-3)}
+.sm-campo{position:relative;aspect-ratio:1/1;margin:0 8%}
+.sm-campo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sm-campo line{stroke:var(--ouro-vivo);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.4}
+.sm-campo line.on{opacity:1}
+.sm-no{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:stretch;padding:0;border:1px solid var(--ouro-vivo);
+  background:var(--mata);color:var(--papel);font:400 12px/1 var(--mono);cursor:pointer;white-space:nowrap;
+  transition:background 200ms var(--curva-pouso),color 200ms var(--curva-pouso)}
+.sm-no i{width:12px;background:var(--t)}
+.sm-no span{padding:5px 7px}
+.sm-no.n2{opacity:.7}
+.sm-no.on{background:var(--ouro-vivo);color:var(--mata);font-size:14px;z-index:1}
+.sm-no:hover,.sm-no:focus-visible{background:var(--ouro-vivo);color:var(--mata);opacity:1;outline:none;z-index:2}
+.sm-abrir{display:inline-flex;align-items:center;gap:10px;margin-top:var(--passo-2);padding:8px 12px;border:1px solid currentColor;
+  background:none;color:var(--papel);font:500 11px/1.2 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;text-align:left}
+.sm-abrir svg{width:18px;height:10px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.4}
+.sm-abrir:hover,.sm-abrir:focus-visible{background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo);outline:none}
+.sm-vazio{font-family:var(--serifa);font-style:italic;font-size:22px}
+@media (max-width:900px){
+  .sin-layout{grid-template-columns:1fr}
+  .sin-mapa{position:static;order:-1}
+  .sm-campo{aspect-ratio:4/3;margin:0 6%}
+}
 @media (max-width:520px){
   .arq-painel{padding:var(--passo-2) var(--passo-2) var(--passo-3);margin-inline:calc(var(--passo-2) * -1)}
   .arq-grade{grid-template-columns:1fr}
@@ -92,11 +128,11 @@ const VISTA_HTML = `
       <div class="sel versal" id="vista" role="group" aria-label="Ver por">
         <button data-v="cartas" aria-pressed="true"><span class="rot">Atos / artefatos</span>${CIRC_SVG}</button>
         <button data-v="evidencias" aria-pressed="false"><span class="rot">Evidências</span>${CIRC_SVG}</button>
-        <button data-v="sinais" aria-pressed="false" disabled title="Em breve"><span class="rot">Sinais</span><small>em breve</small>${CIRC_SVG}</button>
+        <button data-v="sinais" aria-pressed="false"><span class="rot">Sinais</span>${CIRC_SVG}</button>
       </div>
     </div>`;
 
-const MARCACAO = "<div class=\"nav\" id=\"navegador\" aria-label=\"Navegador de cartas de sinais\">\n  <div class=\"nav-barra\">" + VISTA_HTML + "\n    <div id=\"bloco-filtro\">\n      <div class=\"versal\" style=\"margin-bottom:8px\">Mostrar</div>\n      <div class=\"sel versal\" id=\"filtro\" role=\"group\" aria-label=\"Filtrar por tipo\">\n        <button data-f=\"todos\" aria-pressed=\"true\"><span class=\"rot\">Todos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"act\" aria-pressed=\"false\"><span class=\"rot\">Atos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"artifact\" aria-pressed=\"false\"><span class=\"rot\">Artefatos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n      </div>\n    </div>\n    <div class=\"busca\">\n      <label class=\"versal\" for=\"busca\" style=\"display:block;margin-bottom:8px\">Buscar</label>\n      <div class=\"busca-campo\">\n        <input id=\"busca\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"\n          placeholder=\"palavras em cartas, evidências e sinais\" aria-describedby=\"busca-res\">\n        <button type=\"button\" id=\"busca-limpa\" aria-label=\"Limpar busca\" hidden>&times;</button>\n      </div>\n    </div>\n    <div class=\"busca-res\" id=\"busca-res\" aria-live=\"polite\"></div>\n    <div class=\"setas\" id=\"setas\" role=\"group\" aria-label=\"Navegar cartas\">\n      <button type=\"button\" id=\"ant\" aria-label=\"Carta anterior\"><svg viewBox=\"0 0 18 10\"><path d=\"M17 5H1M5 1L1 5l4 4\"/></svg></button>\n      <button type=\"button\" id=\"prox\" aria-label=\"Próxima carta\"><svg viewBox=\"0 0 18 10\"><path d=\"M1 5h16M13 1l4 4-4 4\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"grade\" id=\"grade\" tabindex=\"0\" aria-label=\"Cartas (use as setas do teclado)\"></div>\n  <div class=\"arquivo\" id=\"arquivo\" hidden></div>\n</div>\n\n<section class=\"detalhe\" id=\"detalhe\" hidden aria-live=\"polite\">\n  <article class=\"det-esq\" id=\"det-esq\"></article>\n  <div class=\"det-dir\">\n    <section class=\"det-ev\" id=\"det-ev\" aria-label=\"Evidências\"></section>\n    <section class=\"det-si\" id=\"det-si\" aria-label=\"Sinais\"></section>\n  </div>\n</section>\n\n<!-- Cópia local dos dados: só é usada se a planilha do Google não responder. -->";
+const MARCACAO = "<div class=\"nav\" id=\"navegador\" aria-label=\"Navegador de cartas de sinais\">\n  <div class=\"nav-barra\">" + VISTA_HTML + "\n    <div id=\"bloco-filtro\">\n      <div class=\"versal\" style=\"margin-bottom:8px\">Mostrar</div>\n      <div class=\"sel versal\" id=\"filtro\" role=\"group\" aria-label=\"Filtrar por tipo\">\n        <button data-f=\"todos\" aria-pressed=\"true\"><span class=\"rot\">Todos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"act\" aria-pressed=\"false\"><span class=\"rot\">Atos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n        <button data-f=\"artifact\" aria-pressed=\"false\"><span class=\"rot\">Artefatos</span><svg class=\"circ\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\"><path d=\"M60 3 C88 2 98 12 97 21 C95 33 70 38 46 37 C20 36 3 30 3 19 C4 8 26 3 52 4 C60 4 66 6 70 9\"/></svg></button>\n      </div>\n    </div>\n    <div class=\"busca\">\n      <label class=\"versal\" for=\"busca\" style=\"display:block;margin-bottom:8px\">Buscar</label>\n      <div class=\"busca-campo\">\n        <input id=\"busca\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"\n          placeholder=\"palavras em cartas, evidências e sinais\" aria-describedby=\"busca-res\">\n        <button type=\"button\" id=\"busca-limpa\" aria-label=\"Limpar busca\" hidden>&times;</button>\n      </div>\n    </div>\n    <div class=\"busca-res\" id=\"busca-res\" aria-live=\"polite\"></div>\n    <div class=\"setas\" id=\"setas\" role=\"group\" aria-label=\"Navegar cartas\">\n      <button type=\"button\" id=\"ant\" aria-label=\"Carta anterior\"><svg viewBox=\"0 0 18 10\"><path d=\"M17 5H1M5 1L1 5l4 4\"/></svg></button>\n      <button type=\"button\" id=\"prox\" aria-label=\"Próxima carta\"><svg viewBox=\"0 0 18 10\"><path d=\"M1 5h16M13 1l4 4-4 4\"/></svg></button>\n    </div>\n  </div>\n  <div class=\"grade\" id=\"grade\" tabindex=\"0\" aria-label=\"Cartas (use as setas do teclado)\"></div>\n  <div class=\"arquivo\" id=\"arquivo\" hidden></div>\n</div>\n\n<section class=\"detalhe\" id=\"detalhe\" hidden aria-live=\"polite\">\n  <article class=\"det-esq\" id=\"det-esq\"></article>\n  <div class=\"det-dir\">\n    <section class=\"det-ev\" id=\"det-ev\" aria-label=\"Evidências\"></section>\n    <section class=\"det-si\" id=\"det-si\" aria-label=\"Sinais\"></section>\n  </div>\n</section>";
 
 function iniciar(HOST) {
 const MODO = (HOST.getAttribute("modo") || "completo").toLowerCase();
@@ -166,7 +202,15 @@ const lista = s => (s || "").split(/[;,]/).map(x => x.trim()).filter(Boolean);
 const col = (obj, re) => { const k = Object.keys(obj).find(k => re.test(k)); return k ? obj[k] : ""; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const local = chave => parseCSV(RESERVA[chave] || "");
+// Cópia local: os CSVs ao lado deste arquivo, usados só se a planilha do Google não responder.
+const CSV_LOCAL = { a: "a-a.csv", e: "e.csv", s: "s.csv" };
+async function local(chave) {
+  try {
+    const r = await fetch(`${BASE}${CSV_LOCAL[chave]}?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    return parseCSV(await r.text());
+  } catch (e) { console.warn(`Cópia local ${CSV_LOCAL[chave]} indisponível.`, e); return []; }
+}
 const qual = linhas => {
   const k = Object.keys(linhas[0] || {});
   if (k.includes("A-A")) return "a";
@@ -200,7 +244,7 @@ async function carregarTudo() {
       });
     }
   } catch (e) { console.warn("Planilha do Google indisponível; usando a cópia local.", e); }
-  ["a", "s", "e"].forEach(k => { if (!dados[k] || !dados[k].length) dados[k] = local(k); });
+  await Promise.all(["a", "s", "e"].map(async k => { if (!dados[k] || !dados[k].length) dados[k] = await local(k); }));
   // tira linhas sem código (linhas em branco no fim da planilha)
   ["a", "s", "e"].forEach(k => { dados[k] = dados[k].filter(l => (l["#"] || "").trim()); });
   return dados;
@@ -487,7 +531,7 @@ function bate(c) {
   }
   return { ok: true, onde: [...onde] };
 }
-function desenhar() { if (VISTA === "evidencias") desenharArquivo(); else desenharCartas(); }
+function desenhar() { if (VISTA === "evidencias") desenharArquivo(); else if (VISTA === "sinais") desenharSinais(); else desenharCartas(); }
 function desenharCartas() {
   const g = ROOT.getElementById("grade");
   const achadas = CARTAS.map(c => ({ c, m: bate(c) })).filter(x => x.m.ok);
@@ -549,9 +593,9 @@ function mostraDica(a) {
   dica.style.opacity = 1; dica.style.transform = "translateY(-100%)";
 }
 const escondeDica = () => { dica.style.opacity = 0; dica.style.transform = "translateY(calc(-100% + 4px))"; };
-ROOT.addEventListener("pointerover", e => mostraDica(e.target.closest(".aba")));
-ROOT.addEventListener("pointerout", e => { if (e.target.closest(".aba")) escondeDica(); });
-ROOT.addEventListener("focusin", e => mostraDica(e.target.closest(".aba")));
+ROOT.addEventListener("pointerover", e => mostraDica(e.target.closest(".aba, .sm-no")));
+ROOT.addEventListener("pointerout", e => { if (e.target.closest(".aba, .sm-no")) escondeDica(); });
+ROOT.addEventListener("focusin", e => mostraDica(e.target.closest(".aba, .sm-no")));
 ROOT.addEventListener("focusout", escondeDica);
 addEventListener("scroll", escondeDica, { passive: true });
 
@@ -648,25 +692,194 @@ function desenharArquivo(foca) {
   ROOT.getElementById("busca-res").textContent = BUSCA.length ? `${achadas.length} de ${EVS.length}` : "";
   if (foca) box.querySelector(".arq-aba[aria-selected=true]")?.focus();
 }
+/* ================= VISTA POR SINAIS ================= */
+// Arquivo com uma aba por domínio VERGE. Cada pasta é um sinal: código na aba, título no topo colorido,
+// marquee com as evidências e o texto. Ao lado, o mapa de correlações do sinal selecionado.
+let SECAO_S = 0, SINS = [], SEL = null;
+const VG = Object.entries(VERGE).map(([k, v]) => ({ k, ...v }));
+const TOPO_CLARO = { CONNECT: 1, CREATE: 1, CONSUME: 1, DESTROY: 1 }; // fundo vivo escuro: texto claro
+// correlações nos dois sentidos (S-002 → S-003 também liga S-003 a S-002)
+function vizinhos(cod) {
+  const v = new Set(SIN[cod]?.corr || []);
+  Object.values(SIN).forEach(s => { if (s.corr.includes(cod)) v.add(s.cod); });
+  v.delete(cod); return [...v].filter(c => SIN[c]).sort((a, b) => codN(a) - codN(b));
+}
+function montarSins() {
+  SINS = Object.values(SIN).filter(s => VERGE[s.tipo]).map(s => {
+    const arts = CARTAS.filter(c => s.arts.includes(c.cod));
+    const evs = s.evid.map(c => EVID[c]).filter(Boolean);
+    const partes = [
+      ["código", s.cod], ["VERGE", s.tipo + " " + VERGE[s.tipo].nome], ["título", s.titulo], ["sinal", s.texto],
+      ...evs.map(e => [e.cod, [e.cod, e.txt, ...e.steep].join(" ")]),
+      ...arts.map(c => [c.cod, [c.cod, c.titulo, c.subtitulo].join(" ")]),
+    ].map(([onde, t]) => ({ onde, t: normal(t || "") }));
+    return { ...s, arts, evs, partes };
+  }).sort((a, b) => codN(a.cod) - codN(b.cod));
+}
+
+function htmlSinal(s, k, onde = []) {
+  const v = vergeDe(s.tipo);
+  const [lead, rest] = primeiroBloco(s.texto || "", true);
+  const abaArt = c => `<button class="aba pasta-art" data-art="${esc(c.cod)}"
+      data-dica="${esc(c.cod)} · ${ehAtoC(c) ? "Ato" : "Artefato"}" data-titulo="${esc(c.titulo)}"
+      aria-label="Abrir ${esc(c.titulo)} com ${esc(s.cod)}"><span>${esc(c.titulo || c.cod)}</span></button>`;
+  const evs = s.evs.map(e => `<span class="ev" data-ev="${esc(e.cod)}"><span class="ev-cod">${esc(e.cod)}</span>${
+      e.steep.map(x => { const d = steepDe(x); return `<span class="ev-steep" style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("")}${
+      e.txt ? `<span class="ev-txt">${esc(e.txt.length > 90 ? e.txt.slice(0, 88).replace(/\s+\S*$/, "") + "…" : e.txt)}</span>` : ""
+    }</span><span class="ev-sep" aria-hidden="true"></span>`).join("");
+  return `
+  <article class="sinc${s.cod === SEL ? " on" : ""}" style="--i:${k};--c:var(--${v.m});--cv:var(--${v.m}-vivo)" data-sinal="${esc(s.cod)}">
+    <nav class="abas pasta-abas" aria-label="${esc(s.cod)} e atos / artefatos ligados">
+      <span class="aba pasta-cod">${esc(s.cod)}</span>${s.arts.map(abaArt).join("")}
+    </nav>
+    <div class="pasta-corpo">
+      <header class="zona sinc-topo${TOPO_CLARO[s.tipo] ? " claro" : ""}" data-area="selecionar" tabindex="0" aria-label="Ver correlações de ${esc(s.cod)}">
+        <span class="versal">${esc(v.nome)}</span>
+        <h3 class="sinc-titulo">${esc(s.titulo || s.cod)}</h3>
+      </header>
+      <div class="sinc-faixas" aria-hidden="true"><i></i><i></i></div>
+      ${s.evs.length
+        ? `<div class="zona mq" data-area="evidencias" tabindex="0" aria-label="${s.evs.length} ${s.evs.length === 1 ? "evidência" : "evidências"}. Arraste para os lados."><div class="mq-trilho">${evs}</div></div>`
+        : `<div class="mq-vazio">sem evidências ligadas</div>`}
+      <div class="pasta-txt zona" data-area="selecionar"><p><strong>${esc(lead)}</strong>${esc(rest)}</p></div>
+    </div>
+    ${onde.length ? `<p class="achado">encontrado em ${onde.map(o => `<b>${esc(o)}</b>`).join(" ")}</p>` : ""}
+  </article>`;
+}
+
+function desenharSinais(foca) {
+  const box = ROOT.getElementById("arquivo");
+  const achados = SINS.map(s => ({ s, m: bate(s) })).filter(x => x.m.ok);
+  const por = VG.map(d => achados.filter(x => x.s.tipo === d.k));
+  if (BUSCA.length && !por[SECAO_S].length) { const k = por.findIndex(l => l.length); if (k >= 0) SECAO_S = k; }
+  const d = VG[SECAO_S], lista = por[SECAO_S];
+  if (!lista.some(x => x.s.cod === SEL)) SEL = lista[0]?.s.cod || null;
+  const abas = VG.map((s, k) => `<button class="arq-aba${s.escura ? " escura" : ""}" role="tab" id="arq-aba-${k}" aria-controls="arq-painel"
+      aria-selected="${k === SECAO_S}" tabindex="${k === SECAO_S ? 0 : -1}" data-secao="${k}" style="--t:var(--${s.m})">
+      <span class="num">${n2(k + 1)}</span><span class="nome">${esc(s.nome)}</span><span class="qt">${n2(por[k].length)}</span></button>`).join("");
+  box.innerHTML = `
+    <div class="arq-abas" role="tablist" aria-label="Domínios VERGE">${abas}</div>
+    <section class="arq-painel${d.escura ? " escuro" : ""}" id="arq-painel" role="tabpanel" aria-labelledby="arq-aba-${SECAO_S}" style="--c:var(--${d.m});--cv:var(--${d.m}-vivo)">
+      <div class="sin-layout">
+        <div class="arq-grade">${lista.length ? lista.map(({ s, m }, k) => htmlSinal(s, k, m.onde)).join("")
+          : `<p class="vazio">${BUSCA.length ? "Nenhum sinal com essas palavras." : "Nenhum sinal neste domínio ainda."}</p>`}</div>
+        <aside class="sin-mapa" id="sin-mapa" aria-live="polite"></aside>
+      </div>
+    </section>`;
+  box.querySelectorAll(".mq[data-area]").forEach(ligarMarquee);
+  desenharMapaSinal();
+  ROOT.getElementById("busca-res").textContent = BUSCA.length ? `${achados.length} de ${SINS.length}` : "";
+  if (foca) box.querySelector(".arq-aba[aria-selected=true]")?.focus();
+}
+
+// Mapa: o sinal no centro, as correlações diretas em volta e as de segundo grau mais longe.
+function desenharMapaSinal() {
+  const el = ROOT.getElementById("sin-mapa"); if (!el) return;
+  const S = SIN[SEL];
+  if (!S) { el.innerHTML = `<p class="sm-vazio">Escolha um sinal para ver as correlações.</p>`; return; }
+  const pos = { [SEL]: { x: 50, y: 50, n: 0 } };
+  const n1 = vizinhos(SEL);
+  n1.forEach((c, i) => {
+    const a = -Math.PI / 2 + (i / Math.max(1, n1.length)) * Math.PI * 2;
+    pos[c] = { x: 50 + 30 * Math.cos(a), y: 50 + 30 * Math.sin(a), a, n: 1 };
+  });
+  // segundo grau: em volta do círculo todo, na ordem do sinal de que cada um vem
+  const n2 = [];
+  n1.forEach(p => vizinhos(p).forEach(c => { if (!pos[c] && !n2.some(x => x.c === c)) n2.push({ c, a: pos[p].a }); }));
+  n2.sort((x, y) => x.a - y.a).forEach(({ c }, j) => {
+    const a = -Math.PI / 2 + ((j + .5) / n2.length) * Math.PI * 2 + (n1.length ? Math.PI / Math.max(2, n1.length) : 0);
+    pos[c] = { x: 50 + 45 * Math.cos(a), y: 50 + 45 * Math.sin(a), n: 2 };
+  });
+  const cods = Object.keys(pos), feitas = new Set();
+  ARESTAS = [];
+  cods.forEach(a => vizinhos(a).forEach(b => {
+    if (!pos[b]) return; const ch = [a, b].sort().join("|"); if (feitas.has(ch)) return; feitas.add(ch);
+    ARESTAS.push([a, b, a === SEL || b === SEL]);
+  }));
+  const nos = cods.map(c => { const v = vergeDe(SIN[c].tipo), p = pos[c];
+    return `<button type="button" class="sm-no${c === SEL ? " on" : ""} n${p.n}" data-no="${esc(c)}" data-x="${p.x}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;--t:${v.t}"
+      data-dica="${esc(c)} · ${esc(v.nome)}" data-titulo="${esc(SIN[c].titulo)}" aria-label="${esc(c)} · ${esc(SIN[c].titulo)}"><i></i><span>${esc(c)}</span></button>`; }).join("");
+  const art = CARTAS.find(c => c.sinais.some(x => x.cod === SEL)) || CARTAS.find(c => S.arts.includes(c.cod));
+  el.setAttribute("aria-label", `Correlações de ${SEL}: ${n1.length ? n1.join(", ") : "nenhuma"}`);
+  el.innerHTML = `
+    <div class="sm-campo"><svg aria-hidden="true"></svg>${nos}</div>
+    ${art ? `<button type="button" class="sm-abrir" data-art="${esc(art.cod)}" aria-label="Abrir ${esc(art.titulo)} com ${esc(SEL)}">${esc(art.titulo)}${SETA}</button>` : ""}`;
+  arrumaMapa();
+  roSinal.observe(el.querySelector(".sm-campo"));
+}
+// Mede os nós e os afasta até nenhum encostar no outro (o sinal escolhido fica parado no centro); depois traça as linhas.
+let ARESTAS = [];
+const roSinal = new ResizeObserver(() => arrumaMapa());
+function arrumaMapa() {
+  const campo = ROOT.querySelector("#sin-mapa .sm-campo"); if (!campo) return;
+  const W = campo.clientWidth, H = campo.clientHeight; if (!W || !H) return;
+  const nos = [...campo.querySelectorAll(".sm-no")].map(b => ({ b, c: b.dataset.no, x: b.dataset.x / 100 * W, y: b.dataset.y / 100 * H,
+    w: b.offsetWidth, h: b.offsetHeight, fixo: b.classList.contains("on") }));
+  const folga = 6;
+  for (let it = 0; it < 200; it++) {
+    let mexeu = false;
+    for (let i = 0; i < nos.length; i++) for (let j = i + 1; j < nos.length; j++) {
+      const a = nos[i], b = nos[j], dx = b.x - a.x, dy = b.y - a.y;
+      const ox = (a.w + b.w) / 2 + folga - Math.abs(dx), oy = (a.h + b.h) / 2 + folga - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      mexeu = true;
+      const [ka, kb] = a.fixo ? [0, 1] : b.fixo ? [1, 0] : [.5, .5];
+      if (ox < oy) { const s = ox * Math.sign(dx || (j % 2 ? 1 : -1)); a.x -= s * ka; b.x += s * kb; }
+      else { const s = oy * Math.sign(dy || (j % 2 ? 1 : -1)); a.y -= s * ka; b.y += s * kb; }
+    }
+    nos.forEach(n => { n.x = Math.min(W - n.w / 2, Math.max(n.w / 2, n.x)); n.y = Math.min(H - n.h / 2, Math.max(n.h / 2, n.y)); });
+    if (!mexeu) break;
+  }
+  const p = {}; nos.forEach(n => { p[n.c] = n; n.b.style.left = n.x + "px"; n.b.style.top = n.y + "px"; });
+  const svg = campo.querySelector("svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = ARESTAS.filter(([a, b]) => p[a] && p[b]).map(([a, b, on]) =>
+    `<line class="${on ? "on" : ""}" x1="${p[a].x}" y1="${p[a].y}" x2="${p[b].x}" y2="${p[b].y}"/>`).join("");
+}
+function selecionaSinal(cod) {
+  if (!SIN[cod]) return;
+  SEL = cod;
+  const k = VG.findIndex(d => d.k === SIN[cod].tipo);
+  const naLista = ROOT.querySelector(`#arquivo .sinc[data-sinal="${cod}"]`);
+  if (!naLista && k >= 0) { SECAO_S = k; lembra("secao-s", k); desenharSinais(); } // outro domínio: troca de aba
+  else { ROOT.querySelectorAll("#arquivo .sinc").forEach(c => c.classList.toggle("on", c.dataset.sinal === cod)); desenharMapaSinal(); }
+  ROOT.querySelector(`#arquivo .sinc[data-sinal="${cod}"]`)?.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "nearest" });
+}
+// ato / artefato onde o sinal aparece, de preferência com a evidência junto
+const cartaDoSinal = (s, ev) => CARTAS.find(c => c.sinais.some(x => x.cod === s) && (!ev || c.evid.some(x => x.cod === ev)))
+  || CARTAS.find(c => c.sinais.some(x => x.cod === s)) || CARTAS.find(c => SIN[s]?.arts.includes(c.cod));
+
+const nSecoes = () => VISTA === "sinais" ? VG.length : STEEP.length;
 function escolheSecao(k, foca) {
-  SECAO = (k + STEEP.length) % STEEP.length; lembra("secao", SECAO); desenharArquivo(foca);
+  const n = nSecoes(); k = (k + n) % n;
+  if (VISTA === "sinais") { SECAO_S = k; SEL = null; lembra("secao-s", k); desenharSinais(foca); }
+  else { SECAO = k; lembra("secao", k); desenharArquivo(foca); }
 }
 ROOT.getElementById("arquivo").addEventListener("click", e => {
-  const b = e.target.closest(".arq-aba"); if (b) escolheSecao(+b.dataset.secao);
+  const b = e.target.closest(".arq-aba"); if (b) return escolheSecao(+b.dataset.secao);
+  const no = e.target.closest(".sm-no"); if (no) return selecionaSinal(no.dataset.no);
+  const ab = e.target.closest(".sm-abrir"); if (ab) return abrir(ab.dataset.art, "sinal", SEL);
+  const sc = e.target.closest(".sinc"); if (!sc) return;
+  const s = sc.dataset.sinal;
+  const ev = e.target.closest("[data-ev]");
+  if (ev) { const c = cartaDoSinal(s, ev.dataset.ev); if (c) abrir(c.cod, "sinal", s, c.evid.some(x => x.cod === ev.dataset.ev) ? ev.dataset.ev : null); return; }
+  const tab = e.target.closest(".pasta-art"); if (tab) return abrir(tab.dataset.art, "sinal", s);
+  if (e.target.closest("[data-area]")) selecionaSinal(s);
 });
 ROOT.getElementById("arquivo").addEventListener("keydown", e => {
   if (!e.target.closest(".arq-aba")) return;
-  const k = { ArrowRight: SECAO + 1, ArrowLeft: SECAO - 1, Home: 0, End: STEEP.length - 1 }[e.key];
+  const cur = VISTA === "sinais" ? SECAO_S : SECAO;
+  const k = { ArrowRight: cur + 1, ArrowLeft: cur - 1, Home: 0, End: nSecoes() - 1 }[e.key];
   if (k === undefined) return; e.preventDefault(); escolheSecao(k, true);
 });
 
 function mudaVista(v) {
-  VISTA = v === "evidencias" ? "evidencias" : "cartas";
-  const ev = VISTA === "evidencias";
+  VISTA = ["evidencias", "sinais"].includes(v) ? v : "cartas";
+  const arq = VISTA !== "cartas";
   ROOT.querySelectorAll("#vista button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === VISTA));
-  ["bloco-filtro", "setas", "grade"].forEach(id => ROOT.getElementById(id).hidden = ev);
-  ROOT.getElementById("arquivo").hidden = !ev;
-  campo.placeholder = ev ? "palavras em evidências, atos e sinais" : "palavras em cartas, evidências e sinais";
+  ["bloco-filtro", "setas", "grade"].forEach(id => ROOT.getElementById(id).hidden = arq);
+  ROOT.getElementById("arquivo").hidden = !arq;
+  campo.placeholder = { evidencias: "palavras em evidências, atos e sinais", sinais: "palavras em sinais, evidências e atos" }[VISTA]
+    || "palavras em cartas, evidências e sinais";
   lembra("vista", VISTA);
   desenhar();
 }
@@ -1021,8 +1234,11 @@ ROOT.getElementById("detalhe").addEventListener("pointerover", e => {
 carregarTudo().then(({ a: A, s: S, e: E }) => {
   CARTAS = ordenar(montar(A, S, E));
   montarEvs();
+  montarSins();
   SECAO = Math.min(STEEP.length - 1, Math.max(0, parseInt(lembra("secao"), 10) || 0));
-  if (MODO === "completo" && lembra("vista") === "evidencias") mudaVista("evidencias"); else desenhar();
+  SECAO_S = Math.min(VG.length - 1, Math.max(0, parseInt(lembra("secao-s"), 10) || 0));
+  const vistaSalva = lembra("vista");
+  if (MODO === "completo" && ["evidencias", "sinais"].includes(vistaSalva)) mudaVista(vistaSalva); else desenhar();
   if (MODO === "completo") rota();
 });
 
