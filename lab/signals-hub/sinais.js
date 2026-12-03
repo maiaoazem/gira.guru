@@ -650,7 +650,7 @@ function montarEvs() {
       ...sinais.map(s => [s.cod, [s.cod, s.tipo, s.titulo, s.texto].join(" ")]),
     ].map(([onde, t]) => ({ onde, t: normal(t || "") }));
     return { ...e, arts, sinais, secoes, partes };
-  }).sort((a, b) => codN(a.cod) - codN(b.cod));
+  }).sort((a, b) => codN(b.cod) - codN(a.cod));
 }
 
 // Pasta: aba do código + abas dos atos / artefatos ligados; texto com o primeiro bloco em negrito;
@@ -729,7 +729,7 @@ function montarSins() {
       ...arts.map(c => [c.cod, [c.cod, c.titulo, c.subtitulo].join(" ")]),
     ].map(([onde, t]) => ({ onde, t: normal(t || "") }));
     return { ...s, arts, evs, partes };
-  }).sort((a, b) => codN(a.cod) - codN(b.cod));
+  }).sort((a, b) => codN(b.cod) - codN(a.cod));
 }
 
 function htmlSinal(s, k, onde = []) {
