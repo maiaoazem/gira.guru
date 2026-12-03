@@ -1,0 +1,520 @@
+/* =====================================================================
+   Home · Ficção científica · Outra Coisa é Possível
+   Arquivo único: estilo e comportamento. Os dados vêm de um CSV.
+
+   Uso em qualquer página da gira.:
+
+     <ocp-scifi-home></ocp-scifi-home>
+     <script src="/lab/scifi/home.js?v=1" defer></script>
+
+   Atributos de <ocp-scifi-home> (todos opcionais):
+     fonte="https://…output=csv"   a planilha publicada (padrão: FONTE abaixo;
+                                   se falhar, scifi.csv ao lado deste arquivo)
+
+   O que faz:
+     Mostra um filme sorteado da planilha como uma ficha de créditos de terminal
+     (pôster em pixel, pontilhado por ordem de Bayer). Tudo é clicável: o ano leva à década,
+     direção, roteiro, país, subgêneros, AI-Gen Tags e as macrotags que aparecem na sinopse.
+     Cada clique abre uma árvore (tree) que parte do item clicado e desce pelas outras
+     categorias até as décadas; as folhas são os filmes, e clicar num filme troca a ficha.
+     Endereço: #SF-003 abre aquele filme (coluna Code).
+
+   Colunas lidas (pelo nome): Code · Title · Year · Director · Writer · Running Time ·
+   Country of Origin · Synopsis · IMDb Rating · Subgenres · Image · AI-Gen Tags · (Link)
+
+   O módulo é isolado (Shadow DOM). As fontes vêm de /lab/projects-hub/fonts/.
+   Ao atualizar este arquivo, troque o número de ?v= nas páginas que o chamam.
+   ===================================================================== */
+(() => {
+const SCRIPT = document.currentScript;
+const BASE = SCRIPT && SCRIPT.src ? new URL(".", SCRIPT.src).href : "/lab/scifi/";
+const FONTES = new URL("/lab/projects-hub/fonts/", BASE).href;
+
+/* ================= CONFIG ================= */
+const FONTE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTJVoLuzVryh6I_Jqkn_H10OX9sDZoZqorLqFRHHFHQeSycwFBNw2J2y-ywLbWMVK6I0H7Gaikyea5/pub?gid=0&single=true&output=csv";
+const RESERVA = "scifi.csv"; // ao lado deste arquivo
+
+// Palavras que NÃO viram macrotag (minúsculas). As mesmas do módulo círculo.
+const PALAVRAS_FORA = [
+  "gone", "wrong", "speculative", "mandatory", "life", "mass", "vs", "room",
+  "mysterious", "quest", "future", "theme", "deep", "advanced", "derelict", "failed",
+];
+const FUNCIONAIS = ["a", "an", "the", "of", "and", "or", "in", "on", "to", "for", "with", "by", "from", "as", "at", "into", "sci", "fi"];
+const APELIDOS = { "cybernetics": "cybernetic", "dystopia": "dystopian", "technological": "technology" };
+const MIN_TAGS = 2;
+
+// Por onde a árvore desce, conforme o tipo do item clicado. Depois do último nível vêm os filmes.
+const NIVEIS = {
+  tag:      ["mac", "sub", "writer", "director", "dec"],
+  mac:      ["tag", "sub", "writer", "director", "dec"],
+  sub:      ["mac", "writer", "director", "dec"],
+  writer:   ["sub", "director", "dec"],
+  director: ["sub", "writer", "dec"],
+  country:  ["sub", "director", "dec"],
+  dec:      ["sub", "director"],
+};
+const PIXEL = { colunas: 112, revelar: 650 }; // resolução do pôster em pixels; ms da varredura
+
+const TEXTOS = {
+  dec: "decade", sub: "subgenre", mac: "macrotag", tag: "ai-gen tag", writer: "writer", director: "director", country: "country",
+  plural: { dec: "decade", sub: "subgenre", mac: "macrotag", tag: "tag", writer: "writer", director: "director", country: "country" },
+  direction: "Direction", by: "By", written: "Written by", subgenres: "Subgenres", tags: "AI-Gen Tags", synopsis: "Synopsis",
+  country_: "Country", runtime: "Runtime", imdb: "IMDb", code: "Code", min: "min",
+  outro: "another film", abrir: "open film", fechar: "close",
+  carregando: "loading films…", erro: "could not load the spreadsheet.",
+  rodape: (d, f) => `${d} ${d === 1 ? "directory" : "directories"}, ${f} ${f === 1 ? "film" : "films"}`,
+};
+
+/* ================= FONTES ================= */
+if (!document.getElementById("ocp-scifi-fontes")) {
+  const f = document.createElement("style"); f.id = "ocp-scifi-fontes";
+  f.textContent = `@font-face{font-family:"Instrument Sans";src:url("${FONTES}InstrumentSans-Variable.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-style:normal;font-display:block}
+@font-face{font-family:"Cormorant Garamond";src:url("${FONTES}CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("${FONTES}CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}`;
+  document.head.appendChild(f);
+}
+
+/* ================= ESTILO ================= */
+const CSS = `
+:host{--papel:#fbf8f4;--tinta:#141414;--linha:rgba(251,248,244,.26);--no:#8a867f;--apagado:#8a867f;
+  display:block;background:var(--tinta);color:var(--papel);
+  font:400 14px/1.32 "Courier Prime","Courier New",monospace;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-transform:inherit;letter-spacing:inherit}
+.aviso{padding:80px 24px;text-align:center;color:var(--apagado)}
+.home{display:flex;justify-content:center;align-items:flex-start;gap:clamp(28px,4vw,72px);
+  padding:clamp(28px,6vw,96px) clamp(12px,3vw,40px);min-height:min(100vh,1100px)}
+.coluna{width:min(780px,100%);flex:none}
+
+/* prompt */
+.prompt{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0 0 14px;color:var(--apagado);text-transform:lowercase}
+.prompt b{font-weight:400;color:var(--papel)}
+.cursor{display:inline-block;width:.6em;height:1.05em;margin-left:4px;vertical-align:-2px;background:var(--papel);animation:pisca 1.1s steps(1) infinite}
+@keyframes pisca{50%{opacity:0}}
+.tecla{color:var(--papel);text-transform:uppercase}
+.tecla:hover,.tecla:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
+
+/* ficha */
+.ficha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-transform:uppercase;position:relative}
+.c{position:relative;padding:8px 9px;min-height:44px;border-top:1px solid var(--linha);border-left:1px solid var(--linha)}
+.c:nth-child(2n){border-right:1px solid var(--linha)}
+.c.e{text-align:right}
+.c.larga{grid-column:1 / -1;border-right:1px solid var(--linha);text-align:left}
+.c::before,.c::after,.fim::before,.fim::after{content:"";position:absolute;width:5px;height:5px;background:var(--no);top:-3px}
+.c::before{left:-3px}.c::after{display:none}
+.c:nth-child(2n)::after,.c.larga::after{display:block;right:-3px}
+.fim{grid-column:1 / -1;position:relative;height:0;border-top:1px solid var(--linha)}
+.fim::before{left:-3px}.fim::after{right:-3px}
+.fim i{position:absolute;left:50%;top:-3px;width:5px;height:5px;margin-left:-3px;background:var(--no)}
+.c p{margin:0}
+.rot{color:var(--papel)}
+.tk{border-bottom:1px dotted rgba(251,248,244,.45);transition:background .12s,color .12s}
+.tk:hover,.tk:focus-visible{background:var(--papel);color:var(--tinta);border-bottom-color:transparent;outline:none}
+.tk.ativo{background:var(--papel);color:var(--tinta);border-bottom-color:transparent}
+.titulo{font-size:1em}
+.sinopse{margin:4px 0 0;text-align:left}
+.sinopse .tk{border-bottom:0;outline:1px solid rgba(251,248,244,.5);outline-offset:0}
+.sinopse .tk.ativo,.sinopse .tk:hover{outline-color:var(--papel)}
+
+/* pôster em pixel */
+.c.cartaz{padding:9px}
+.tela{position:relative;aspect-ratio:2/3;width:100%;background:#000;overflow:hidden}
+.tela canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.tela .meio{position:absolute;inset:0;filter:invert(1)}
+.tela .meio .ht{position:absolute;inset:0;background:#fff;filter:contrast(30) grayscale(1);overflow:hidden}
+.tela .meio img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.62) blur(2px)}
+.tela .meio .ht::after{content:"";position:absolute;inset:-60%;background:radial-gradient(circle,#000,#fff) 0 0/7px 7px;transform:rotate(18deg);mix-blend-mode:color-dodge}
+.tela .vazio{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--apagado)}
+
+/* recibo */
+.recibo{grid-column:1 / -1;padding:10px 9px 6px;border-top:1px solid var(--linha);border-left:1px solid var(--linha);border-right:1px solid var(--linha);position:relative}
+.recibo::before{content:"";position:absolute;width:5px;height:5px;background:var(--no);top:-3px;left:-3px}
+.recibo::after{content:"";position:absolute;width:5px;height:5px;background:var(--no);top:-3px;right:-3px}
+.lin{display:flex;gap:1ch;white-space:nowrap}
+.lin .pts{flex:1;overflow:hidden;color:var(--apagado)}
+.lin .pts::before{content:". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."}
+.lin .val{white-space:normal;text-align:right}
+.abrir{display:inline-block;margin-top:2px}
+
+/* árvore */
+.arvore{width:min(460px,100%);flex:none;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;
+  text-transform:lowercase;scrollbar-width:thin;scrollbar-color:var(--apagado) transparent}
+.arvore[hidden]{display:none}
+.arvore .prompt{position:sticky;top:0;background:var(--tinta);padding-bottom:6px;margin:0;z-index:1}
+.arvore .cmd{margin:0 0 10px;color:var(--papel)}
+.arvore .cmd span{color:var(--apagado)}
+.tree{margin:0;padding:0;list-style:none}
+.tree li{display:flex}
+.tree .pre{color:var(--apagado);flex:none;white-space:pre}
+.tree button{white-space:pre-wrap;text-align:left}
+.tree .pasta{color:var(--papel)}
+.tree .pasta:hover,.tree .pasta:focus-visible,.tree .filme:hover,.tree .filme:focus-visible{background:var(--papel);color:var(--tinta);outline:none}
+.tree .n{color:var(--apagado);margin-left:1ch}
+.tree .filme{color:var(--papel)}
+.tree .filme.atual{background:var(--papel);color:var(--tinta)}
+.tree .raiz{color:var(--papel)}
+.arvore .rodape{margin:14px 0 0;color:var(--papel)}
+
+@media (max-width:1180px){
+  .home{flex-direction:column;align-items:center}
+  .arvore{position:static;max-height:none;width:min(780px,100%);overflow-x:auto}
+}
+@media (max-width:560px){
+  :host{font-size:11.5px}
+  .c{padding:6px 6px;min-height:34px}
+}
+@media (prefers-reduced-motion:reduce){.cursor{animation:none}}`;
+
+/* ================= DADOS ================= */
+function lerCSV(t) {
+  const linhas = []; let linha = [], campo = "", aspas = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (aspas) {
+      if (c === '"') { if (t[i + 1] === '"') { campo += '"'; i++; } else aspas = false; }
+      else campo += c;
+    } else if (c === '"') aspas = true;
+    else if (c === ",") { linha.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && t[i + 1] === "\n") i++;
+      linha.push(campo); linhas.push(linha); linha = []; campo = "";
+    } else campo += c;
+  }
+  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas.filter((l) => l.some((x) => x.trim()));
+}
+async function baixar(url) {
+  const r = await fetch(url, { cache: "no-cache" });
+  if (!r.ok) throw new Error(r.status);
+  const t = await r.text();
+  if (!/title/i.test(t.slice(0, 400))) throw new Error("csv sem cabeçalho");
+  return t;
+}
+const lista = (s) => (s || "").split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+const chave = (s) => s.toLowerCase().replace(/\s+/g, " ").trim();
+const melhor = (a, b) => (b.replace(/[^A-Z]/g, "").length > a.replace(/[^A-Z]/g, "").length ? b : a);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function montar(texto) {
+  const [cab, ...linhas] = lerCSV(texto);
+  const idx = (...n) => cab.findIndex((h) => n.includes(h.trim().toLowerCase()));
+  const C = {
+    code: idx("code"), title: idx("title"), year: idx("year"), director: idx("director"), writer: idx("writer", "writers"),
+    runtime: idx("running time", "runtime"), country: idx("country of origin", "country"), synopsis: idx("synopsis"),
+    imdb: idx("imdb rating", "imdb"), subs: idx("subgenres", "subgenre"), image: idx("image"), tags: idx("ai-gen tags", "tags"),
+    link: idx("link", "url"),
+  };
+  const v = (l, i) => (i >= 0 ? (l[i] || "").trim() : "");
+  const filmes = linhas.map((l, i) => ({
+    id: v(l, C.code) || `f${i}`, title: v(l, C.title), year: parseInt(v(l, C.year), 10),
+    directors: lista(v(l, C.director)), writers: lista(v(l, C.writer)), countries: lista(v(l, C.country)),
+    runtime: v(l, C.runtime), imdb: v(l, C.imdb), synopsis: v(l, C.synopsis),
+    subs: lista(v(l, C.subs)), tags: lista(v(l, C.tags)), image: v(l, C.image), link: v(l, C.link),
+  })).filter((f) => f.title && f.year);
+  filmes.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  filmes.forEach((f, i) => { f.i = i; f.dec = Math.floor(f.year / 10) * 10; });
+
+  const idxs = {}; // tipo → Map(k → item)
+  const item = (tipo, rot) => {
+    const k = chave(rot);
+    const m = (idxs[tipo] ||= new Map());
+    let it = m.get(k);
+    if (!it) { it = { tipo, k, rotulo: rot, filmes: new Set() }; m.set(k, it); }
+    else it.rotulo = melhor(it.rotulo, rot);
+    return it;
+  };
+  for (const f of filmes) {
+    f.it = {
+      dec: [item("dec", `${f.dec}s`)],
+      sub: f.subs.map((s) => item("sub", s)), tag: f.tags.map((s) => item("tag", s)),
+      writer: f.writers.map((s) => item("writer", s)), director: f.directors.map((s) => item("director", s)),
+      country: f.countries.map((s) => item("country", s)),
+    };
+    for (const t in f.it) { f.it[t] = [...new Set(f.it[t])]; f.it[t].forEach((x) => x.filmes.add(f)); }
+  }
+  // macrotags
+  const tags = [...(idxs.tag || new Map()).values()];
+  const fora = new Set([...PALAVRAS_FORA, ...FUNCIONAIS]);
+  const palavras = (s) => s.toLowerCase().split(/[^a-z0-9à-öø-ÿ]+/i).filter((p) => p.length > 1);
+  const todas = new Set(tags.flatMap((t) => palavras(t.k)));
+  const raiz = (p) => {
+    if (APELIDOS[p]) return APELIDOS[p];
+    if (p.length > 3 && p.endsWith("s") && !p.endsWith("ss") && todas.has(p.slice(0, -1))) return p.slice(0, -1);
+    return p;
+  };
+  const por = new Map();
+  for (const t of tags) {
+    t.palavras = [...new Set(palavras(t.k).map(raiz))].filter((p) => !fora.has(p));
+    t.palavras.forEach((p) => { if (!por.has(p)) por.set(p, new Set()); por.get(p).add(t); });
+  }
+  idxs.mac = new Map();
+  for (const [p, ts] of por) {
+    if (ts.size < MIN_TAGS) continue;
+    const m = { tipo: "mac", k: p, rotulo: p, filmes: new Set(), tags: [...ts] };
+    ts.forEach((t) => { t.filmes.forEach((f) => m.filmes.add(f)); (t.macs ||= []).push(m); });
+    idxs.mac.set(p, m);
+  }
+  tags.forEach((t) => { t.macs ||= []; });
+  for (const f of filmes) f.it.mac = [...new Set(f.it.tag.flatMap((t) => t.macs))];
+  return { filmes, idxs, raiz };
+}
+
+/* ================= PÔSTER EM PIXEL ================= */
+const BAYER = (() => { // matriz de Bayer 8×8, de 0 a 1
+  let m = [[0]];
+  for (let n = 1; n < 8; n *= 2) {
+    const g = [];
+    for (let y = 0; y < n * 2; y++) { g.push([]); for (let x = 0; x < n * 2; x++) {
+      const q = m[y % n][x % n] * 4; g[y].push(q + [[0, 2], [3, 1]][Math.floor(y / n)][Math.floor(x / n)]);
+    } }
+    m = g;
+  }
+  return m.map((l) => l.map((v) => (v + 0.5) / 64));
+})();
+
+function pixelar(tela, url, titulo, reduzido) {
+  tela.innerHTML = "";
+  if (!url) { tela.innerHTML = `<div class="vazio">${esc(titulo)}</div>`; return; }
+  const img = new Image();
+  img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer"; img.decoding = "async";
+  img.onload = () => {
+    const W = PIXEL.colunas, H = Math.round(W * 1.5);
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+    cx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    let px;
+    try { px = cx.getImageData(0, 0, W, H); } catch (e) { meioTom(tela, url, titulo); return; }
+    const d = px.data, lum = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) lum[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+    const ord = Float32Array.from(lum).sort();
+    const lo = ord[Math.floor(ord.length * 0.03)], hi = ord[Math.floor(ord.length * 0.97)] || 1;
+    const out = cx.createImageData(W, H), o = out.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const v = Math.min(1, Math.max(0, (lum[i] - lo) / Math.max(0.05, hi - lo)));
+      const on = v > BAYER[y % 8][x % 8];
+      const c = on ? [251, 248, 244] : [0, 0, 0];
+      o[i * 4] = c[0]; o[i * 4 + 1] = c[1]; o[i * 4 + 2] = c[2]; o[i * 4 + 3] = 255;
+    }
+    cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+    tela.appendChild(cv);
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `${titulo} poster`);
+    if (reduzido) { cx.putImageData(out, 0, 0); return; }
+    const t0 = performance.now(); let feito = 0;
+    const varre = (t) => { // varredura de cima para baixo, como uma tela antiga
+      const ate = Math.min(H, Math.ceil(((t - t0) / PIXEL.revelar) * H));
+      if (ate > feito) { cx.putImageData(out, 0, 0, 0, feito, W, ate - feito); feito = ate; }
+      if (feito < H && tela.contains(cv)) requestAnimationFrame(varre);
+    };
+    requestAnimationFrame(varre);
+  };
+  img.onerror = () => meioTom(tela, url, titulo);
+  img.src = url;
+}
+// se a imagem não deixa ler os pixels, um meio-tom em CSS faz os pontos
+function meioTom(tela, url, titulo) {
+  tela.innerHTML = `<div class="meio"><div class="ht"><img alt="${esc(titulo)} poster" referrerpolicy="no-referrer" src="${esc(url)}"></div></div>`;
+  tela.querySelector("img").onerror = () => { tela.innerHTML = `<div class="vazio">${esc(titulo)}</div>`; };
+}
+
+/* ================= COMPONENTE ================= */
+class OcpScifiHome extends HTMLElement {
+  connectedCallback() {
+    if (this._ok) return; this._ok = true;
+    this.raiz = this.attachShadow({ mode: "open" });
+    this.raiz.innerHTML = `<style>${CSS}</style><div class="aviso">${TEXTOS.carregando}</div>`;
+    this.reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.carregar();
+  }
+
+  async carregar() {
+    let texto;
+    try { texto = await baixar(this.getAttribute("fonte") || FONTE); }
+    catch (e) {
+      try { texto = await baixar(new URL(RESERVA, BASE).href); }
+      catch (e2) { this.raiz.querySelector(".aviso").textContent = TEXTOS.erro; return; }
+    }
+    this.dados = montar(texto);
+    this.raiz.innerHTML = `<style>${CSS}</style>
+      <div class="home">
+        <div class="coluna">
+          <div class="prompt"><span>gira:scifi % <b class="cmd-f"></b><span class="cursor" aria-hidden="true"></span></span>
+            <button class="tecla outro" aria-keyshortcuts="r">[r] ${TEXTOS.outro}</button></div>
+          <article class="ficha" aria-live="polite"></article>
+        </div>
+        <aside class="arvore" hidden aria-label="tree"></aside>
+      </div>`;
+    this.$ficha = this.raiz.querySelector(".ficha");
+    this.$arv = this.raiz.querySelector(".arvore");
+    this.$cmd = this.raiz.querySelector(".cmd-f");
+    this.raiz.querySelector(".outro").addEventListener("click", () => this.sortear());
+    this.$ficha.addEventListener("click", (e) => {
+      const b = e.target.closest(".tk"); if (b) this.abrirArvore(b.dataset.t, b.dataset.k);
+    });
+    this.$arv.addEventListener("click", (e) => this.cliqueArvore(e));
+    document.addEventListener("keydown", (e) => {
+      if (e.target !== document.body && !this.contains(e.target) && e.target !== this) return;
+      if (e.key === "r" && !e.metaKey && !e.ctrlKey && !e.altKey) this.sortear();
+      if (e.key === "Escape") this.fecharArvore();
+    });
+    window.addEventListener("hashchange", () => this.doEndereco());
+    if (!this.doEndereco()) this.sortear();
+  }
+
+  doEndereco() {
+    const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    const f = h && this.dados.filmes.find((x) => x.id.toLowerCase() === h);
+    if (f && f !== this.filme) { this.mostrar(f); return true; }
+    return !!f;
+  }
+
+  sortear() {
+    const fs = this.dados.filmes.filter((f) => f !== this.filme);
+    this.mostrar(fs[Math.floor(Math.random() * fs.length)] || this.dados.filmes[0], true);
+  }
+
+  /* ---------- ficha ---------- */
+  tk(it, texto) {
+    const ativo = this.arvRaiz && this.arvRaiz === it ? " ativo" : "";
+    return `<button class="tk${ativo}" data-t="${it.tipo}" data-k="${esc(it.k)}" aria-label="${TEXTOS[it.tipo]}: ${esc(it.rotulo)}">${esc(texto || it.rotulo)}</button>`;
+  }
+
+  // sinopse com as macrotags clicáveis
+  sinopse(f) {
+    const { idxs, raiz } = this.dados;
+    return f.synopsis.split(/([A-Za-zÀ-ÖØ-öø-ÿ0-9]+)/).map((p, i) => {
+      if (i % 2 === 0) return esc(p);
+      const m = idxs.mac.get(raiz(p.toLowerCase()));
+      return m ? this.tk(m, p) : esc(p);
+    }).join("");
+  }
+
+  mostrar(f, novo) {
+    this.filme = f;
+    if (novo && location.hash.slice(1) !== f.id) history.replaceState(null, "", `#${encodeURIComponent(f.id)}`);
+    this.$cmd.textContent = `cat ${f.id.toLowerCase()}`;
+    const it = f.it, linhas = (arr) => arr.map((x) => `<p>${this.tk(x)}</p>`).join("");
+    const href = f.link || `https://www.imdb.com/find/?q=${encodeURIComponent(`${f.title} ${f.year}`)}`;
+    const recibo = [
+      [TEXTOS.country_, it.country.map((x) => this.tk(x)).join(", ") || "—"],
+      [TEXTOS.runtime, f.runtime ? `${esc(f.runtime)} ${TEXTOS.min}` : "—"],
+      [TEXTOS.imdb, esc(f.imdb || "—")],
+      [TEXTOS.code, esc(f.id)],
+    ].map(([a, b]) => `<div class="lin"><span>${a}</span><span class="pts" aria-hidden="true"></span><span class="val">${b}</span></div>`).join("");
+    this.$ficha.innerHTML = `
+      <div class="c e"></div>
+      <div class="c"><p>${this.tk(it.dec[0], String(f.year))}</p><p class="titulo">${esc(f.title)}</p></div>
+      <div class="c e"><p class="rot">${TEXTOS.direction}</p><p>${TEXTOS.by} ${it.director.map((x) => this.tk(x)).join(", ")}</p></div>
+      <div class="c"></div>
+      <div class="c e cartaz"><div class="tela"></div></div>
+      <div class="c"><p class="rot">${TEXTOS.written}</p>${linhas(it.writer)}</div>
+      <div class="c e"><p class="rot">${TEXTOS.subgenres}</p>${linhas(it.sub)}</div>
+      <div class="c"></div>
+      <div class="c e"></div>
+      <div class="c"><p class="rot">${TEXTOS.tags}</p>${linhas(it.tag)}</div>
+      <div class="c larga"><p class="rot">${TEXTOS.synopsis}</p><p class="sinopse">${this.sinopse(f)}</p></div>
+      <div class="recibo">${recibo}<div class="lin"><span>&nbsp;</span><span class="pts" aria-hidden="true"></span>
+        <a class="tecla abrir" href="${esc(href)}" target="_blank" rel="noopener">[ ${TEXTOS.abrir} ↗ ]</a></div></div>
+      <div class="fim"><i></i></div>`;
+    pixelar(this.$ficha.querySelector(".tela"), f.image, f.title, this.reduzido);
+    if (this.arvRaiz) this.desenharArvore();
+  }
+
+  /* ---------- árvore ---------- */
+  abrirArvore(tipo, k) {
+    const it = this.dados.idxs[tipo] && this.dados.idxs[tipo].get(k);
+    if (!it) return;
+    if (this.arvRaiz === it) { this.fecharArvore(); return; }
+    this.arvRaiz = it;
+    this.abertos = new Set(["0"]);
+    this.$ficha.querySelectorAll(".tk").forEach((b) => b.classList.toggle("ativo", b.dataset.t === tipo && b.dataset.k === k));
+    this.$arv.hidden = false;
+    this.desenharArvore();
+    if (matchMedia("(max-width:1180px)").matches) this.$arv.scrollIntoView({ behavior: this.reduzido ? "auto" : "smooth", block: "start" });
+  }
+  fecharArvore() {
+    if (!this.arvRaiz) return;
+    this.arvRaiz = null; this.$arv.hidden = true; this.$arv.innerHTML = "";
+    this.$ficha.querySelectorAll(".tk.ativo").forEach((b) => b.classList.remove("ativo"));
+  }
+
+  // os grupos de um nível, dentro de um conjunto de filmes
+  grupos(filmes, tipo, ancestrais) {
+    const tagAcima = ancestrais.find((a) => a.tipo === "tag"), macAcima = ancestrais.find((a) => a.tipo === "mac");
+    const m = new Map();
+    for (const f of filmes) {
+      let vs = f.it[tipo] || [];
+      if (tipo === "mac" && tagAcima) vs = tagAcima.macs;
+      if (tipo === "tag" && macAcima) vs = vs.filter((t) => t.macs.includes(macAcima));
+      for (const v of vs) { if (ancestrais.includes(v)) continue; if (!m.has(v)) m.set(v, []); m.get(v).push(f); }
+    }
+    const lst = [...m].map(([it, fs]) => ({ it, filmes: fs }));
+    if (tipo === "dec") lst.sort((a, b) => a.it.k.localeCompare(b.it.k));
+    else lst.sort((a, b) => b.filmes.length - a.filmes.length || a.it.rotulo.localeCompare(b.it.rotulo));
+    return lst;
+  }
+
+  // monta a árvore inteira (é pequena) e desenha só o que está aberto
+  desenharArvore() {
+    const raiz = this.arvRaiz, niveis = NIVEIS[raiz.tipo];
+    const filmesRaiz = [...raiz.filmes].sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+    let pastas = 0;
+    const montarNo = (filmes, nivel, ancestrais, id) => {
+      if (nivel >= niveis.length) return filmes.map((f) => ({ filme: f }));
+      const gs = this.grupos(filmes, niveis[nivel], ancestrais);
+      if (!gs.length) return montarNo(filmes, nivel + 1, ancestrais, id); // nível vazio: pula
+      return gs.map((g, i) => {
+        pastas++;
+        const fid = `${id}.${i}`;
+        return { it: g.it, n: g.filmes.length, id: fid, filhos: montarNo(g.filmes, nivel + 1, [...ancestrais, g.it], fid) };
+      });
+    };
+    const arvore = montarNo(filmesRaiz, 0, [raiz], "0");
+    const linhas = [];
+    const andar = (nos, prefixo) => nos.forEach((no, i) => {
+      const ultimo = i === nos.length - 1;
+      const pre = prefixo + (ultimo ? "└── " : "├── ");
+      if (no.filme) {
+        const f = no.filme, atual = f === this.filme ? " atual" : "";
+        linhas.push(`<li><span class="pre" aria-hidden="true">${pre}</span><button class="filme${atual}" data-f="${f.i}">${f.year} ${esc(f.title.toLowerCase())}</button></li>`);
+        return;
+      }
+      const aberto = this.abertos.has(no.id);
+      linhas.push(`<li><span class="pre" aria-hidden="true">${pre}</span><button class="pasta" data-id="${no.id}" aria-expanded="${aberto}">${esc(no.it.rotulo.toLowerCase())}/</button><span class="n"> ${no.n}</span></li>`);
+      if (aberto) andar(no.filhos, prefixo + (ultimo ? "    " : "│   "));
+    });
+    if (this.abertos.has("0")) andar(arvore, "");
+    const por = niveis.map((t) => TEXTOS.plural[t]).join(",");
+    this.$arv.innerHTML = `
+      <div class="prompt"><span>gira:scifi</span><button class="tecla fecha" aria-label="${TEXTOS.fechar}">[esc] ${TEXTOS.fechar}</button></div>
+      <p class="cmd">% tree "${esc(raiz.rotulo.toLowerCase())}" <span>--by ${por}</span></p>
+      <ul class="tree">
+        <li><button class="pasta raiz" data-id="0" aria-expanded="${this.abertos.has("0")}">${esc(raiz.rotulo.toLowerCase())}/</button><span class="n"> ${TEXTOS[raiz.tipo]}</span></li>
+        ${linhas.join("")}
+      </ul>
+      <p class="rodape">${TEXTOS.rodape(pastas, filmesRaiz.length)}</p>`;
+  }
+
+  cliqueArvore(e) {
+    if (e.target.closest(".fecha")) { this.fecharArvore(); return; }
+    const p = e.target.closest(".pasta");
+    if (p) {
+      const id = p.dataset.id;
+      if (this.abertos.has(id)) [...this.abertos].forEach((x) => { if (x === id || x.startsWith(`${id}.`)) this.abertos.delete(x); });
+      else this.abertos.add(id);
+      this.desenharArvore();
+      const b = this.$arv.querySelector(`.pasta[data-id="${id}"]`); if (b) b.focus({ preventScroll: true });
+      return;
+    }
+    const f = e.target.closest(".filme");
+    if (f) {
+      this.mostrar(this.dados.filmes[+f.dataset.f], true);
+      const b = this.$arv.querySelector(`.filme[data-f="${f.dataset.f}"]`); if (b) b.focus({ preventScroll: true });
+      if (matchMedia("(max-width:1180px)").matches) this.$ficha.scrollIntoView({ behavior: this.reduzido ? "auto" : "smooth" });
+    }
+  }
+}
+
+if (!customElements.get("ocp-scifi-home")) customElements.define("ocp-scifi-home", OcpScifiHome);
+})();
