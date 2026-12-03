@@ -17,8 +17,13 @@
      Opcionais: Director · Code · Link (para onde vai "abrir o filme";
      sem Link, abre a busca do IMDb pelo título e ano)
 
-   Anéis, do centro para fora:
-     décadas → subgêneros → macrotags → AI-Gen Tags que se repetem → AI-Gen Tags solitárias
+   Como funciona:
+     Abre com o mapa inteiro (décadas → subgêneros → macrotags → tags que se repetem →
+     tags solitárias), fecha anel por anel até sobrarem as décadas e começa a caminhar:
+     abre uma década, um subgênero, uma macrotag, as tags até a ponta, e volta por outra tag
+     até outro subgênero. Quando a pessoa clica, a caminhada para (e volta depois de RETOMAR).
+     Clique na década, no subgênero e na macrotag abre o próximo passo; clique na tag abre a
+     lista de filmes. No centro fica o caminho escrito: clicar numa linha volta àquele passo.
    Macrotags: as palavras das AI-Gen Tags ("Body Horror" → body, horror) que aparecem
    em pelo menos MIN_TAGS tags diferentes, menos as PALAVRAS_FORA.
 
@@ -50,20 +55,17 @@ const APELIDOS = {
 };
 const MIN_TAGS = 2;              // uma palavra vira macrotag se estiver em pelo menos N AI-Gen Tags
 const VELOCIDADE = 1;            // 1 = normal; 2 = duas vezes mais rápido
-const RASTRO = 14;               // quantos passos o caminho deixa acesos
 
 const TEXTOS = {
-  dec: "década", sub: "subgênero", mac: "macrotag", rep: "tag que se repete", sol: "tag solitária",
-  filmes: (n) => n === 1 ? "1 filme" : `${n} filmes`,
-  ano: "ano", title: "title", writer: "writer", subgenre: "subgenre",
-  abrir: "abrir o filme", fechar: "fechar", pausar: "pausar a caminhada", seguir: "retomar a caminhada",
-  mais: "aproximar", menos: "afastar", centro: "recentralizar",
-  carregando: "carregando os filmes…", erro: "Não foi possível carregar a planilha.",
-  legenda: [["dec", "décadas"], ["sub", "subgêneros"], ["mac", "macrotags"], ["rep", "tags que se repetem"], ["sol", "tags solitárias"]],
+  dec: "decade", sub: "subgenre", mac: "macrotag", rep: "recurring tag", sol: "single tag",
+  filmes: (n) => n === 1 ? "1 film" : `${n} films`,
+  abrir: "open", fechar: "close", pausar: "pause the walk", seguir: "resume the walk",
+  mais: "zoom in", menos: "zoom out", centro: "recenter",
+  carregando: "loading films…", erro: "Could not load the spreadsheet.",
+  rotulo: (n) => `Relations map of ${n} science fiction films`,
 };
 
 // Raios dos anéis (unidades do desenho; o círculo todo tem 1520 de lado).
-const RAIO = { dec: 92, sub: 205, mac: 318, rep: 432, sol: 562 };
 const LADO = 1520;
 
 /* ================= FONTES ================= */
@@ -89,45 +91,38 @@ svg.mapa{display:block;width:100%;height:100%;cursor:default;user-select:none;-w
 svg.mapa.arrasta{cursor:grab}svg.mapa.arrasta:active{cursor:grabbing}
 .aviso{position:absolute;inset:0;display:grid;place-items:center;font:400 13px/1.4 "Courier Prime",monospace;color:var(--cinza)}
 
-/* arestas */
-.aresta{fill:none;stroke:var(--papel);stroke-opacity:.085;stroke-width:.7;transition:stroke-opacity .9s,stroke-width .9s}
-.aresta.k-dec-sub{stroke-opacity:.16}
-.aresta.rastro{stroke-opacity:.42;stroke-width:1}
-.aresta.agora{stroke-opacity:.95;stroke-width:1.5;transition:none}
-.aresta.temp{stroke-dasharray:2 3}
-.foco .aresta{stroke-opacity:.025}
-.foco .aresta.on{stroke-opacity:.75;stroke-width:1.1}
+/* arestas (a opacidade vem do script) */
+.aresta{fill:none;stroke:var(--papel);stroke-width:.7}
+.aresta.caminho{stroke-width:1.6}
+.aresta.leque{stroke-width:.9}
 
-/* nós */
-.no{cursor:pointer;transition:opacity .5s}
-.no circle{fill:var(--papel);transform-box:fill-box;transform-origin:center;transition:transform .6s}
-.no text{fill:var(--papel);opacity:.5;transition:opacity .7s}
+/* nós (opacidade e tamanho vêm do script) */
+.no{cursor:pointer}
+.no circle{fill:var(--papel);transform-box:fill-box;transform-origin:center;transition:transform .5s}
+.no text{fill:var(--papel)}
 .no:hover text,.no:focus-visible text{opacity:1}
-.no:focus{outline:none}.no:focus-visible circle{transform:scale(2.2)}
-.t-sub text{font:500 9.5px "Instrument Sans",sans-serif;font-stretch:88%}
-.t-mac text{font:650 8.6px "Instrument Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.62}
-.t-rep text{font:600 10px "Instrument Sans",sans-serif;font-stretch:85%}
-.t-sol text{font:400 8.4px "Courier Prime",monospace;opacity:.42}
+.no:focus{outline:none}.no:focus-visible circle,.no:hover circle{transform:scale(2.2)}
+.t-sub text{font-family:"Instrument Sans",sans-serif;font-weight:600;font-stretch:80%}
+.t-mac text{font-family:"Instrument Sans",sans-serif;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.t-rep text{font-family:"Instrument Sans",sans-serif;font-weight:700;font-stretch:80%}
+.t-sol text{font-family:"Courier Prime",monospace}
+.tudo .t-sub text{font-weight:500;font-stretch:88%}.tudo .t-mac text{font-weight:650;letter-spacing:.16em}
 .t-mac circle{transform:scale(1.25)}
-.t-rep circle{transform:scale(1.1)}
-.t-dec .arco{fill:none;stroke:var(--cinza);stroke-width:5;transition:stroke .6s}
-.t-dec text{font:italic 400 27px "Cormorant Garamond",Georgia,serif;opacity:.85}
-.t-dec:hover .arco,.t-dec.aceso .arco{stroke:var(--papel)}
-.no.rastro text{opacity:.9}
-.no.aceso text{opacity:1}
-.no.aceso circle{transform:scale(2.6)}
-.t-mac.aceso circle{transform:scale(3)}
-.foco .no{opacity:.14}
-.foco .no.viz,.foco .no.ativo{opacity:1}
-.foco .no.viz text,.foco .no.ativo text{opacity:1}
-.foco .no.ativo circle{transform:scale(2.8)}
+.t-dec .arco{fill:none;stroke:var(--cinza);stroke-width:5;transition:stroke .4s}
+.t-dec text{font-family:"Instrument Sans",sans-serif;font-weight:700;font-stretch:78%}
+.t-dec:hover .arco,.t-dec.aceso .arco,.t-dec.escolhido .arco{stroke:var(--papel)}
+.escolhido circle{transform:scale(2.4)}
+.t-sub.escolhido text,.t-mac.escolhido text,.aberto .t-dec text{visibility:hidden}
+.no.aceso circle{transform:scale(2.8)}
+.no.aceso text{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.18em}
+.trilha text{fill:var(--papel);cursor:pointer;font-family:"Instrument Sans",sans-serif;font-weight:700;font-stretch:78%;
+  text-transform:uppercase;animation:surge .5s ease-out}
+.trilha text:hover,.trilha text:focus-visible{text-decoration:line-through;outline:none}
+@keyframes surge{from{opacity:0}}
 .pulso{fill:var(--papel);pointer-events:none}
 .halo{fill:none;stroke:var(--papel);stroke-opacity:.45;pointer-events:none}
 
 /* legenda e controles */
-.legenda{position:absolute;left:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,24px);margin:0;padding:0;list-style:none;
-  font:400 11px/1.65 "Courier Prime",monospace;color:var(--cinza);pointer-events:none}
-.legenda b{display:inline-block;min-width:2.6em;color:var(--papel);font-weight:400}
 .controles{position:absolute;right:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,24px);display:flex;gap:6px}
 .controles button{width:34px;height:34px;border:1px solid rgba(251,248,244,.35);border-radius:50%;display:grid;place-items:center;
   font:400 15px/1 "Courier Prime",monospace;color:var(--papel);transition:background .2s,color .2s}
@@ -137,24 +132,23 @@ svg.mapa.arrasta{cursor:grab}svg.mapa.arrasta:active{cursor:grabbing}
 .dica.on{opacity:1}
 
 /* painel da lista */
-.palco.coberto .legenda,.palco.coberto .controles{visibility:hidden}
+.palco.coberto .controles{visibility:hidden}
 .painel{position:absolute;inset:clamp(10px,3vw,44px);background:var(--papel);color:var(--tinta);display:none;
-  grid-template-rows:auto 1fr;box-shadow:0 30px 80px rgba(0,0,0,.55);z-index:3}
+  grid-template-columns:minmax(180px,30%) 1fr;z-index:3}
+.direita{display:grid;grid-template-rows:auto 1fr;min-height:0;min-width:0}
 .painel.on{display:grid;animation:entra .35s cubic-bezier(.2,.7,.2,1)}
-@keyframes entra{from{opacity:0;transform:translateY(14px)}}
-.cab{display:flex;align-items:baseline;gap:14px;padding:16px clamp(16px,2.4vw,32px) 12px;border-bottom:1px solid var(--tinta)}
-.cab .tipo{font:400 11px "Courier Prime",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--grafite)}
-.cab h2{margin:0;font:italic 400 clamp(26px,3.4vw,44px)/1 "Cormorant Garamond",Georgia,serif;flex:1;min-width:0;overflow-wrap:anywhere}
-.cab .n{font:400 12px "Courier Prime",monospace}
-.cab .x{font:400 26px/1 "Instrument Sans",sans-serif;width:34px;height:34px;flex:none}
+@keyframes entra{from{opacity:0}}
+.cab{display:flex;align-items:center;gap:14px;padding:clamp(14px,2vw,26px) clamp(14px,2vw,26px) 14px;border-bottom:3px solid var(--tinta)}
+.cab h2{margin:0;flex:1;min-width:0;overflow-wrap:anywhere;font:700 clamp(22px,3vw,40px)/1 "Instrument Sans",sans-serif;font-stretch:78%;
+  letter-spacing:-.01em;text-transform:uppercase}
+.cab .x{font:400 28px/1 "Instrument Sans",sans-serif;width:38px;height:38px;flex:none}
 .cab .x:hover,.cab .x:focus-visible{background:var(--tinta);color:var(--papel);outline:none}
-.corpo{display:grid;grid-template-columns:minmax(180px,30%) 1fr;min-height:0}
-.lado{padding:clamp(14px,2vw,26px);border-right:1px solid var(--tinta);display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto}
+.lado{padding:clamp(14px,2vw,26px);border-right:3px solid var(--tinta);display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto}
 .cartaz{position:relative;margin:0;aspect-ratio:2/3;background:#2a2a2a;overflow:hidden;flex:none}
 .cartaz img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.22) brightness(.96) sepia(.08);
   animation:tremor 3.2s steps(1) infinite}
 .cartaz .vazio{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--cinza);
-  font:italic 400 22px/1.1 "Cormorant Garamond",Georgia,serif}
+  font:700 20px/1.05 "Instrument Sans",sans-serif;font-stretch:78%;text-transform:uppercase}
 .cartaz::before{content:"";position:absolute;inset:-60%;background-image:${GRAO};background-size:220px;opacity:.55;mix-blend-mode:overlay;
   animation:grao .9s steps(7) infinite;z-index:1;pointer-events:none}
 .cartaz::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
@@ -166,38 +160,31 @@ svg.mapa.arrasta{cursor:grab}svg.mapa.arrasta:active{cursor:grabbing}
 @keyframes tremor{0%{filter:grayscale(1) contrast(1.22) brightness(.96) sepia(.08)}37%{filter:grayscale(1) contrast(1.25) brightness(.9) sepia(.08)}
   41%{filter:grayscale(1) contrast(1.2) brightness(1.02) sepia(.08)}73%{filter:grayscale(1) contrast(1.24) brightness(.93) sepia(.08)}}
 @keyframes risco{0%{background-position:0 0,0 0}22%{background-position:0 0,38% 0}47%{background-position:0 0,-21% 0}71%{background-position:0 0,64% 0}}
-.ficha h3{margin:0 0 4px;font:italic 500 24px/1.05 "Cormorant Garamond",Georgia,serif}
-.ficha p{margin:0;font:400 11.5px/1.45 "Courier Prime",monospace;color:var(--grafite)}
 .abrir{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;background:var(--tinta);color:var(--papel);
-  font:600 12px "Instrument Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:background .2s}
+  font:700 15px "Instrument Sans",sans-serif;font-stretch:78%;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
 .abrir:hover,.abrir:focus-visible{background:#000;outline:2px solid var(--tinta);outline-offset:2px}
 .lista{overflow:auto;min-height:0;padding:0 0 24px}
 .linha{display:grid;grid-template-columns:4.2em minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:14px;align-items:baseline;
-  width:100%;text-align:left;padding:9px clamp(14px,2vw,26px);border-bottom:1px solid rgba(20,20,20,.14)}
-.linha.th{position:sticky;top:0;background:var(--papel);z-index:1;border-bottom:1px solid var(--tinta);
-  font:400 10.5px "Courier Prime",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--grafite)}
-.grupo{display:flex;justify-content:space-between;padding:20px clamp(14px,2vw,26px) 6px;border-bottom:1px solid var(--tinta);
-  font:italic 400 22px/1 "Cormorant Garamond",Georgia,serif}
-.grupo span{font:400 11px "Courier Prime",monospace;font-style:normal;align-self:end}
+  width:100%;text-align:left;padding:9px clamp(14px,2vw,26px);border-bottom:1px solid var(--tinta)}
+.grupo{border-top:3px solid var(--tinta);margin-top:-1px}
+.grupo:first-child{border-top:0}
 button.linha{font:400 12.5px/1.35 "Courier Prime",monospace;transition:background .15s}
-button.linha .tt{font:600 14px/1.25 "Instrument Sans",sans-serif}
-button.linha:hover{background:rgba(20,20,20,.07)}
+button.linha .tt{font:700 15px/1.2 "Instrument Sans",sans-serif;font-stretch:80%;text-transform:uppercase}
+button.linha:hover{background:var(--cinza)}
 button.linha:focus-visible{outline:2px solid var(--tinta);outline-offset:-2px}
 button.linha.sel{background:var(--tinta);color:var(--papel)}
 @media (max-width:760px){
   .palco{height:auto;min-height:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;padding:0 0 16px}
   svg.mapa{height:auto;aspect-ratio:1/1;flex:0 0 100%}
-  .legenda,.controles{position:static;margin:0 12px}
-  .legenda{font-size:10px;line-height:1.5}
+  .controles{position:static;margin:0 12px 0 auto}
   .controles button{width:38px;height:38px}
   .painel{position:fixed;inset:0;z-index:50}
-  .corpo{grid-template-columns:1fr;overflow:auto}
-  .lado{display:grid;grid-template-columns:40% 1fr;align-items:start;border-right:0;border-bottom:1px solid var(--tinta);overflow:visible}
-  .lado .cartaz{grid-row:span 2}
+  .painel.on{display:block;overflow:auto}
+  .direita{display:block}
+  .lado{display:grid;grid-template-columns:40% 1fr;align-items:end;border-right:0;border-bottom:3px solid var(--tinta);overflow:visible}
   .lista{overflow:visible}
   .linha{grid-template-columns:3.4em 1fr;gap:2px 10px}
   .linha .wr,.linha .sg{grid-column:2;font-size:11px}
-  .linha.th .wr,.linha.th .sg{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .cartaz img,.cartaz::before,.cartaz::after{animation:none}
@@ -348,7 +335,7 @@ function posicionar(filmes, nos) {
     d.a0 = INICIO + passo * fs[0].i + folga / 2;
     d.a1 = INICIO + passo * (fs[fs.length - 1].i + 1) - folga / 2;
     if (decs.length === 1) d.a1 = d.a0 + 2 * Math.PI - 0.001;
-    d.ang = (d.a0 + d.a1) / 2; d.r = RAIO.dec;
+    d.ang = (d.a0 + d.a1) / 2; d.r = 0;
     [d.x, d.y] = polar(d.r, d.ang);
   }
   // demais anéis: ordem pela média angular dos filmes, espaçamento uniforme
@@ -357,7 +344,7 @@ function posicionar(filmes, nos) {
     anel.forEach((x) => { x.m = media(x); });
     anel.sort((a, b) => a.m - b.m || a.rotulo.localeCompare(b.rotulo));
     anel.forEach((x, i) => {
-      x.ang = INICIO + (2 * Math.PI * (i + 0.5)) / anel.length; x.r = RAIO[tipo];
+      x.ang = INICIO + (2 * Math.PI * (i + 0.5)) / anel.length; x.r = 0;
       [x.x, x.y] = polar(x.r, x.ang);
     });
   }
@@ -400,20 +387,32 @@ const el = (tag, at = {}, pai) => {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ================= COMPONENTE ================= */
+// Raios: "tudo" é o mapa inteiro da abertura; "caminho" é a navegação aberta por passos.
+const RAIO_TUDO = { dec: 92, sub: 205, mac: 318, rep: 432, sol: 562 };
+const FS_TUDO = { dec: 27, sub: 9.5, mac: 8.6, rep: 10, sol: 8.4 };
+const LOP_TUDO = { dec: 0.85, sub: 0.5, mac: 0.62, rep: 0.6, sol: 0.42 };
+const CAMINHO = { decAberto: 270, dec: 118, sub: 205, mac: 285, frente: [0, 300, 370, 400] };
+const FS_MAX = { sub: 30, mac: 22, rep: 25, sol: 21 };
+const LARGURA = { sub: 0.5, mac: 0.78, rep: 0.5, sol: 0.6 }; // largura média de um caractere, em ems
+const LIMITE = 748;                                          // até onde os rótulos podem ir
+const ABERTURA = { mostra: 2600, anel: 750 };                // ms: mapa inteiro parado; intervalo entre anéis que fecham
+const RETOMAR = 45000;                                       // ms parado até a caminhada voltar sozinha (0 = nunca)
+
+const angDif = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
+
 class OcpScifi extends HTMLElement {
   connectedCallback() {
     if (this._ok) return; this._ok = true;
     const raiz = this.attachShadow({ mode: "open" });
     raiz.innerHTML = `<style>${CSS}</style>
-      <div class="palco">
-        <div class="aviso">${TEXTOS.carregando}</div>
-      </div>
+      <div class="palco"><div class="aviso">${TEXTOS.carregando}</div></div>
       <section class="painel" role="dialog" aria-modal="false" aria-labelledby="pt"></section>`;
     this.$palco = raiz.querySelector(".palco");
     this.$painel = raiz.querySelector(".painel");
+    this.caminho = []; this.modo = "tudo"; this.tk = 0; this.visitas = new Map();
     this.carregar();
   }
-  disconnectedCallback() { this.parar(); this._io && this._io.disconnect(); }
+  disconnectedCallback() { this.tk++; cancelAnimationFrame(this._raf); this._raf = 0; this._io && this._io.disconnect(); }
 
   async carregar() {
     let texto;
@@ -425,67 +424,53 @@ class OcpScifi extends HTMLElement {
     this.dados = montar(texto);
     this.desenhar();
     this.reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.pausadoPeloUsuario = this.hasAttribute("parado") || this.reduzido;
-    this.$play.textContent = this.pausadoPeloUsuario ? "▸" : "॥";
-    this.$play.setAttribute("aria-label", this.pausadoPeloUsuario ? TEXTOS.seguir : TEXTOS.pausar);
-    this._io = new IntersectionObserver(([e]) => { this.visivel = e.isIntersecting; this.decidir(); }, { threshold: 0.15 });
+    this.pausado = this.hasAttribute("parado") || this.reduzido;
+    this.marcarPlay();
+    this._io = new IntersectionObserver(([e]) => { this.visivel = e.isIntersecting; }, { threshold: 0.15 });
     this._io.observe(this.$palco);
+    this.layoutTudo(true);
+    if (this.pausado) this.ir([]);
+    else this.auto(true);
   }
 
   /* ---------- desenho ---------- */
   desenhar() {
-    const { nos, arestas, filmes } = this.dados;
+    const { nos, filmes } = this.dados;
     const h = LADO / 2;
     this.$palco.innerHTML = "";
-    const svg = el("svg", { class: "mapa", viewBox: `${-h} ${-h} ${LADO} ${LADO}`, role: "img",
-      "aria-label": `Mapa de relações de ${filmes.length} filmes de ficção científica` }, this.$palco);
+    const svg = el("svg", { class: "mapa", viewBox: `${-h} ${-h} ${LADO} ${LADO}`, role: "img", "aria-label": TEXTOS.rotulo(filmes.length) }, this.$palco);
     this.$svg = svg;
     this.$cena = el("g", {}, svg);
-    const gA = el("g", { class: "arestas" }, this.$cena);
-    this.$temp = el("g", {}, this.$cena);
+    this.$gA = el("g", { class: "arestas" }, this.$cena);
     const gN = el("g", { class: "nos" }, this.$cena);
+    this.$trilha = el("g", { class: "trilha" }, this.$cena);
     this.$pulso = el("g", { style: "display:none" }, this.$cena);
-    el("circle", { class: "halo", r: 9 }, this.$pulso);
-    el("circle", { class: "pulso", r: 3.4 }, this.$pulso);
+    el("circle", { class: "halo", r: 10 }, this.$pulso);
+    el("circle", { class: "pulso", r: 4 }, this.$pulso);
+    this.$guia = el("path", { d: "M0,0", fill: "none", stroke: "none" }, this.$cena);
 
-    for (const ar of arestas.values()) {
-      ar.el = el("path", { class: `aresta ${ar.kind}`, d: curva(ar.a, ar.b) }, gA);
-    }
     let dIdx = 0;
     for (const n of nos.values()) {
-      const g = el("g", { class: `no t-${n.tipo}`, "data-id": n.id, role: "button",
-        "aria-label": `${TEXTOS[n.tipo]}: ${n.rotulo}, ${TEXTOS.filmes(n.filmes.size)}` }, gN);
-      if (["dec", "sub", "mac"].includes(n.tipo)) g.setAttribute("tabindex", "0");
+      n.cur = { r: 0, a: n.ang, op: 0, lop: 0, fs: 10 };
+      n.alvo = { ...n.cur };
+      const g = el("g", { class: `no t-${n.tipo}`, "data-id": n.id, role: "button", tabindex: "-1",
+        "aria-label": `${TEXTOS[n.tipo]}: ${n.rotulo}` }, gN);
       n.el = g;
       if (n.tipo === "dec") {
-        el("path", { class: "arco", d: arco(n.r, n.a0, n.a1) }, g);
-        const baixo = Math.sin(n.ang) > 0.15;
-        const pid = `dec${dIdx++}`;
-        el("path", { id: pid, d: arco(baixo ? n.r - 12 : n.r - 20, n.a0, n.a1, baixo), fill: "none" }, g);
-        const t = el("text", {}, g);
-        const tp = el("textPath", { href: `#${pid}`, startOffset: "50%", "text-anchor": "middle" }, t);
+        n.$arco = el("path", { class: "arco" }, g);
+        n.$base = el("path", { id: `dc${dIdx}`, fill: "none" }, g);
+        n.$txt = el("text", {}, g);
+        const tp = el("textPath", { href: `#dc${dIdx++}`, startOffset: "50%", "text-anchor": "middle" }, n.$txt);
         tp.textContent = n.rotulo;
-        el("circle", { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 3.2 }, g);
-        continue;
+        n.$dot = el("circle", { r: 3.4 }, g);
+      } else {
+        n.$dot = el("circle", { cy: 0, r: 2.2 }, g);
+        n.$txt = el("text", { y: 0, "dominant-baseline": "central" }, g);
+        n.$txt.textContent = n.rotulo;
       }
-      el("circle", { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 2.1 }, g);
-      const graus = (n.ang * 180) / Math.PI;
-      const esquerda = Math.cos(n.ang) < 0;
-      const off = n.r + 6;
-      const t = el("text", {
-        x: esquerda ? -off : off, y: 0, "dominant-baseline": "central",
-        "text-anchor": esquerda ? "end" : "start",
-        transform: `rotate(${(esquerda ? graus + 180 : graus).toFixed(2)})`,
-      }, g);
-      t.textContent = n.rotulo;
     }
+    this.arestas = new Map(); // chave → {el, a, b, base, alvo, op, classe}
 
-    // legenda e controles
-    const conta = (tp) => [...nos.values()].filter((n) => n.tipo === tp).length;
-    const leg = document.createElement("ul"); leg.className = "legenda";
-    leg.innerHTML = TEXTOS.legenda.map(([tp, nome]) => `<li><b>${conta(tp)}</b>${nome}</li>`).join("")
-      + `<li><b>${filmes.length}</b>filmes</li>`;
-    this.$palco.appendChild(leg);
     const ctr = document.createElement("div"); ctr.className = "controles";
     ctr.innerHTML = `<button data-z="-1" aria-label="${TEXTOS.menos}">−</button><button data-z="0" aria-label="${TEXTOS.centro}">○</button><button data-z="1" aria-label="${TEXTOS.mais}">+</button><button class="play"></button>`;
     this.$palco.appendChild(ctr);
@@ -495,10 +480,11 @@ class OcpScifi extends HTMLElement {
     this.zoom = { k: 1, x: 0, y: 0 };
     ctr.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b === this.$play) { this.pausadoPeloUsuario = !this.pausadoPeloUsuario;
-        b.textContent = this.pausadoPeloUsuario ? "▸" : "॥";
-        b.setAttribute("aria-label", this.pausadoPeloUsuario ? TEXTOS.seguir : TEXTOS.pausar);
-        this.decidir(); return; }
+      if (b === this.$play) {
+        this.pausado = !this.pausado; this.marcarPlay();
+        if (this.pausado) this.usuarioAgiu(true); else this.auto(false);
+        return;
+      }
       const z = +b.dataset.z;
       if (z === 0) this.zoom = { k: 1, x: 0, y: 0 };
       else this.zoom.k = Math.min(4, Math.max(1, this.zoom.k * (z > 0 ? 1.45 : 1 / 1.45)));
@@ -508,28 +494,329 @@ class OcpScifi extends HTMLElement {
     this.eventos();
   }
 
+  marcarPlay() {
+    this.$play.textContent = this.pausado ? "▸" : "॥";
+    this.$play.setAttribute("aria-label", this.pausado ? TEXTOS.seguir : TEXTOS.pausar);
+  }
+
   aplicarZoom() {
     const { k, x, y } = this.zoom;
     this.$cena.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k})`);
     this.$svg.classList.toggle("arrasta", k > 1);
   }
 
+  /* ---------- estados ---------- */
+  aresta(a, b, classe, base) {
+    const k = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    let e = this.arestas.get(k);
+    if (!e) { e = { el: el("path", { class: "aresta" }, this.$gA), a, b, op: 0 }; this.arestas.set(k, e); }
+    e.alvo = 1; e.base = base; e.el.setAttribute("class", `aresta ${classe}`);
+    return e;
+  }
+  zerarArestas() { this.arestas.forEach((e) => { e.alvo = 0; }); }
+
+  layoutTudo(agora) {
+    this.modo = "tudo"; this.caminho = [];
+    for (const n of this.dados.nos.values()) {
+      n.alvo = { r: RAIO_TUDO[n.tipo], a: n.ang, op: 1, lop: LOP_TUDO[n.tipo], fs: FS_TUDO[n.tipo] };
+      if (agora) n.cur = { ...n.alvo, op: 0, lop: 0 };
+    }
+    this.zerarArestas();
+    for (const ar of this.dados.arestas.values()) this.aresta(ar.a, ar.b, ar.kind, ar.kind === "k-dec-sub" ? 0.16 : 0.085);
+    this.$svg.classList.add("tudo");
+    this.desenharTrilha();
+    this.mexer();
+  }
+
+  fecharAnel(tipo) {
+    for (const n of this.dados.nos.values()) if (n.tipo === tipo) { n.alvo.op = 0; n.alvo.lop = 0; n.alvo.r *= 0.92; }
+    this.mexer();
+  }
+
+  // abre o mapa no caminho P = [década, subgênero, macrotag]
+  ir(P) {
+    this.modo = "caminho"; this.caminho = P; this.$svg.classList.remove("tudo");
+    this.$svg.classList.toggle("aberto", P.length > 0);
+    const nivel = P.length;
+    const { nos, filmes } = this.dados;
+    let F = new Set(filmes);
+    P.forEach((p) => { F = new Set([...F].filter((f) => p.filmes.has(f))); });
+
+    let frente = [];
+    if (nivel === 1) frente = [...new Set([...F].flatMap((f) => f.nSubs))];
+    if (nivel === 2) frente = [...new Set([...F].flatMap((f) => f.nTags.flatMap((t) => t.macs)))];
+    if (nivel === 3) frente = [...new Set([...F].flatMap((f) => f.nTags))];
+    frente.sort((a, b) => a.m - b.m || a.rotulo.localeCompare(b.rotulo));
+    const naFrente = new Set(frente);
+    const pai = P[nivel - 1];
+
+    for (const n of nos.values()) {
+      const a = n.alvo;
+      if (n.tipo === "dec") {
+        a.r = nivel ? CAMINHO.dec : CAMINHO.decAberto; a.fs = 58;
+        a.op = !nivel || n === P[0] ? 1 : 0.3; a.lop = nivel ? 0 : 1;
+        continue;
+      }
+      const i = P.indexOf(n);
+      if (i > 0) { a.op = 1; a.lop = 0; a.r = CAMINHO[n.tipo]; a.a = (P[0].a0 + P[0].a1) / 2; continue; } // o caminho escolhido vira um caule
+      if (naFrente.has(n)) continue;
+      a.op = 0; a.lop = 0;
+      if (pai && n.cur.op > 0.05) { a.r = pai.cur.r; }
+    }
+    // a frente ocupa o círculo inteiro, com o tamanho de letra que cabe
+    if (frente.length) {
+      const r = CAMINHO.frente[nivel];
+      const porEspaco = (0.62 * 2 * Math.PI * r) / frente.length;
+      const porTamanho = Math.min(...frente.map((n) => (LIMITE - r - 14) / (n.rotulo.length * LARGURA[n.tipo])));
+      const fs = Math.max(9, Math.min(porEspaco, porTamanho));
+      const macAtual = P[2];
+      frente.forEach((n, k) => {
+        const ang = INICIO + (2 * Math.PI * (k + 0.5)) / frente.length;
+        if (n.cur.op < 0.05) { n.cur.a = pai.cur.a !== undefined ? pai.cur.a : ang; n.cur.r = pai.cur.r; n.cur.fs = fs * 0.6; }
+        n.alvo = { r, a: ang, op: 1, fs: Math.min(fs, FS_MAX[n.tipo]),
+          lop: nivel === 3 && !n.macs.includes(macAtual) ? 0.72 : 1 };
+      });
+    }
+    // arestas: o caminho escolhido e o leque até a frente
+    this.zerarArestas();
+    for (let i = 1; i < nivel; i++) this.aresta(P[i - 1], P[i], "caminho", 0.85);
+    frente.forEach((n) => this.aresta(pai, n, "leque", 0.3));
+
+    for (const n of nos.values()) {
+      const ativo = n.alvo.op > 0.05 && !(n.tipo !== "dec" && P.indexOf(n) > 0 && false);
+      n.el.style.pointerEvents = ativo ? "" : "none";
+      n.el.setAttribute("tabindex", ativo && n.tipo !== "dec" ? "0" : n.tipo === "dec" ? "0" : "-1");
+      n.el.classList.toggle("escolhido", P.includes(n));
+    }
+    this.desenharTrilha();
+    this.mexer();
+  }
+
+  // no centro: o caminho escrito (cada linha volta àquele passo)
+  desenharTrilha() {
+    const g = this.$trilha; g.innerHTML = "";
+    const P = this.modo === "caminho" ? this.caminho : [];
+    const tam = [40, 21, 21], passo = [38, 26, 26];
+    let y = -P.slice(1).reduce((s, _, i) => s + passo[i], 0) / 2;
+    P.forEach((n, i) => {
+      const t = el("text", { class: `linha-${i}`, x: 0, y: y.toFixed(1), "text-anchor": "middle", "dominant-baseline": "central",
+        "data-nivel": i, role: "button", tabindex: "0", "font-size": tam[i] }, g);
+      t.textContent = n.rotulo;
+      y += passo[i];
+    });
+  }
+
+  /* ---------- animação ---------- */
+  mexer() {
+    if (this._raf) return;
+    this._t0 = performance.now();
+    this._raf = requestAnimationFrame((t) => this.quadro(t));
+  }
+
+  pos(n) {
+    if (n.tipo === "dec") {
+      const ang = (n.a0 + n.a1) / 2;
+      const [x, y] = polar(n.cur.r, ang);
+      return { x, y, r: n.cur.r, ang, tipo: "dec", a0: n.a0, a1: n.a1 };
+    }
+    const [x, y] = polar(n.cur.r, n.cur.a);
+    return { x, y, r: n.cur.r, ang: n.cur.a, tipo: n.tipo };
+  }
+
+  quadro(t) {
+    const dt = Math.min(64, t - this._t0); this._t0 = t;
+    const k = 1 - Math.exp(-dt / 170);
+    let mexendo = false;
+    for (const n of this.dados.nos.values()) {
+      const c = n.cur, a = n.alvo;
+      const da = angDif(c.a, a.a), dr = a.r - c.r, dop = a.op - c.op, dl = a.lop - c.lop, df = a.fs - c.fs;
+      const muda = Math.abs(da) > 1e-3 || Math.abs(dr) > 0.1 || Math.abs(dop) > 0.004 || Math.abs(dl) > 0.004 || Math.abs(df) > 0.05;
+      if (!muda && n._pintado) continue;
+      if (muda) mexendo = true;
+      c.a += da * k; c.r += dr * k; c.op += dop * k; c.lop += dl * k; c.fs += df * k;
+      if (!muda) { Object.assign(c, a); }
+      this.pintar(n); n._pintado = true; n._mudou = true;
+    }
+    for (const e of this.arestas.values()) {
+      const alvo = e.alvo * e.base * Math.min(e.a.cur.op, e.b.cur.op);
+      const d = alvo - e.op;
+      if (Math.abs(d) > 0.002) { e.op += d * k; mexendo = true; } else e.op = alvo;
+      if (e.op < 0.003) { if (e._vis) { e.el.style.display = "none"; e._vis = false; } continue; }
+      if (!e._vis) { e.el.style.display = ""; e._vis = true; }
+      if (e.a._mudou || e.b._mudou || !e._d) { e.el.setAttribute("d", curva(this.pos(e.a), this.pos(e.b))); e._d = true; }
+      e.el.setAttribute("stroke-opacity", e.op.toFixed(3));
+    }
+    for (const n of this.dados.nos.values()) n._mudou = false;
+    if (this._pulso) { this.andarPulso(t); mexendo = true; }
+    this._raf = mexendo ? requestAnimationFrame((tt) => this.quadro(tt)) : 0;
+  }
+
+  pintar(n) {
+    const c = n.cur;
+    n.el.setAttribute("opacity", c.op.toFixed(3));
+    n.el.style.display = c.op < 0.004 ? "none" : "";
+    if (n.tipo === "dec") {
+      const baixo = Math.sin((n.a0 + n.a1) / 2) > 0.15;
+      n.$arco.setAttribute("d", arco(c.r, n.a0, n.a1));
+      n.$base.setAttribute("d", arco(baixo ? c.r + 10 + c.fs * 0.7 : c.r + 12, n.a0, n.a1, baixo));
+      n.$txt.setAttribute("font-size", c.fs.toFixed(1));
+      n.$txt.setAttribute("opacity", c.lop.toFixed(3));
+      const p = this.pos(n);
+      n.$dot.setAttribute("cx", p.x.toFixed(1)); n.$dot.setAttribute("cy", p.y.toFixed(1));
+      return;
+    }
+    const graus = (c.a * 180) / Math.PI, esq = Math.cos(c.a) < 0, x = c.r + 5 + c.fs * 0.25;
+    n.el.setAttribute("transform", `rotate(${graus.toFixed(2)})`);
+    n.$dot.setAttribute("cx", c.r.toFixed(1));
+    n.$txt.setAttribute("x", x.toFixed(1));
+    n.$txt.setAttribute("text-anchor", esq ? "end" : "start");
+    n.$txt.setAttribute("transform", esq ? `rotate(180 ${x.toFixed(1)} 0)` : "");
+    n.$txt.setAttribute("font-size", c.fs.toFixed(2));
+    n.$txt.setAttribute("opacity", c.lop.toFixed(3));
+  }
+
+  // um ponto de luz que anda de um nó a outro
+  pulso(a, b, tk) {
+    return new Promise((res, rej) => {
+      if (tk !== this.tk) return rej("parou");
+      this.$guia.setAttribute("d", curva(this.pos(a), this.pos(b)));
+      const L = this.$guia.getTotalLength();
+      this._pulso = { L, dur: Math.min(1500, Math.max(600, L * 2.2)) / VELOCIDADE, t0: performance.now(), res, rej, tk };
+      this.$pulso.style.display = "";
+      this.mexer();
+    });
+  }
+  andarPulso(t) {
+    const p = this._pulso;
+    if (p.tk !== this.tk) { this._pulso = null; this.$pulso.style.display = "none"; p.rej("parou"); return; }
+    if (!this.ativo()) { p.t0 += 16; return; }
+    const u = Math.min(1, (t - p.t0) / p.dur), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const pt = this.$guia.getPointAtLength(e * p.L);
+    this.$pulso.setAttribute("transform", `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+    if (u >= 1) { this._pulso = null; this.$pulso.style.display = "none"; p.res(); }
+  }
+
+  /* ---------- caminhada automática ---------- */
+  ativo() { return this.visivel !== false && !this.painelAberto && !this.hover; }
+
+  espera(ms, tk) {
+    return new Promise((res, rej) => {
+      let falta = ms / VELOCIDADE;
+      const id = setInterval(() => {
+        if (tk !== this.tk) { clearInterval(id); rej("parou"); return; }
+        if (this.ativo()) falta -= 100;
+        if (falta <= 0) { clearInterval(id); res(); }
+      }, 100);
+    });
+  }
+
+  escolher(lst, evitar = new Set()) {
+    let c = lst.filter((x) => !evitar.has(x));
+    if (!c.length) c = lst;
+    if (!c.length) return null;
+    const vis = (x) => this.visitas.get(x) || 0;
+    const min = Math.min(...c.map(vis));
+    const melhores = c.filter((x) => vis(x) === min);
+    return melhores[Math.floor(Math.random() * melhores.length)];
+  }
+  acender(n) {
+    this.visitas.set(n, (this.visitas.get(n) || 0) + 1);
+    n.el.classList.add("aceso");
+  }
+  apagar() { this.dados.nos.forEach((n) => n.el.classList.remove("aceso")); }
+  frente() { return [...this.dados.nos.values()].filter((n) => n.alvo.op > 0.5 && n.alvo.lop > 0.05 && !this.caminho.includes(n) && n.tipo !== "dec"); }
+
+  async auto(abertura) {
+    const tk = ++this.tk;
+    clearTimeout(this._retoma);
+    this.rodando = true;
+    try {
+      if (abertura) {
+        this.layoutTudo(false);
+        await this.espera(ABERTURA.mostra, tk);
+        for (const tipo of ["sol", "rep", "mac", "sub"]) { this.fecharAnel(tipo); await this.espera(ABERTURA.anel, tk); }
+        this.zerarArestas();
+      }
+      this.apagar(); this.ir([]);
+      await this.espera(1400, tk);
+      const decs = [...this.dados.nos.values()].filter((n) => n.tipo === "dec");
+      for (;;) {
+        const d = this.escolher(decs);
+        this.apagar(); this.acender(d); this.ir([d]);
+        await this.espera(1500, tk);
+        // primeiro ramo
+        const s = this.escolher(this.frente().filter((n) => n.tipo === "sub"));
+        const ponta = await this.ramo(d, s, tk);
+        // volta por outra tag até outro subgênero da mesma década
+        const subs = this.frente().filter((n) => n.tipo === "rep" || n.tipo === "sol");
+        const outra = ponta && this.escolher(subs.filter((x) => x !== ponta && [...x.filmes].some((f) => ponta.filmes.has(f))), new Set([ponta]));
+        if (outra) { await this.pulso(ponta, outra, tk); this.acender(outra); await this.espera(900, tk); }
+        const base = outra || ponta;
+        const sub2 = base && this.escolher([...base.filmes].filter((f) => f.nDec === d).flatMap((f) => f.nSubs), new Set([s]));
+        this.apagar(); this.acender(d); this.ir([d]);
+        await this.espera(1300, tk);
+        if (sub2 && sub2 !== s) await this.ramo(d, sub2, tk);
+        this.apagar(); this.ir([]);
+        await this.espera(1600, tk);
+      }
+    } catch (e) { if (e !== "parou") throw e; }
+    finally { if (tk === this.tk) this.rodando = false; }
+  }
+
+  // década → subgênero → macrotag → tag que se repete → tag solitária (a ponta)
+  async ramo(d, s, tk) {
+    if (!s) return null;
+    await this.pulso(d, s, tk); this.acender(s);
+    await this.espera(500, tk);
+    this.ir([d, s]); await this.espera(1500, tk);
+    const m = this.escolher(this.frente().filter((n) => n.tipo === "mac"));
+    if (!m) return null;
+    await this.pulso(s, m, tk); this.acender(m);
+    await this.espera(500, tk);
+    this.ir([d, s, m]); await this.espera(1500, tk);
+    const tags = this.frente().filter((n) => n.macs && n.macs.includes(m));
+    const t = this.escolher(tags.filter((n) => n.tipo === "rep")) || this.escolher(tags);
+    if (!t) return null;
+    await this.pulso(m, t, tk); this.acender(t);
+    await this.espera(1000, tk);
+    const pontas = this.frente().filter((n) => n.tipo === "sol" && n !== t && [...n.filmes].some((f) => t.filmes.has(f)));
+    const p = this.escolher(pontas);
+    if (!p) return t;
+    await this.pulso(t, p, tk); this.acender(p);
+    await this.espera(1500, tk);
+    return p;
+  }
+
+  // a pessoa começou a navegar: a caminhada para (e volta depois de um tempo parado)
+  usuarioAgiu(semRetomar) {
+    this.tk++; this.rodando = false;
+    this._pulso = null; this.$pulso.style.display = "none";
+    this.apagar();
+    if (this.modo === "tudo") this.ir([]);
+    clearTimeout(this._retoma);
+    if (!semRetomar && RETOMAR && !this.pausado) this._retoma = setTimeout(() => this.retomar(), RETOMAR);
+  }
+  retomar() {
+    if (this.painelAberto || this.pausado) { this._retoma = setTimeout(() => this.retomar(), RETOMAR); return; }
+    this.auto(false);
+  }
+
+  /* ---------- eventos ---------- */
   eventos() {
     const svg = this.$svg;
     const noDe = (e) => { const g = e.target.closest && e.target.closest(".no"); return g ? this.dados.nos.get(g.dataset.id) : null; };
-    svg.addEventListener("pointerover", (e) => { const n = noDe(e); if (n) this.focar(n, e); });
-    svg.addEventListener("pointerout", (e) => { const n = noDe(e); if (n && !(e.relatedTarget && n.el.contains(e.relatedTarget))) this.desfocar(); });
-    svg.addEventListener("focusin", (e) => { const n = noDe(e); if (n) this.focar(n); });
-    svg.addEventListener("focusout", () => this.desfocar());
+    svg.addEventListener("pointerover", (e) => { const n = noDe(e); if (n) this.dica(n); });
+    svg.addEventListener("pointerout", (e) => { const n = noDe(e); if (n && !(e.relatedTarget && n.el.contains(e.relatedTarget))) this.semDica(); });
+    svg.addEventListener("focusin", (e) => { const n = noDe(e); if (n) this.dica(n); });
+    svg.addEventListener("focusout", () => this.semDica());
     svg.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
-      const n = noDe(e); if (n) { e.preventDefault(); this.abrir(n); }
+      const nv = e.target.closest && e.target.closest("[data-nivel]");
+      if (nv) { e.preventDefault(); this.usuarioAgiu(); this.voltar(+nv.dataset.nivel); return; }
+      const n = noDe(e); if (n) { e.preventDefault(); this.clicar(n); }
     });
-    // arrastar quando aproximado; clique abre a lista
     let arr = null;
-    svg.addEventListener("pointerdown", (e) => {
-      arr = { x0: e.clientX, y0: e.clientY, zx: this.zoom.x, zy: this.zoom.y, mexeu: false };
-    });
+    svg.addEventListener("pointerdown", (e) => { arr = { x0: e.clientX, y0: e.clientY, zx: this.zoom.x, zy: this.zoom.y, mexeu: false }; });
     svg.addEventListener("pointermove", (e) => {
       if (!arr || this.zoom.k === 1 || !(e.buttons & 1)) return;
       const dx = e.clientX - arr.x0, dy = e.clientY - arr.y0;
@@ -544,77 +831,72 @@ class OcpScifi extends HTMLElement {
     svg.addEventListener("pointerup", (e) => {
       const mexeu = arr && arr.mexeu; arr = null;
       if (mexeu) return;
-      const n = noDe(e); if (n) this.abrir(n);
+      const nv = e.target.closest && e.target.closest("[data-nivel]");
+      if (nv) { this.usuarioAgiu(); this.voltar(+nv.dataset.nivel); return; }
+      const n = noDe(e); if (n) this.clicar(n);
     });
-    this.$painel.addEventListener("keydown", (e) => { if (e.key === "Escape") this.fechar(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.$painel.classList.contains("on")) this.fechar(); });
+    this.$painel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); this.fechar(); } });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (this.painelAberto) this.fechar();
+      else if (this.caminho.length && this.matches(":hover, :focus-within")) { this.usuarioAgiu(); this.voltar(this.caminho.length - 2); }
+    });
   }
 
-  focar(n, ev) {
-    this.hover = true; this.decidir();
-    this.limparFoco();
-    this.$svg.classList.add("foco");
-    n.el.classList.add("ativo");
-    n.viz.forEach((v) => v.el.classList.add("viz"));
-    for (const ar of this.dados.arestas.values()) if (ar.a === n || ar.b === n) ar.el.classList.add("on");
-    this.focado = n;
-    // dica
-    const r = n.el.querySelector("circle").getBoundingClientRect(), p = this.$palco.getBoundingClientRect();
-    this.$dica.textContent = `${TEXTOS[n.tipo]} · ${TEXTOS.filmes(n.filmes.size)}`;
+  voltar(i) { // i = índice do passo que fica (−1 = só as décadas)
+    const P = this.caminho;
+    if (i === P.length - 1) i -= 1; // clicar no último passo fecha esse passo
+    this.ir(P.slice(0, Math.max(0, i + 1)));
+  }
+
+  clicar(n) {
+    const eraTudo = this.modo === "tudo";
+    const fecha = !this.rodando; // durante a caminhada, clicar num passo aberto não o fecha
+    this.usuarioAgiu();
+    const P = this.caminho;
+    if (n.tipo === "rep" || n.tipo === "sol") { n.el.classList.add("aceso"); this.abrir(n); return; }
+    if (eraTudo && n.tipo !== "dec") { this.abrir(n); return; }
+    if (n.tipo === "dec") { this.ir(fecha && P[0] === n && P.length === 1 ? [] : [n]); return; }
+    if (n.tipo === "sub") { this.ir(fecha && P[1] === n && P.length === 2 ? [P[0]] : [P[0], n]); return; }
+    if (n.tipo === "mac") { this.ir(fecha && P[2] === n && P.length === 3 ? [P[0], P[1]] : [P[0], P[1], n]); }
+  }
+
+  dica(n) {
+    this.hover = true;
+    const r = n.$dot.getBoundingClientRect(), p = this.$palco.getBoundingClientRect();
+    this.$dica.textContent = `${n.rotulo} · ${TEXTOS.filmes(n.filmes.size)}`;
     this.$dica.style.left = `${r.left + r.width / 2 - p.left}px`;
     this.$dica.style.top = `${r.top - p.top}px`;
     this.$dica.classList.add("on");
   }
-  limparFoco() {
-    if (!this.focado) return;
-    const n = this.focado;
-    n.el.classList.remove("ativo");
-    n.viz.forEach((v) => v.el.classList.remove("viz"));
-    for (const ar of this.dados.arestas.values()) ar.el.classList.remove("on");
-    this.focado = null;
-  }
-  desfocar() {
-    this.limparFoco();
-    this.$svg.classList.remove("foco");
-    this.$dica.classList.remove("on");
-    this.hover = false;
-    clearTimeout(this._volta);
-    this._volta = setTimeout(() => this.decidir(), 900);
-  }
+  semDica() { this.hover = false; this.$dica.classList.remove("on"); }
 
   /* ---------- lista ---------- */
   abrir(n) {
-    this.desfocar();
-    this.$svg.classList.remove("foco");
+    this.semDica();
     const fs = [...n.filmes].sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
     const porDec = new Map();
     fs.forEach((f) => { if (!porDec.has(f.dec)) porDec.set(f.dec, []); porDec.get(f.dec).push(f); });
     const linhas = [...porDec].map(([d, lst]) =>
-      `<div class="grupo">${d}s<span>${TEXTOS.filmes(lst.length)}</span></div>` +
+      `<div class="grupo" aria-label="${d}s"></div>` +
       lst.map((f) => `<button class="linha" data-f="${f.i}" aria-pressed="false">
         <span>${f.year}</span><span class="tt">${esc(f.title)}</span>
         <span class="wr">${esc(f.writer)}</span><span class="sg">${esc(f.subs.join(" · "))}</span></button>`).join("")).join("");
     this.$painel.innerHTML = `
-      <header class="cab">
-        <span class="tipo">${TEXTOS[n.tipo]}</span>
-        <h2 id="pt">${esc(n.rotulo)}</h2>
-        <span class="n">${TEXTOS.filmes(fs.length)}</span>
-        <button class="x" aria-label="${TEXTOS.fechar}">×</button>
-      </header>
-      <div class="corpo">
-        <aside class="lado">
-          <figure class="cartaz"></figure>
-          <div class="ficha"></div>
-          <a class="abrir" target="_blank" rel="noopener"><span>${TEXTOS.abrir}</span><span aria-hidden="true">↗</span></a>
-        </aside>
-        <div class="lista">
-          <div class="linha th" aria-hidden="true"><span>${TEXTOS.ano}</span><span>${TEXTOS.title}</span><span class="wr">${TEXTOS.writer}</span><span class="sg">${TEXTOS.subgenre}</span></div>
-          ${linhas}
-        </div>
+      <aside class="lado">
+        <figure class="cartaz"></figure>
+        <a class="abrir" target="_blank" rel="noopener"><span>${TEXTOS.abrir}</span><span aria-hidden="true">↗</span></a>
+      </aside>
+      <div class="direita">
+        <header class="cab">
+          <h2 id="pt">${esc(n.rotulo)}</h2>
+          <button class="x" aria-label="${TEXTOS.fechar}">×</button>
+        </header>
+        <div class="lista">${linhas}</div>
       </div>`;
     this.$painel.classList.add("on");
     this.$palco.classList.add("coberto");
-    this.painelAberto = true; this.decidir();
+    this.painelAberto = true;
     this.$painel.querySelector(".x").addEventListener("click", () => this.fechar());
     this.$painel.querySelector(".lista").addEventListener("click", (e) => {
       const b = e.target.closest("button.linha"); if (b) this.selecionar(+b.dataset.f);
@@ -630,12 +912,10 @@ class OcpScifi extends HTMLElement {
     });
     const fig = this.$painel.querySelector(".cartaz");
     fig.innerHTML = f.image
-      ? `<img src="${esc(f.image)}" alt="Pôster de ${esc(f.title)}" referrerpolicy="no-referrer">`
+      ? `<img src="${esc(f.image)}" alt="${esc(f.title)} poster" referrerpolicy="no-referrer">`
       : `<div class="vazio">${esc(f.title)}</div>`;
     const img = fig.querySelector("img");
     if (img) img.addEventListener("error", () => { fig.innerHTML = `<div class="vazio">${esc(f.title)}</div>`; });
-    this.$painel.querySelector(".ficha").innerHTML =
-      `<h3>${esc(f.title)}</h3><p>${f.year}${f.director ? ` · ${esc(f.director)}` : ""}</p>`;
     const a = this.$painel.querySelector(".abrir");
     a.href = f.link || `https://www.imdb.com/find/?q=${encodeURIComponent(`${f.title} ${f.year}`)}`;
     a.setAttribute("aria-label", `${TEXTOS.abrir}: ${f.title}`);
@@ -646,126 +926,7 @@ class OcpScifi extends HTMLElement {
     this.$palco.classList.remove("coberto");
     this.$painel.innerHTML = "";
     this.painelAberto = false;
-    this.decidir();
-  }
-
-  /* ---------- caminhada ---------- */
-  decidir() {
-    const anda = this.dados && this.visivel && !this.pausadoPeloUsuario && !this.hover && !this.painelAberto;
-    if (anda) this.andar(); else this.parar();
-  }
-  parar() {
-    this.andando = false; cancelAnimationFrame(this._raf); clearTimeout(this._t);
-    if (this._emCurso) { // devolve o passo interrompido para a fila
-      const { ar, para } = this._emCurso; this._emCurso = null;
-      ar.el.classList.remove("agora"); if (ar.temp) ar.el.remove();
-      this.fila.unshift(para);
-    }
-    if (this.$pulso) this.$pulso.style.display = "none";
-  }
-
-  andar() {
-    if (this.andando) return;
-    this.andando = true;
-    this.visitas ||= new Map();
-    this.fila ||= [];
-    this.trilha ||= [];
-    if (!this.atual) this.atual = this.escolher([...this.dados.nos.values()].filter((n) => n.tipo === "dec"));
-    this.passo();
-  }
-
-  escolher(lst, evitar = new Set()) {
-    let c = lst.filter((x) => !evitar.has(x));
-    if (!c.length) c = lst;
-    if (!c.length) return null;
-    const vis = (x) => this.visitas.get(x) || 0;
-    const min = Math.min(...c.map(vis));
-    const melhores = c.filter((x) => vis(x) === min);
-    return melhores[Math.floor(Math.random() * melhores.length)];
-  }
-
-  // monta uma volta: década → subgênero → macrotag → tags até a ponta → outra tag → macrotag → subgênero → década
-  volta(d) {
-    const viz = (n, ...tipos) => [...n.viz].filter((x) => tipos.includes(x.tipo));
-    const s = this.escolher(viz(d, "sub")); if (!s) return [];
-    const m = this.escolher(viz(s, "mac")); if (!m) return [s];
-    const caminho = [s, m];
-    let t = this.escolher(viz(m, "rep")) || this.escolher(viz(m, "sol"));
-    if (!t) return caminho;
-    caminho.push(t);
-    if (t.tipo === "rep") { // segue até a ponta: uma tag solitária do mesmo filme
-      const ponta = this.escolher([...t.irmas].filter((x) => x.tipo === "sol"));
-      if (ponta) { caminho.push(ponta); t = ponta; }
-    }
-    // volta por outra tag
-    const usados = new Set(caminho);
-    let t2 = this.escolher([...t.irmas].filter((x) => x.macs.length && !usados.has(x)));
-    if (t2) caminho.push(t2); else t2 = t;
-    const m2 = this.escolher(t2.macs.filter((x) => x !== m), usados) || (t2.macs.length ? this.escolher(t2.macs) : null);
-    if (!m2) return caminho;
-    if (m2 !== caminho[caminho.length - 1]) caminho.push(m2);
-    const s2 = this.escolher(viz(m2, "sub"), new Set([s]));
-    if (!s2) return caminho;
-    caminho.push(s2);
-    const d2 = this.escolher(viz(s2, "dec"), new Set([d]));
-    if (d2) caminho.push(d2);
-    return caminho;
-  }
-
-  arestaEntre(a, b) {
-    const id = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
-    let ar = this.dados.arestas.get(id);
-    if (ar) return { el: ar.el, inv: ar.a !== a, temp: false };
-    const p = el("path", { class: "aresta temp", d: curva(a, b) }, this.$temp);
-    return { el: p, inv: false, temp: true };
-  }
-
-  acender(n) {
-    this.visitas.set(n, (this.visitas.get(n) || 0) + 1);
-    n.el.classList.add("aceso");
-  }
-
-  passo() {
-    if (!this.andando) return;
-    if (!this.fila.length) {
-      this.fila = this.volta(this.atual);
-      if (!this.fila.length) { // década sem saída: pula para outra
-        this.atual = this.escolher([...this.dados.nos.values()].filter((n) => n.tipo === "dec"), new Set([this.atual]));
-        this.fila = this.volta(this.atual);
-        if (!this.fila.length) return;
-      }
-      this.acender(this.atual);
-    }
-    const de = this.atual, para = this.fila.shift();
-    const ar = this.arestaEntre(de, para);
-    ar.el.classList.add("agora");
-    this._emCurso = { ar, para };
-    const L = ar.el.getTotalLength();
-    const dur = Math.min(1500, Math.max(520, L * 2.4)) / VELOCIDADE;
-    const t0 = performance.now();
-    this.$pulso.style.display = "";
-    const quadro = (agora) => {
-      if (!this.andando) { this.$pulso.style.display = "none"; return; }
-      let u = Math.min(1, (agora - t0) / dur);
-      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      const pt = ar.el.getPointAtLength((ar.inv ? 1 - e : e) * L);
-      this.$pulso.setAttribute("transform", `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
-      if (u < 1) { this._raf = requestAnimationFrame(quadro); return; }
-      this._emCurso = null;
-      ar.el.classList.remove("agora"); ar.el.classList.add("rastro");
-      de.el.classList.remove("aceso"); de.el.classList.add("rastro");
-      this.acender(para);
-      this.trilha.push({ ar, no: de });
-      while (this.trilha.length > RASTRO) {
-        const v = this.trilha.shift();
-        v.ar.el.classList.remove("rastro");
-        if (v.ar.temp) setTimeout(() => v.ar.el.remove(), 1000);
-        if (!this.trilha.some((x) => x.no === v.no) && v.no !== para) v.no.el.classList.remove("rastro");
-      }
-      this.atual = para;
-      this._t = setTimeout(() => this.passo(), (para.tipo === "dec" ? 900 : 360) / VELOCIDADE);
-    };
-    this._raf = requestAnimationFrame(quadro);
+    this.dados.nos.forEach((n) => { if (n.tipo === "rep" || n.tipo === "sol") n.el.classList.remove("aceso"); });
   }
 }
 
