@@ -285,7 +285,7 @@ const ESTILO_ARQ = `
   .sm-campo{aspect-ratio:4/3;margin:0 6%}
 }
 /* home de sinais: cards limpos, um por sinal, na cor do domínio VERGE */
-.sinq-grade{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:var(--passo-2)}
+.sinq-grade{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--passo-2)}
 .sinq{min-width:0;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);
   animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(min(var(--i,0),16) * 40ms)}
 .sinq-b{flex:1;display:flex;flex-direction:column;width:100%;min-height:300px;padding:16px 18px 16px;border:0;background:var(--t);
@@ -306,6 +306,8 @@ const ESTILO_ARQ = `
 .sinq-b:hover .sinq-tit,.sinq-b:focus-visible .sinq-tit{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em}
 .sinq .achado{margin-top:8px}
 .sp-esq .fontes-lista a{color:inherit}
+.sp-fgrupo + .sp-fgrupo{margin-top:var(--passo-3)}
+.sp-fgrupo h3{font-size:11px;opacity:.7;padding-bottom:6px;border-bottom:1px solid var(--sobre-faixa)}
 @media (max-width:520px){
   .sinq-grade{grid-template-columns:1fr}
   .sinq-b{min-height:240px}
@@ -1457,8 +1459,12 @@ function renderPagSinal(entra) {
   const [lead, rest] = primeiroBloco(S.texto || "", true);
   const arts = artesDoSinal(S.cod), evs = S.evid.map(c => EVID[c]).filter(Boolean);
   const { html, n1, arestas } = redeRadial(S.cod); SP.arestas = arestas;
-  // fontes entrelaçadas: as dos atos / artefatos e as das evidências do sinal, sem repetir
-  const fontes = [...new Set([...arts.flatMap(c => c.fontes), ...evs.flatMap(e => e.fontes || [])])];
+  // fontes: as dos atos / artefatos e as das evidências do sinal (sem repetir as que já vieram de um ato / artefato)
+  const fArts = [...new Set(arts.flatMap(c => c.fontes))];
+  const fEvs = [...new Set(evs.flatMap(e => e.fontes || []))].filter(u => !fArts.includes(u));
+  const nFontesSp = fArts.length + fEvs.length;
+  const linkF = u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>${esc(dominio(u))}</span>${SETA}</a></li>`;
+  const grupoF = (rot, l) => l.length ? `<div class="sp-fgrupo"><h3 class="versal">${rot}</h3><ol class="fontes-lista">${l.map(linkF).join("")}</ol></div>` : "";
   el.className = `det-esq sp-esq${v.escura ? " escuro" : ""}`;
   el.style.setProperty("--c", `var(--${v.m})`); el.style.setProperty("--cv", `var(--${v.m}-vivo)`);
   el.innerHTML = `
@@ -1483,8 +1489,8 @@ function renderPagSinal(entra) {
         : `<p class="sp-sem">Nenhuma correlação com outros sinais ainda.</p>`}
     </section>
     <section class="bloco">
-      <div class="bloco-cab"><h2 class="versal">Fontes entrelaçadas</h2><span class="codigo">${n2(fontes.length)}</span></div>
-      ${fontes.length ? `<ol class="fontes-lista">${fontes.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>${esc(dominio(u))}</span>${SETA}</a></li>`).join("")}</ol>`
+      <div class="bloco-cab"><h2 class="versal">Fontes</h2><span class="codigo">${n2(nFontesSp)}</span></div>
+      ${nFontesSp ? grupoF(arts.length === 1 ? "Ato / artefato" : "Atos / artefatos", fArts) + grupoF(fEvs.length === 1 ? "Evidência" : "Evidências", fEvs)
         : `<p class="sp-sem">Nenhuma fonte ainda.</p>`}
     </section>`;
   const campo = el.querySelector(".sm-campo");
