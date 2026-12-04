@@ -284,7 +284,31 @@ const ESTILO_ARQ = `
   .sin-lado{position:static;order:-1}
   .sm-campo{aspect-ratio:4/3;margin:0 6%}
 }
+/* home de sinais: cards limpos, um por sinal, na cor do domínio VERGE */
+.sinq-grade{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:var(--passo-2)}
+.sinq{min-width:0;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);
+  animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(min(var(--i,0),16) * 40ms)}
+.sinq-b{flex:1;display:flex;flex-direction:column;width:100%;min-height:300px;padding:16px 18px 16px;border:0;background:var(--t);
+  color:var(--sobre-faixa);text-align:left;font:inherit;cursor:pointer;transition:background 250ms var(--curva-pouso)}
+.sinq.escura .sinq-b{color:var(--rosa-vivo)}
+.sinq-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sinq-topo .versal{font-size:11px}
+.sinq-topo .codigo{font-size:13px}
+.sinq-tit{margin:26px 0 10px;font-size:26px;line-height:1.02;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+.sinq-txt{margin-bottom:28px;font-size:14px;line-height:1.4;font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sinq-nums{margin-top:auto;display:grid;grid-template-columns:1.2fr 1fr 1fr;border-top:1px solid currentColor}
+.sinq-nums > span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 6px 0 0}
+.sinq-nums > span + span{padding-left:8px;border-left:1px solid currentColor}
+.sinq-nums b{font-size:30px;line-height:1;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.sinq-nums .versal{font-size:10px;letter-spacing:.05em}
+.sinq-b:hover,.sinq-b:focus-visible{background:color-mix(in oklch,var(--t),var(--tinta) 8%);outline:none}
+.sinq.escura .sinq-b:hover,.sinq.escura .sinq-b:focus-visible{background:color-mix(in oklch,var(--t),var(--papel) 8%)}
+.sinq-b:hover .sinq-tit,.sinq-b:focus-visible .sinq-tit{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em}
+.sinq .achado{margin-top:8px}
+.sp-esq .fontes-lista a{color:inherit}
 @media (max-width:520px){
+  .sinq-grade{grid-template-columns:1fr}
+  .sinq-b{min-height:240px}
   .arq-painel{padding:var(--passo-2) var(--passo-2) var(--passo-3);margin-inline:calc(var(--passo-2) * -1)}
   .arq-grade{grid-template-columns:1fr}
 }`;
@@ -876,9 +900,8 @@ ROOT.getElementById("arquivo").addEventListener("click", e => {
   alternaEv(li);
 });
 /* ================= VISTA POR SINAIS ================= */
-// Arquivo com uma aba por domínio VERGE. Cada pasta é um sinal: código na aba, título no topo colorido,
-// marquee com as evidências e o texto. Ao lado, o mapa de correlações do sinal selecionado.
-let SECAO_S = 0, SINS = [], SEL = null;
+// Em cima, os sinais que apontam tendências; embaixo, um card limpo por sinal, na cor do seu domínio VERGE.
+let SECAO_S = 0, SINS = [];
 const VG = Object.entries(VERGE).map(([k, v]) => ({ k, ...v }));
 const TOPO_CLARO = { CONNECT: 1, CREATE: 1, CONSUME: 1, DESTROY: 1 }; // fundo vivo escuro: texto claro
 // correlações nos dois sentidos (S-002 → S-003 também liga S-003 a S-002)
@@ -904,37 +927,25 @@ function montarSins() {
   }).sort((a, b) => codN(b.cod) - codN(a.cod));
 }
 
+// Card limpo: cor do domínio VERGE, código, título e os números (correlações diretas + indiretas,
+// evidências e fontes). O card todo abre a página do sinal.
 function htmlSinal(s, k, onde = []) {
-  const v = vergeDe(s.tipo);
-  const [lead, rest] = primeiroBloco(s.texto || "", true);
-  const abaArt = c => `<button class="aba pasta-art" data-art="${esc(c.cod)}"
-      data-dica="${esc(c.cod)} · ${ehAtoC(c) ? "Ato" : "Artefato"}" data-titulo="${esc(c.titulo)}"
-      aria-label="Abrir ${esc(c.titulo)} com ${esc(s.cod)}"><span>${esc(c.titulo || c.cod)}</span></button>`;
-  const evs = s.evs.map(e => `<span class="ev" data-ev="${esc(e.cod)}"><span class="ev-cod">${esc(e.cod)}</span>${
-      e.steep.map(x => { const d = steepDe(x); return `<span class="ev-steep" style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("")}${
-      e.txt ? `<span class="ev-txt">${esc(e.txt.length > 90 ? e.txt.slice(0, 88).replace(/\s+\S*$/, "") + "…" : e.txt)}</span>` : ""
-    }</span><span class="ev-sep" aria-hidden="true"></span>`).join("");
+  const v = vergeDe(s.tipo), a = alcance(s.cod), nEv = s.evs.length;
   return `
-  <article class="sinc${s.cod === SEL ? " on" : ""}" style="--i:${k};--c:var(--${v.m});--cv:var(--${v.m}-vivo)" data-sinal="${esc(s.cod)}">
-    <nav class="abas pasta-abas" aria-label="${esc(s.cod)} e atos / artefatos ligados">
-      <span class="aba pasta-cod">${esc(s.cod)}</span>${s.arts.map(abaArt).join("")}
-    </nav>
-    <div class="pasta-corpo">
-      <header class="zona sinc-topo${TOPO_CLARO[s.tipo] ? " claro" : ""}" data-area="selecionar" tabindex="0" aria-label="Abrir a página do sinal ${esc(s.cod)}">
-        <span class="versal">${esc(v.nome)}</span>
-        <h3 class="sinc-titulo">${esc(s.titulo || s.cod)}</h3>
-      </header>
-      <div class="sinc-faixas" aria-hidden="true"><i></i><i></i></div>
-      <div class="pasta-barra sinc-barra">
-        <div class="pasta-fontes" aria-label="${s.nFontes} fontes">${pl(s.nFontes, "fonte", "fontes")}</div>
-        ${s.evs.length
-          ? `<div class="zona mq" data-area="evidencias" tabindex="0" aria-label="${s.evs.length} ${s.evs.length === 1 ? "evidência" : "evidências"}. Arraste para os lados."><div class="mq-trilho">${evs}</div></div>`
-          : `<div class="mq-vazio">sem evidências ligadas</div>`}
-      </div>
-      <div class="pasta-txt zona" data-area="selecionar"><p><strong>${esc(lead)}</strong>${esc(rest)}</p></div>
-    </div>
+  <li class="sinq${v.escura ? " escura" : ""}" style="--i:${k};--t:${v.t}">
+    <button type="button" class="sinq-b" data-sinal="${esc(s.cod)}"
+      aria-label="${esc(s.cod)} · ${esc(s.titulo)}. ${esc(contaCorr(a))}; ${pl(nEv, "evidência", "evidências")}; ${pl(s.nFontes, "fonte", "fontes")}. Abrir o sinal">
+      <span class="sinq-topo"><span class="versal">${esc(v.nome)}</span><span class="codigo">${esc(s.cod)}</span></span>
+      <span class="sinq-tit">${esc(s.titulo || s.cod)}</span>
+      ${s.texto ? `<span class="sinq-txt">${esc(s.texto)}</span>` : ""}
+      <span class="sinq-nums">
+        <span><b>${n2(a.total)}</b><span class="versal">${a.total === 1 ? "Correlação" : "Correlações"}</span></span>
+        <span><b>${n2(nEv)}</b><span class="versal">${nEv === 1 ? "Evidência" : "Evidências"}</span></span>
+        <span><b>${n2(s.nFontes)}</b><span class="versal">${s.nFontes === 1 ? "Fonte" : "Fontes"}</span></span>
+      </span>
+    </button>
     ${onde.length ? `<p class="achado">encontrado em ${onde.map(o => `<b>${esc(o)}</b>`).join(" ")}</p>` : ""}
-  </article>`;
+  </li>`;
 }
 
 // Alcance de um sinal: todos os que aparecem na sua rede — diretos (correlação com ele)
@@ -964,60 +975,16 @@ function htmlTendencias() {
   </section>`;
 }
 
-function desenharSinais(foca) {
+function desenharSinais() {
   const box = ROOT.getElementById("arquivo");
-  const achados = SINS.map(s => ({ s, m: bate(s) })).filter(x => x.m.ok);
-  const por = VG.map(d => achados.filter(x => x.s.tipo === d.k));
-  if (BUSCA.length && !por[SECAO_S].length) { const k = por.findIndex(l => l.length); if (k >= 0) SECAO_S = k; }
-  const d = VG[SECAO_S], lista = por[SECAO_S];
-  if (!lista.some(x => x.s.cod === SEL)) SEL = lista[0]?.s.cod || null;
-  const abas = VG.map((s, k) => `<button class="arq-aba${s.escura ? " escura" : ""}" role="tab" id="arq-aba-${k}" aria-controls="arq-painel"
-      aria-selected="${k === SECAO_S}" tabindex="${k === SECAO_S ? 0 : -1}" data-secao="${k}" style="--t:var(--${s.m})">
-      <span class="num">${n2(k + 1)}</span><span class="nome">${esc(s.nome)}</span><span class="qt">${n2(por[k].length)}</span></button>`).join("");
+  const achados = SINS.map(s => ({ s, m: bate(s) })).filter(x => x.m.ok); // SINS já vem do mais novo para o mais antigo
   box.innerHTML = `
     ${BUSCA.length ? "" : htmlTendencias()}
-    <div class="arq-abas" role="tablist" aria-label="Domínios VERGE">${abas}</div>
-    <section class="arq-painel${d.escura ? " escuro" : ""}" id="arq-painel" role="tabpanel" aria-labelledby="arq-aba-${SECAO_S}" style="--c:var(--${d.m});--cv:var(--${d.m}-vivo)">
-      <div class="sin-layout">
-        <div class="arq-grade">${lista.length ? lista.map(({ s, m }, k) => htmlSinal(s, k, m.onde)).join("")
-          : `<p class="vazio">${BUSCA.length ? "Nenhum sinal com essas palavras." : "Nenhum sinal neste domínio ainda."}</p>`}</div>
-        <div class="sin-lado">
-          <aside class="sin-mapa" id="sin-mapa" aria-live="polite"></aside>
-          <ul class="sin-bloco" id="sin-arts" aria-label="Atos e artefatos do sinal"></ul>
-          <ul class="sin-bloco" id="sin-evs" aria-label="Evidências do sinal"></ul>
-        </div>
-      </div>
-    </section>`;
-  box.querySelectorAll(".mq[data-area]").forEach(ligarMarquee);
-  desenharMapaSinal();
+    ${achados.length ? `<ol class="sinq-grade" aria-label="Sinais">${achados.map(({ s, m }, k) => htmlSinal(s, k, m.onde)).join("")}</ol>`
+      : `<p class="vazio">${BUSCA.length ? "Nenhum sinal com essas palavras." : "Nenhum sinal ainda."}</p>`}`;
   ROOT.getElementById("busca-res").textContent = BUSCA.length ? `${achados.length} de ${SINS.length}` : "";
-  if (foca) box.querySelector(".arq-aba[aria-selected=true]")?.focus();
 }
 
-// Mapa: o sinal no centro, as correlações diretas em volta e as de segundo grau mais longe.
-function desenharMapaSinal() {
-  const el = ROOT.getElementById("sin-mapa"); if (!el) return;
-  const S = SIN[SEL];
-  // atos e artefatos em que o sinal aparece (pode ser mais de um)
-  const la = ROOT.getElementById("sin-arts");
-  if (la) la.innerHTML = S ? CARTAS.filter(c => c.sinais.some(x => x.cod === SEL) || S.arts.includes(c.cod)).map(c =>
-    `<li><button type="button" class="sl-art" data-art="${esc(c.cod)}" aria-label="Abrir ${esc(c.titulo)} com ${esc(SEL)}">
-      <span class="sl-cod">${esc(c.cod)}</span><span class="sl-nome">${esc(c.titulo)}</span>${SETA}</button></li>`).join("") : "";
-  // lista das evidências do sinal: só o trecho em negrito, numa linha que corre no hover
-  const lst = ROOT.getElementById("sin-evs");
-  if (lst) lst.innerHTML = S ? S.evid.map(c => EVID[c]).filter(Boolean).map(e => {
-    const d = steepDe(e.steep[0] || "");
-    return `<li><button type="button" class="sl-ev" data-ev="${esc(e.cod)}" aria-label="${esc(e.cod)} · ${esc(e.txt)}">
-      <span class="sl-cod">${esc(e.cod)}</span><span class="sl-tira" style="--st:var(--${d ? d.matiz : "papel"})"></span>
-      <span class="sl-txt"><span>${esc(primeiroBloco(e.txt || "", true)[0])}</span></span></button></li>`; }).join("") : "";
-  if (!S) { el.innerHTML = `<p class="sm-vazio">Escolha um sinal para ver as correlações.</p>`; return; }
-  const { html, n1, arestas } = redeRadial(SEL);
-  ARESTAS = arestas;
-  el.setAttribute("aria-label", `Correlações de ${SEL}: ${n1.length ? n1.join(", ") : "nenhuma"}`);
-  el.innerHTML = `<div class="sm-campo"><svg aria-hidden="true"></svg>${html}</div>`;
-  arrumaMapa();
-  roSinal.observe(el.querySelector(".sm-campo"));
-}
 // Rede com um sinal no centro: correlações diretas num anel, as de segundo grau num anel de fora.
 // Devolve os nós (posições em %) e as linhas; arrumaMapa() depois afasta os nós que se encostam.
 function redeRadial(centro) {
@@ -1045,9 +1012,7 @@ function redeRadial(centro) {
   return { html, n1, arestas };
 }
 // Mede os nós e os afasta até nenhum encostar no outro (o sinal escolhido fica parado no centro); depois traça as linhas.
-let ARESTAS = [];
-const roSinal = new ResizeObserver(() => arrumaMapa());
-function arrumaMapa(campo = ROOT.querySelector("#sin-mapa .sm-campo"), arestas = ARESTAS) {
+function arrumaMapa(campo, arestas) {
   if (!campo) return;
   const W = campo.clientWidth, H = campo.clientHeight; if (!W || !H) return;
   const nos = [...campo.querySelectorAll(".sm-no")].map(b => ({ b, c: b.dataset.no, x: b.dataset.x / 100 * W, y: b.dataset.y / 100 * H,
@@ -1072,51 +1037,16 @@ function arrumaMapa(campo = ROOT.querySelector("#sin-mapa .sm-campo"), arestas =
   svg.innerHTML = arestas.filter(([a, b]) => p[a] && p[b]).map(([a, b, on]) =>
     `<line class="${on ? "on" : ""}" x1="${p[a].x}" y1="${p[a].y}" x2="${p[b].x}" y2="${p[b].y}"/>`).join("");
 }
-function selecionaSinal(cod) {
-  if (!SIN[cod]) return;
-  SEL = cod;
-  const k = VG.findIndex(d => d.k === SIN[cod].tipo);
-  const naLista = ROOT.querySelector(`#arquivo .sinc[data-sinal="${cod}"]`);
-  if (!naLista && k >= 0) { SECAO_S = k; lembra("secao-s", k); desenharSinais(); } // outro domínio: troca de aba
-  else { ROOT.querySelectorAll("#arquivo .sinc").forEach(c => c.classList.toggle("on", c.dataset.sinal === cod)); desenharMapaSinal(); }
-  ROOT.querySelector(`#arquivo .sinc[data-sinal="${cod}"]`)?.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "nearest" });
-}
-
 const nSecoes = () => VISTA === "sinais" ? VG.length : STEEP.length;
 function escolheSecao(k, foca) {
   const n = nSecoes(); k = (k + n) % n;
-  if (VISTA === "sinais") { SECAO_S = k; SEL = null; lembra("secao-s", k); desenharSinais(foca); }
+  if (VISTA === "sinais") { SECAO_S = k; lembra("secao-s", k); desenharSinais(); }
   else { SECAO = k; lembra("secao", k); desenharArquivo(foca); }
 }
 ROOT.getElementById("arquivo").addEventListener("click", e => {
   const b = e.target.closest(".arq-aba"); if (b) return escolheSecao(+b.dataset.secao);
-  const td = e.target.closest(".tend"); if (td) return abrirSinal(td.dataset.sinal); // destaque: página do sinal
-  // nó do mapa: o do centro abre a página do sinal; os outros passam a ser o centro
-  const no = e.target.closest(".sm-no"); if (no) return no.dataset.no === SEL ? abrirSinal(SEL) : selecionaSinal(no.dataset.no);
-  const ab = e.target.closest(".sl-art"); if (ab) return abrir(ab.dataset.art, "sinal", SEL);
-  const le = e.target.closest(".sl-ev"); // evidência da lista: página do sinal com a evidência marcada
-  if (le) return abrirSinal(SEL, le.dataset.ev);
-  const sc = e.target.closest(".sinc"); if (!sc) return;
-  const s = sc.dataset.sinal;
-  const ev = e.target.closest("[data-ev]");
-  if (ev) return abrirSinal(s, ev.dataset.ev);
-  const tab = e.target.closest(".pasta-art"); if (tab) return abrir(tab.dataset.art, "sinal", s);
-  if (e.target.closest(".sinc-topo")) return abrirSinal(s); // título: página do sinal
-  if (e.target.closest("[data-area]")) selecionaSinal(s);
+  const s = e.target.closest(".tend, .sinq-b"); if (s) return abrirSinal(s.dataset.sinal); // destaque ou card: página do sinal
 });
-// lista de evidências: a linha cortada corre até o fim no hover (ou no foco) e volta ao sair
-function correLinha(b, vai) {
-  const caixa = b.querySelector(".sl-txt"), sp = caixa && caixa.firstElementChild; if (!sp) return;
-  const falta = sp.scrollWidth - caixa.clientWidth;
-  if (!vai || falta <= 2) { b.style.setProperty("--dur", "300ms"); b.classList.remove("corre"); if (falta <= 2) b.classList.add("cabe"); return; }
-  b.style.setProperty("--desloc", -falta - 4 + "px");
-  b.style.setProperty("--dur", (reduz ? 0 : Math.max(500, falta * 22)) + "ms");
-  b.classList.add("corre");
-}
-ROOT.getElementById("arquivo").addEventListener("pointerover", e => { const b = e.target.closest(".sl-ev"); if (b && !b.classList.contains("corre")) correLinha(b, true); });
-ROOT.getElementById("arquivo").addEventListener("pointerout", e => { const b = e.target.closest(".sl-ev"); if (b && !b.contains(e.relatedTarget)) correLinha(b, false); });
-ROOT.getElementById("arquivo").addEventListener("focusin", e => { const b = e.target.closest(".sl-ev"); if (b) correLinha(b, true); });
-ROOT.getElementById("arquivo").addEventListener("focusout", e => { const b = e.target.closest(".sl-ev"); if (b) correLinha(b, false); });
 ROOT.getElementById("arquivo").addEventListener("keydown", e => {
   if (!e.target.closest(".arq-aba")) return;
   const cur = VISTA === "sinais" ? SECAO_S : SECAO;
@@ -1180,7 +1110,8 @@ function rota() {
     if (!nav.hidden) NAV_Y = scrollY;
     const mesmo = SP && SP.cod === end.pagS;
     nav.hidden = true; det.hidden = true; sp.hidden = false; DET = null; PEDIDO = null;
-    const ev = end.e && SIN[end.pagS].evid.includes(end.e) ? end.e : (mesmo ? SP.ev : null);
+    // sempre com uma evidência aberta: a do endereço, a que já estava, ou a primeira
+    const ev = end.e && SIN[end.pagS].evid.includes(end.e) ? end.e : (mesmo && SP.ev) || SIN[end.pagS].evid.find(c => EVID[c]) || null;
     SP = { cod: end.pagS, ev };
     renderPagSinal(!mesmo);
     if (!mesmo) scrollTo(0, 0);
@@ -1195,7 +1126,7 @@ function rota() {
   }
   const c = CARTAS.find(x => x.cod === cod);
   if (!c) {
-    if (!det.hidden || deSinal) { det.hidden = true; nav.hidden = false; scrollTo(0, NAV_Y); travarCabecos(); setas(); if (VISTA === "sinais") desenharMapaSinal(); }
+    if (!det.hidden || deSinal) { det.hidden = true; nav.hidden = false; scrollTo(0, NAV_Y); travarCabecos(); setas(); }
     DET = null; return;
   }
   if (!nav.hidden) NAV_Y = scrollY;
@@ -1526,12 +1457,13 @@ function renderPagSinal(entra) {
   const [lead, rest] = primeiroBloco(S.texto || "", true);
   const arts = artesDoSinal(S.cod), evs = S.evid.map(c => EVID[c]).filter(Boolean);
   const { html, n1, arestas } = redeRadial(S.cod); SP.arestas = arestas;
+  // fontes entrelaçadas: as dos atos / artefatos e as das evidências do sinal, sem repetir
+  const fontes = [...new Set([...arts.flatMap(c => c.fontes), ...evs.flatMap(e => e.fontes || [])])];
   el.className = `det-esq sp-esq${v.escura ? " escuro" : ""}`;
   el.style.setProperty("--c", `var(--${v.m})`); el.style.setProperty("--cv", `var(--${v.m}-vivo)`);
   el.innerHTML = `
     <div class="esq-topo">
       <a class="voltar versal" href="#">${SETA_V}Sinais</a>
-      <span class="codigo">${pl(evs.length, "evidência", "evidências")} · ${pl(arts.length, "ato / artefato", "atos / artefatos")}</span>
     </div>
     <header class="sp-cab${TOPO_CLARO[S.tipo] ? " claro" : ""}">
       <div class="dados">
@@ -1549,6 +1481,11 @@ function renderPagSinal(entra) {
       <div class="bloco-cab"><h2 class="versal">Conexões</h2><span class="codigo">${esc(contaCorr(alcance(S.cod)))}</span></div>
       ${n1.length ? `<div class="sp-rede" aria-label="Correlações de ${esc(S.cod)}: ${esc(n1.join(", "))}"><div class="sm-campo"><svg aria-hidden="true"></svg>${html}</div></div>`
         : `<p class="sp-sem">Nenhuma correlação com outros sinais ainda.</p>`}
+    </section>
+    <section class="bloco">
+      <div class="bloco-cab"><h2 class="versal">Fontes entrelaçadas</h2><span class="codigo">${n2(fontes.length)}</span></div>
+      ${fontes.length ? `<ol class="fontes-lista">${fontes.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>${esc(dominio(u))}</span>${SETA}</a></li>`).join("")}</ol>`
+        : `<p class="sp-sem">Nenhuma fonte ainda.</p>`}
     </section>`;
   const campo = el.querySelector(".sm-campo");
   if (campo) { arrumaMapa(campo, arestas); roSp.observe(campo); }
@@ -1626,7 +1563,7 @@ ROOT.getElementById("sinal-pag").addEventListener("click", e => {
   if (b.dataset.art) return abrir(b.dataset.art, "sinal", SP.cod);
   if (b.dataset.ev) {
     // a evidência aberta vai para o começo do carrossel
-    SP.ev = SP.ev === b.dataset.ev ? null : b.dataset.ev;
+    SP.ev = b.dataset.ev; // sempre fica uma aberta
     renderSpEvs(); history.replaceState(null, "", "#" + enderecoSp("ev"));
     ROOT.getElementById("sp-ev").scrollTo({ top: 0, behavior: reduz ? "auto" : "smooth" });
   }
