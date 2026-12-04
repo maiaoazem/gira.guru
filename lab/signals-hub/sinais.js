@@ -134,7 +134,8 @@ const ESTILO_ARQ = `
   opacity:0;animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(var(--i,0) * var(--tempo-escada))}
 .evb + .evb{border-top:1px solid var(--sobre-faixa)}
 .evb-nome{padding:14px 16px 16px;border-right:1px solid var(--sobre-faixa);font-weight:500}
-.evb-nome span:first-child{position:sticky;top:var(--passo-2);display:block;font-size:clamp(22px,2.2vw,34px);line-height:1;letter-spacing:-.03em}
+.evb-fixo{position:sticky;top:var(--passo-2);display:block}
+.evb-fixo span:first-child{display:block;font-size:clamp(22px,2.2vw,34px);line-height:1;letter-spacing:-.03em}
 .evb-nome .codigo{display:block;margin-top:8px;font-size:12px;font-weight:400}
 .evb-linhas{list-style:none;min-width:0}
 .evl{display:grid;grid-template-columns:72px 108px minmax(0,1fr) auto;align-items:start;column-gap:14px;padding:13px 18px 13px 0;cursor:pointer;
@@ -165,10 +166,17 @@ const ESTILO_ARQ = `
 .evl-art svg{align-self:center;flex:0 0 auto;width:16px;height:9px;margin-right:9px;stroke:currentColor;fill:none;stroke-width:1.4}
 .evl-art:hover,.evl-art:focus-visible,.evl-si:hover,.evl-si:focus-visible{background:var(--ouro-vivo);outline:none}
 .evl-nada{font:400 12px/1.3 var(--mono);color:var(--texto-suave)}
+/* evidência que chegou por link: marcada por um instante */
+.evl.marcada{animation:evMarca 2.4s var(--curva-pouso)}
+@keyframes evMarca{0%,35%{box-shadow:inset 6px 0 0 var(--mata),inset 0 0 0 2px var(--mata)}100%{box-shadow:inset 6px 0 0 var(--mata),inset 0 0 0 0 transparent}}
+.evl.on{box-shadow:inset 6px 0 0 var(--mata)}
+/* botões da evidência aberta nas páginas de ato e de sinal */
+.ev-acoes{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:700px){
   .evb{grid-template-columns:1fr}
   .evb-nome{display:flex;justify-content:space-between;align-items:baseline;border-right:0;border-bottom:1px solid var(--sobre-faixa);padding:10px 14px}
-  .evb-nome span:first-child{position:static;font-size:22px}
+  .evb-fixo{position:static;display:flex;justify-content:space-between;align-items:baseline;width:100%}
+  .evb-fixo span:first-child{font-size:22px}
   .evb-nome .codigo{margin:0}
   .evl{grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px;padding:12px 14px}
   .evl-cod{grid-area:1/1;padding:2px 0 0}
@@ -826,12 +834,33 @@ function desenharArquivo() {
   });
   box.innerHTML = faixas.length ? `<div class="evb-lista">${faixas.map(({ d, evs }, k) => `
     <section class="evb" style="--i:${k};--c:var(--${d ? d.matiz : "papel"});--cv:var(--${d ? d.matiz : "papel"}-vivo)" aria-label="${esc(d ? d.nome : "Sem bloco STEEP")}: ${evs.length} ${evs.length === 1 ? "evidência" : "evidências"}">
-      <h3 class="evb-nome"><span>${esc(d ? d.nome : "Sem bloco")}</span><span class="codigo">${n2(evs.length)}</span></h3>
+      <h3 class="evb-nome"><span class="evb-fixo"><span>${esc(d ? d.nome : "Sem bloco")}</span><span class="codigo">${n2(evs.length)}</span></span></h3>
       <ol class="evb-linhas">${evs.map(htmlLinhaEv).join("")}</ol>
     </section>`).join("")}</div>`
     : `<p class="vazio">${BUSCA.length ? "Nenhuma evidência com essas palavras." : "Nenhuma evidência ainda."}</p>`;
   ROOT.getElementById("busca-res").textContent = BUSCA.length ? `${achadas.length} de ${EVS.length}` : "";
 }
+// Vai para a lista de evidências com esta aberta, rolada até ela e marcada por um instante
+function mostraEvNaLista(cod) {
+  if (BUSCA.length && !bate(EVS.find(e => e.cod === cod) || { partes: [] }).ok) { campo.value = ""; BUSCA = []; limpa.hidden = true; }
+  mudaVista("evidencias");
+  const li = ROOT.querySelector(`#arquivo .evl[data-ev="${cod}"]`); if (!li) return;
+  alternaEv(li, true);
+  requestAnimationFrame(() => {
+    li.scrollIntoView({ behavior: "auto", block: "center" });
+    li.classList.remove("marcada"); void li.offsetWidth; li.classList.add("marcada");
+    li.querySelector(".evl-cod").focus({ preventScroll: true });
+  });
+}
+// link para a evidência na lista (dentro do hub muda o endereço; fora, leva para a página do hub)
+function abrirEvLista(cod) {
+  if (MODO !== "completo") { location.href = DESTINO + "#" + cod; return; }
+  if (location.hash === "#" + cod) rota(); else location.hash = cod;
+}
+// botões da evidência aberta (nas páginas de ato e de sinal): ver na lista + copiar link
+const acoesEv = (cod, copiar) => `<div class="ev-acoes">
+  <button type="button" class="copiar" data-lista="${esc(cod)}" aria-label="Ver ${esc(cod)} na lista de evidências">Ver na lista</button>
+  <button type="button" class="copiar" data-copiar="${copiar}" aria-label="Copiar o link desta evidência">Copiar link</button></div>`;
 // abre / fecha a linha: mostra o resto do texto (o trecho de antes fica em negrito) e o que está ligado
 function alternaEv(li, abre = !li.classList.contains("on")) {
   li.classList.toggle("on", abre);
@@ -1122,13 +1151,15 @@ const n2 = n => String(n).padStart(2, "0");
 const pl = (n, um, varios) => `${n2(n)} ${n === 1 ? um : varios}`;
 
 // Endereço: #A-001, #A-001/S-005, #A-001/S-005/E-007 abrem o ato / artefato.
-// #S-005 e #S-005/E-007 (o sinal na frente) abrem a página do sinal. #E-007 sozinho abre a primeira carta que a tem.
+// #S-005 e #S-005/E-007 (o sinal na frente) abrem a página do sinal.
+// #E-007 (a evidência na frente) abre a lista de evidências com ela aberta e marcada.
 function lerEndereco() {
   const partes = decodeURIComponent(location.hash.slice(1)).split("/").map(x => x.trim().toUpperCase()).filter(Boolean);
   let a = partes.find(x => /^A-/.test(x));
   const s = partes.find(x => /^S-/.test(x)), e = partes.find(x => /^E-/.test(x));
   const pagS = /^S-/.test(partes[0] || "") ? partes[0] : null;
   if (pagS) return { s, e, pagS };
+  if (/^E-/.test(partes[0] || "")) return { e, listaE: partes[0] };
   if (!a && e) a = CARTAS.find(c => c.evid.some(x => x.cod === e))?.cod;
   return { a, s, e };
 }
@@ -1156,6 +1187,12 @@ function rota() {
     return;
   }
   const deSinal = !sp.hidden; sp.hidden = true; SP = null;
+  // lista de evidências com uma aberta
+  if (end.listaE && EVID[end.listaE]) {
+    det.hidden = true; nav.hidden = false; DET = null; PEDIDO = null;
+    mostraEvNaLista(end.listaE);
+    return;
+  }
   const c = CARTAS.find(x => x.cod === cod);
   if (!c) {
     if (!det.hidden || deSinal) { det.hidden = true; nav.hidden = false; scrollTo(0, NAV_Y); travarCabecos(); setas(); if (VISTA === "sinais") desenharMapaSinal(); }
@@ -1301,7 +1338,7 @@ function renderEvs(flip) {
         <span class="evc-corpo">
           <span class="evc-steeps">${e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("")}</span>
           <span class="evc-txt">${esc(e.txt)}</span>
-        </span></button>${on ? `<button type="button" class="copiar" data-copiar="ev" aria-label="Copiar o link desta evidência">Copiar link</button>` : ""}`; }).join("")}</div>`;
+        </span></button>${on ? acoesEv(e.cod, "ev") : ""}`; }).join("")}</div>`;
   if (flip && !reduz) box.querySelectorAll(".evc").forEach(e => {
     const t0 = antes[e.dataset.ev]; if (t0 == null) return;
     const dy = t0 - e.getBoundingClientRect().top; if (!dy) return;
@@ -1457,6 +1494,7 @@ ROOT.getElementById("detalhe").addEventListener("click", e => {
     if (lado) ROOT.querySelector(`.si-nav [aria-label="${lado}"]:not(:disabled)`)?.focus({ preventScroll: true });
     return;
   }
+  if (b.dataset.lista) return abrirEvLista(b.dataset.lista);
   if (b.dataset.copiar) return copiarLink(b.dataset.copiar, b);
   if (b.dataset.ev) return escolheEv(b.dataset.ev);
 });
@@ -1549,7 +1587,7 @@ function renderSpEvs() {
         <span class="evc-corpo">
           <span class="evc-steeps">${e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("")}</span>
           <span class="evc-txt">${on ? `<strong>${esc(lead)}</strong>${esc(rest)}` : esc(e.txt)}</span>
-        </span></button>${on ? `<button type="button" class="copiar" data-copiar="spev" aria-label="Copiar o link desta evidência">Copiar link</button>` : ""}</div>`; }).join("")}</div>`
+        </span></button>${on ? acoesEv(e.cod, "spev") : ""}</div>`; }).join("")}</div>`
       : `<p class="vazio">Nenhuma evidência ligada ainda.</p>`}`;
   ligarCarrosseis();
 }
@@ -1583,6 +1621,7 @@ ROOT.getElementById("sinal-pag").addEventListener("click", e => {
     return;
   }
   if (b.dataset.car) return correCarrossel(b);
+  if (b.dataset.lista) return abrirEvLista(b.dataset.lista);
   if (b.classList.contains("sm-no")) { if (b.dataset.no !== SP.cod) location.hash = b.dataset.no; return; }
   if (b.dataset.art) return abrir(b.dataset.art, "sinal", SP.cod);
   if (b.dataset.ev) {
