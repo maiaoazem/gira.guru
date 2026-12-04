@@ -128,6 +128,56 @@ const ESTILO_ARQ = `
 .sm-no.on{background:var(--ouro-vivo);color:var(--mata);font-size:14px;z-index:1}
 .sm-no:hover,.sm-no:focus-visible{background:var(--ouro-vivo);color:var(--mata);opacity:1;outline:none;z-index:2}
 .sm-vazio{font-family:var(--serifa);font-style:italic;font-size:22px}
+/* vista por evidências: lista em faixas STEEP, nome da faixa à esquerda */
+.evb-lista{border-top:1px solid var(--sobre-faixa);border-bottom:1px solid var(--sobre-faixa)}
+.evb{display:grid;grid-template-columns:minmax(130px,16%) minmax(0,1fr);background:var(--c);color:var(--sobre-faixa);
+  opacity:0;animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(var(--i,0) * var(--tempo-escada))}
+.evb + .evb{border-top:1px solid var(--sobre-faixa)}
+.evb-nome{padding:14px 16px 16px;border-right:1px solid var(--sobre-faixa);font-weight:500}
+.evb-nome span:first-child{position:sticky;top:var(--passo-2);display:block;font-size:clamp(22px,2.2vw,34px);line-height:1;letter-spacing:-.03em}
+.evb-nome .codigo{display:block;margin-top:8px;font-size:12px;font-weight:400}
+.evb-linhas{list-style:none;min-width:0}
+.evl{display:grid;grid-template-columns:72px 108px minmax(0,1fr) auto;align-items:start;column-gap:14px;padding:13px 18px 13px 0;cursor:pointer;
+  transition:background 200ms var(--curva-pouso)}
+.evl + .evl{border-top:1px solid color-mix(in oklch,var(--sobre-faixa) 28%,transparent)}
+.evl:hover{background:color-mix(in oklch,var(--c),var(--cv) 20%)}
+.evl.on{background:var(--papel);cursor:default}
+.evl.on .evl-cod{cursor:pointer}
+.evl-cod{padding:3px 0 0 16px;border:0;background:none;color:inherit;font:400 13px/1.3 var(--mono);text-align:left;cursor:pointer}
+.evl-cod:focus-visible{outline:1px solid var(--sobre-faixa);outline-offset:2px}
+.evl-steeps{display:flex;flex-wrap:wrap;gap:4px;padding-top:2px}
+.evl-steeps span{font-size:10px;letter-spacing:.12em;font-weight:500;padding:1px 5px;border:1px solid currentColor;background:var(--st)}
+.evl-txt{min-width:0}
+.evl-txt p{font-size:17px;line-height:1.35;letter-spacing:-.01em;max-width:80ch}
+.evl:not(.on) .evl-txt p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evl.on .evl-lead{font-weight:600}
+.evl-fontes{padding-top:3px;font:400 12px/1.3 var(--mono);white-space:nowrap}
+.evl-ligas{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--sobre-faixa)}
+.evl-grupo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.evl-grupo .versal{font-size:10px;min-width:120px}
+.evl-art,.evl-si{display:inline-flex;align-items:stretch;padding:0;border:1px solid var(--sobre-faixa);background:var(--papel);color:var(--sobre-faixa);
+  font:500 13px/1.2 var(--grotesca);text-align:left;cursor:pointer;max-width:100%;transition:background 200ms var(--curva-pouso)}
+.evl-art > span,.evl-si > span{display:flex;align-items:center;padding:6px 9px;min-width:0}
+.evl-art-cod,.evl-si-cod{flex:0 0 auto;font-family:var(--mono);font-weight:400;font-size:12px;border-right:1px solid var(--sobre-faixa)}
+.evl-art-cod{background:var(--mata);color:var(--ouro-vivo)}
+.evl-si-cod{background:var(--t)}
+.evl-si.escura .evl-si-cod{color:var(--rosa-vivo)}
+.evl-art svg{align-self:center;flex:0 0 auto;width:16px;height:9px;margin-right:9px;stroke:currentColor;fill:none;stroke-width:1.4}
+.evl-art:hover,.evl-art:focus-visible,.evl-si:hover,.evl-si:focus-visible{background:var(--ouro-vivo);outline:none}
+.evl-nada{font:400 12px/1.3 var(--mono);color:var(--texto-suave)}
+@media (max-width:700px){
+  .evb{grid-template-columns:1fr}
+  .evb-nome{display:flex;justify-content:space-between;align-items:baseline;border-right:0;border-bottom:1px solid var(--sobre-faixa);padding:10px 14px}
+  .evb-nome span:first-child{position:static;font-size:22px}
+  .evb-nome .codigo{margin:0}
+  .evl{grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px;padding:12px 14px}
+  .evl-cod{grid-area:1/1;padding:2px 0 0}
+  .evl-steeps{grid-area:1/2}
+  .evl-fontes{grid-area:1/3}
+  .evl-txt{grid-area:2/1/3/4}
+  .evl-grupo .versal{min-width:0;width:100%}
+}
+
 /* destaque acima das abas: sinais com mais correlações (apontando tendências) */
 .tends{display:grid;grid-template-columns:auto minmax(0,1fr);border:1px solid var(--sobre-faixa);background:var(--papel);margin-bottom:var(--passo-3)}
 .tends-rot{display:flex;align-items:flex-end;padding:12px 14px;background:var(--mata);color:var(--ouro-vivo);font-size:11px}
@@ -143,6 +193,7 @@ const ESTILO_ARQ = `
 .tend-tit{padding:0 12px;font-size:18px;line-height:1.08;font-weight:500;letter-spacing:-.025em;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tend-n{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font:400 12px/1 var(--mono)}
+.tend-n small{display:block;margin-top:4px;font-size:10px;opacity:.7}
 .tend-n svg{width:18px;height:10px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform 200ms var(--curva-pouso)}
 .tend:hover,.tend:focus-visible{background:color-mix(in oklch,var(--papel),var(--t) 45%);outline:none}
 .tend:hover .tend-n svg,.tend:focus-visible .tend-n svg{transform:translateX(3px)}
@@ -178,7 +229,19 @@ const ESTILO_ARQ = `
 .sp-ev,.sp-arts{overflow-y:auto;overscroll-behavior:contain;min-width:0;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent;
   padding:var(--passo-3) var(--passo-3) var(--passo-4)}
 .sp-arts{border-top:1px solid #ffffff22}
-.sp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--passo-3) 14px;align-items:start}
+/* carrosséis: evidências e atos / artefatos correm na horizontal */
+.sp-trilho{display:flex;align-items:flex-start;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.sp-trilho::-webkit-scrollbar{display:none}
+.sp-trilho > *{flex:0 0 min(300px,82%);min-width:0;scroll-snap-align:start}
+.sp-arts .sp-trilho > *{flex-basis:min(250px,72%)}
+.sp-item{display:flex;flex-direction:column;transition:flex-basis var(--tempo-abre) var(--curva-portal)}
+.sp-item.on{flex-basis:min(440px,90%)}
+.sp-ctrl{display:flex;align-items:center;gap:6px}
+.sp-ctrl .codigo{margin-right:8px}
+.sp-seta{display:inline-flex;align-items:center;justify-content:center;width:34px;height:26px;padding:0;border:1px solid #ffffff55;background:none;color:var(--papel);cursor:pointer}
+.sp-seta svg{width:16px;height:9px;stroke:currentColor;fill:none;stroke-width:1.4}
+.sp-seta:hover:not(:disabled),.sp-seta:focus-visible{background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo);outline:none}
+.sp-seta:disabled{opacity:.3;cursor:default}
 .sp-art{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:0;border:0;background:none;color:var(--tinta);
   font:inherit;text-align:left;cursor:pointer}
 .sp-art.entra{opacity:0;transform:translateY(16px);animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(var(--i,0) * var(--tempo-escada))}
@@ -660,15 +723,6 @@ function abrir(cod, area, ref, ev) {
 ROOT.addEventListener("click", e => {
   const z = e.target.closest("[data-area]"); const carta = e.target.closest(".carta");
   if (z && carta) abrir(carta.dataset.cod, z.dataset.area, z.dataset.ref);
-  const p = e.target.closest(".pasta");
-  if (p) {
-    // sinal na marquee: abre a página do sinal, com esta evidência marcada
-    const si = e.target.closest("[data-si]");
-    if (si) { if (SIN[si.dataset.si]) abrirSinal(si.dataset.si, p.dataset.ev); return; }
-    // aba de um ato / artefato: abre aquele; o resto da pasta abre o primeiro
-    const a = z && (z.dataset.art || p.dataset.art);
-    if (a) abrir(a, z.dataset.area === "fontes" ? "fontes" : z.dataset.area === "sinais" ? "sinais" : "evidencia", p.dataset.ev);
-  }
 });
 ROOT.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches(".zona[data-area]")) { e.preventDefault(); e.target.click(); }
@@ -726,64 +780,72 @@ function montarEvs() {
       ...arts.map(c => [c.cod, [c.cod, c.titulo, c.subtitulo].join(" ")]),
       ...sinais.map(s => [s.cod, [s.cod, s.tipo, s.titulo, s.texto].join(" ")]),
     ].map(([onde, t]) => ({ onde, t: normal(t || "") }));
-    return { ...e, arts, sinais, secoes, partes };
+    const nFontes = new Set([...(e.fontes || []), ...arts.flatMap(c => c.fontes)]).size; // da evidência + dos atos ligados
+    return { ...e, arts, sinais, secoes, partes, nFontes };
   }).sort((a, b) => codN(b.cod) - codN(a.cod));
 }
 
-// Pasta: aba do código + abas dos atos / artefatos ligados; texto com o primeiro bloco em negrito;
-// barra com as fontes (da própria evidência + dos atos / artefatos ligados) e a marquee dos sinais.
-function htmlPasta(e, k, onde = []) {
-  const art = e.arts[0];
-  const fontes = new Set([...(e.fontes || []), ...e.arts.flatMap(c => c.fontes)]);
+// Lista de evidências em faixas, uma por bloco STEEP (pelo primeiro STEEP da evidência), com o nome à esquerda.
+// Faixas e linhas pela ordem de atualização: as mais novas primeiro (a faixa com a evidência mais nova sobe).
+// Linha fechada: código, STEEP, o trecho até o fim do negrito e as fontes. Aberta: o texto todo (com o negrito)
+// e o que está ligado a ela (atos / artefatos e sinais).
+function htmlLinhaEv(e) {
   const [lead, rest] = primeiroBloco(e.txt || "", true);
-  const abaArt = c => `<button class="aba pasta-art" data-area="evidencia" data-art="${esc(c.cod)}"
-      data-dica="${esc(c.cod)} · ${ehAtoC(c) ? "Ato" : "Artefato"}" data-titulo="${esc(c.titulo)}"
-      aria-label="Abrir ${esc(c.cod)} · ${esc(c.titulo)}"><span>${esc(c.titulo || c.cod)}</span></button>`;
   const steeps = e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("");
+  const arts = e.arts.length
+    ? e.arts.map(c => `<button type="button" class="evl-art" data-art="${esc(c.cod)}" aria-label="Abrir ${esc(c.titulo)} com ${esc(e.cod)}">
+        <span class="evl-art-cod">${esc(c.cod)}</span><span>${ehAtoC(c) ? "Ato" : "Artefato"} · ${esc(c.titulo)}</span>${SETA}</button>`).join("")
+    : `<span class="evl-nada">sem ato / artefato ligado</span>`;
   const sins = e.sinais.map(s => { const v = vergeDe(s.tipo);
-    return `<span class="sg" data-si="${esc(s.cod)}" title="${esc(v.nome)}"><span class="sg-cod${v.escura ? " escura" : ""}" style="--t:${v.t}">${esc(s.cod)}</span><span class="sg-tit">${esc(s.titulo)}</span></span><span class="ev-sep" aria-hidden="true"></span>`; }).join("");
-  const zona = art ? `zona" tabindex="0` : "";
+    return `<button type="button" class="evl-si${v.escura ? " escura" : ""}" data-si="${esc(s.cod)}" style="--t:${v.t}" aria-label="Abrir o sinal ${esc(s.cod)} · ${esc(s.titulo)}">
+      <span class="evl-si-cod">${esc(s.cod)}</span><span>${esc(s.titulo)}</span></button>`; }).join("");
   return `
-  <article class="pasta" style="--i:${k}" data-ev="${esc(e.cod)}" data-art="${art ? esc(art.cod) : ""}">
-    <nav class="abas pasta-abas" aria-label="${esc(e.cod)} e atos / artefatos ligados">
-      <span class="aba pasta-cod">${esc(e.cod)}</span>${e.arts.map(abaArt).join("")}
-    </nav>
-    <div class="pasta-corpo">
-      <div class="pasta-txt ${zona}" data-area="evidencia"${art ? ` aria-label="${esc(e.cod)} · abrir ${esc(art.cod)}"` : ""}>
-        <div class="pasta-steeps">${steeps}</div>
-        <p><strong>${esc(lead)}</strong>${esc(rest)}</p>
+  <li class="evl" data-ev="${esc(e.cod)}">
+    <button type="button" class="evl-cod" aria-expanded="false" aria-controls="evl-${esc(e.cod)}">${esc(e.cod)}</button>
+    <span class="evl-steeps">${steeps}</span>
+    <div class="evl-txt">
+      <p><span class="evl-lead">${esc(lead.trim())}</span><span class="evl-resto" hidden>${esc(rest)}</span></p>
+      <div class="evl-ligas" id="evl-${esc(e.cod)}" hidden>
+        <div class="evl-grupo"><span class="versal">${e.arts.length > 1 ? "Atos / artefatos" : "Ato / artefato"}</span>${arts}</div>
+        ${sins ? `<div class="evl-grupo"><span class="versal">${e.sinais.length > 1 ? "Sinais" : "Sinal"}</span>${sins}</div>` : ""}
       </div>
-      <footer class="pasta-barra">
-        <div class="pasta-fontes ${zona}" data-area="fontes" aria-label="${fontes.size} fontes">${pl(fontes.size, "fonte", "fontes")}</div>
-        ${e.sinais.length
-          ? `<div class="zona mq" data-area="sinais" tabindex="0" aria-label="${e.sinais.length} ${e.sinais.length === 1 ? "sinal" : "sinais"}: ${esc(e.sinais.map(s => s.cod + " " + s.titulo).join(", "))}. Arraste para os lados."><div class="mq-trilho">${sins}</div></div>`
-          : `<div class="mq-vazio">sem sinais ligados</div>`}
-      </footer>
     </div>
-    ${onde.length ? `<p class="achado">encontrado em ${onde.map(o => `<b>${esc(o)}</b>`).join(" ")}</p>` : ""}
-  </article>`;
+    <span class="evl-fontes" aria-label="${e.nFontes} fontes">${pl(e.nFontes, "fonte", "fontes")}</span>
+  </li>`;
 }
 
-function desenharArquivo(foca) {
+function desenharArquivo() {
   const box = ROOT.getElementById("arquivo");
-  const achadas = EVS.map(e => ({ e, m: bate(e) })).filter(x => x.m.ok);
-  const por = STEEP.map(d => achadas.filter(x => x.e.secoes.includes(d)));
-  // na busca, se a seção aberta ficou vazia, pula para a primeira que tem resultado
-  if (BUSCA.length && !por[SECAO].length) { const k = por.findIndex(l => l.length); if (k >= 0) SECAO = k; }
-  const d = STEEP[SECAO], lista = por[SECAO];
-  const abas = STEEP.map((s, k) => `<button class="arq-aba" role="tab" id="arq-aba-${k}" aria-controls="arq-painel"
-      aria-selected="${k === SECAO}" tabindex="${k === SECAO ? 0 : -1}" data-secao="${k}" style="--t:var(--${s.matiz})">
-      <span class="num">${n2(k + 1)}</span><span class="nome">${esc(s.nome)}</span><span class="qt">${n2(por[k].length)}</span></button>`).join("");
-  box.innerHTML = `
-    <div class="arq-abas" role="tablist" aria-label="Blocos STEEP">${abas}</div>
-    <section class="arq-painel" id="arq-painel" role="tabpanel" aria-labelledby="arq-aba-${SECAO}" style="--c:var(--${d.matiz});--cv:var(--${d.matiz}-vivo)">
-      <div class="arq-grade">${lista.length ? lista.map(({ e, m }, k) => htmlPasta(e, k, m.onde)).join("")
-        : `<p class="vazio">${BUSCA.length ? "Nenhuma evidência com essas palavras." : "Nenhuma evidência nesta seção ainda."}</p>`}</div>
-    </section>`;
-  box.querySelectorAll(".mq[data-area]").forEach(ligarMarquee);
+  const achadas = EVS.filter(e => bate(e).ok); // EVS já vem da mais nova para a mais antiga
+  const faixas = [];
+  achadas.forEach(e => {
+    const d = e.secoes[0] || null, k = d ? d.ab : "—";
+    let f = faixas.find(x => x.k === k);
+    if (!f) faixas.push(f = { k, d, evs: [] }); // a ordem de criação já é a da evidência mais nova de cada faixa
+    f.evs.push(e);
+  });
+  box.innerHTML = faixas.length ? `<div class="evb-lista">${faixas.map(({ d, evs }, k) => `
+    <section class="evb" style="--i:${k};--c:var(--${d ? d.matiz : "papel"});--cv:var(--${d ? d.matiz : "papel"}-vivo)" aria-label="${esc(d ? d.nome : "Sem bloco STEEP")}: ${evs.length} ${evs.length === 1 ? "evidência" : "evidências"}">
+      <h3 class="evb-nome"><span>${esc(d ? d.nome : "Sem bloco")}</span><span class="codigo">${n2(evs.length)}</span></h3>
+      <ol class="evb-linhas">${evs.map(htmlLinhaEv).join("")}</ol>
+    </section>`).join("")}</div>`
+    : `<p class="vazio">${BUSCA.length ? "Nenhuma evidência com essas palavras." : "Nenhuma evidência ainda."}</p>`;
   ROOT.getElementById("busca-res").textContent = BUSCA.length ? `${achadas.length} de ${EVS.length}` : "";
-  if (foca) box.querySelector(".arq-aba[aria-selected=true]")?.focus();
 }
+// abre / fecha a linha: mostra o resto do texto (o trecho de antes fica em negrito) e o que está ligado
+function alternaEv(li, abre = !li.classList.contains("on")) {
+  li.classList.toggle("on", abre);
+  li.querySelector(".evl-cod").setAttribute("aria-expanded", abre);
+  li.querySelector(".evl-resto").hidden = !abre;
+  li.querySelector(".evl-ligas").hidden = !abre;
+}
+ROOT.getElementById("arquivo").addEventListener("click", e => {
+  const li = e.target.closest(".evl"); if (!li) return;
+  const art = e.target.closest(".evl-art"); if (art) return abrir(art.dataset.art, "evidencia", li.dataset.ev);
+  const si = e.target.closest(".evl-si"); if (si) return abrirSinal(si.dataset.si, li.dataset.ev);
+  if (getSelection && String(getSelection()).length > 2 && li.classList.contains("on")) return; // selecionando texto: não fecha
+  alternaEv(li);
+});
 /* ================= VISTA POR SINAIS ================= */
 // Arquivo com uma aba por domínio VERGE. Cada pasta é um sinal: código na aba, título no topo colorido,
 // marquee com as evidências e o texto. Ao lado, o mapa de correlações do sinal selecionado.
@@ -846,21 +908,29 @@ function htmlSinal(s, k, onde = []) {
   </article>`;
 }
 
-// Destaque acima das abas: os sinais com mais correlações, que já começam a apontar para uma tendência.
-// Entram os de 3 correlações ou mais (no máximo 5); se forem poucos, vale a partir de 2.
+// Alcance de um sinal: todos os que aparecem na sua rede — diretos (correlação com ele)
+// e indiretos (correlação com um direto). A soma é a conta de correlações do sinal.
+function alcance(cod) {
+  const n1 = vizinhos(cod), vistos = new Set([cod, ...n1]), n2 = [];
+  n1.forEach(p => vizinhos(p).forEach(c => { if (!vistos.has(c)) { vistos.add(c); n2.push(c); } }));
+  return { n1, n2, total: n1.length + n2.length };
+}
+// "04 diretas + 08 indiretas = 12 correlações"
+const contaCorr = a => `${pl(a.n1.length, "direta", "diretas")} + ${pl(a.n2.length, "indireta", "indiretas")} = ${pl(a.total, "correlação", "correlações")}`;
+
+// Destaque acima das abas: os sinais com mais correlações (diretas + indiretas), que já começam a apontar
+// para uma tendência. Os 5 primeiros, desempatando pelas diretas e depois pelos mais novos.
 function htmlTendencias() {
-  const graus = SINS.map(s => ({ s, n: vizinhos(s.cod).length })).sort((a, b) => b.n - a.n || codN(b.s.cod) - codN(a.s.cod));
-  let sel = graus.filter(x => x.n >= 3);
-  if (sel.length < 3) sel = graus.filter(x => x.n >= 2);
-  sel = sel.slice(0, 5);
+  const sel = SINS.map(s => ({ s, a: alcance(s.cod) })).filter(x => x.a.total >= 3)
+    .sort((x, y) => y.a.total - x.a.total || y.a.n1.length - x.a.n1.length || codN(y.s.cod) - codN(x.s.cod)).slice(0, 5);
   if (!sel.length) return "";
   return `<section class="tends" aria-label="Sinais com mais correlações">
     <p class="tends-rot versal">Apontando<br>tendências</p>
-    <ol class="tends-lista">${sel.map(({ s, n }) => { const v = vergeDe(s.tipo);
-      return `<li><button type="button" class="tend" data-sinal="${esc(s.cod)}" style="--t:${v.t}" aria-label="${esc(s.cod)} · ${esc(s.titulo)}: ${n} correlações. Abrir o sinal">
+    <ol class="tends-lista">${sel.map(({ s, a }) => { const v = vergeDe(s.tipo);
+      return `<li><button type="button" class="tend" data-sinal="${esc(s.cod)}" style="--t:${v.t}" aria-label="${esc(s.cod)} · ${esc(s.titulo)}: ${esc(contaCorr(a))}. Abrir o sinal">
         <span class="tend-topo${v.escura ? " escura" : ""}"><span class="tend-cod">${esc(s.cod)}</span><span class="tend-verge versal">${esc(v.nome)}</span></span>
         <span class="tend-tit">${esc(s.titulo || s.cod)}</span>
-        <span class="tend-n">${pl(n, "correlação", "correlações")}${SETA}</span>
+        <span class="tend-n"><span>${pl(a.total, "correlação", "correlações")}<small>${n2(a.n1.length)} diretas + ${n2(a.n2.length)} indiretas</small></span>${SETA}</span>
       </button></li>`; }).join("")}</ol>
   </section>`;
 }
@@ -1438,7 +1508,7 @@ function renderPagSinal(entra) {
       <div class="esq-desc"><p><strong>${esc(lead)}</strong>${esc(rest)}</p></div>
     </section>
     <section class="bloco">
-      <div class="bloco-cab"><h2 class="versal">Conexões</h2><span class="codigo">${pl(n1.length, "correlação", "correlações")}</span></div>
+      <div class="bloco-cab"><h2 class="versal">Conexões</h2><span class="codigo">${esc(contaCorr(alcance(S.cod)))}</span></div>
       ${n1.length ? `<div class="sp-rede" aria-label="Correlações de ${esc(S.cod)}: ${esc(n1.join(", "))}"><div class="sm-campo"><svg aria-hidden="true"></svg>${html}</div></div>`
         : `<p class="sp-sem">Nenhuma correlação com outros sinais ainda.</p>`}
     </section>`;
@@ -1447,8 +1517,8 @@ function renderPagSinal(entra) {
   renderSpEvs(false);
   // atos / artefatos: só a parte de cima da carta (tipo e título) e a imagem; o código vai na aba
   ROOT.getElementById("sp-arts").innerHTML = `
-    <div class="det-rot"><h2 class="versal">${arts.length === 1 ? "Ato / artefato" : "Atos / artefatos"}</h2><span class="codigo">${n2(arts.length)}</span></div>
-    ${arts.length ? `<div class="sp-grade">${arts.map((c, k) => {
+    ${cabCarrossel(arts.length === 1 ? "Ato / artefato" : "Atos / artefatos", arts.length)}
+    ${arts.length ? `<div class="sp-trilho">${arts.map((c, k) => {
       const ehAto = ehAtoC(c), par = PAR_IMAGEM[c.matiz] || PAR_IMAGEM.rosa;
       const img = c.imagem ? `<img src="${esc(BASE_IMAGENS + c.imagem)}" alt="" loading="lazy" draggable="false" data-local="${BASE}img/${esc(c.imagem)}" onerror="ocpImgFalhou(this)">`
         : `<span class="sem">sem imagem</span>`;
@@ -1461,27 +1531,44 @@ function renderPagSinal(entra) {
         </span>
         <span class="sp-art-img">${img}</span>
       </button>`; }).join("")}</div>` : `<p class="vazio">Nenhum ato / artefato ligado ainda.</p>`}`;
+  ligarCarrosseis();
 }
-function renderSpEvs(flip) {
+// cabeçalho de um carrossel: rótulo, quantidade e as setas
+const cabCarrossel = (rot, n) => `<div class="det-rot"><h2 class="versal">${rot}</h2>
+  <span class="sp-ctrl"><span class="codigo">${n2(n)}</span>${n > 1 ? `<button type="button" class="sp-seta" data-car="-1" aria-label="Anteriores">${SETA_V}</button><button type="button" class="sp-seta" data-car="1" aria-label="Próximos">${SETA}</button>` : ""}</span></div>`;
+function renderSpEvs() {
   const S = SIN[SP.cod], box = ROOT.getElementById("sp-ev");
   const evs = S.evid.map(c => EVID[c]).filter(Boolean);
-  const antes = {}; if (flip) box.querySelectorAll(".evc").forEach(e => antes[e.dataset.ev] = e.getBoundingClientRect().top);
-  const ordem = [...evs].sort((a, b) => (b.cod === SP.ev) - (a.cod === SP.ev)); // a evidência em foco sobe
-  box.innerHTML = `<div class="det-rot"><h2 class="versal">Evidências</h2><span class="codigo">${n2(evs.length)}</span></div>
-    ${evs.length ? `<div class="evs">${ordem.map(e => { const m = corEv(e), on = e.cod === SP.ev;
-      return `<button class="evc${on ? " on" : ""}${on && m === "cobalto" ? " claro" : ""}" data-ev="${esc(e.cod)}" aria-expanded="${on}"
+  const ordem = [...evs].sort((a, b) => (b.cod === SP.ev) - (a.cod === SP.ev)); // a evidência em foco vem primeiro
+  box.innerHTML = `${cabCarrossel("Evidências", evs.length)}
+    ${evs.length ? `<div class="sp-trilho">${ordem.map(e => { const m = corEv(e), on = e.cod === SP.ev;
+      const [lead, rest] = primeiroBloco(e.txt || "", true);
+      return `<div class="sp-item${on ? " on" : ""}"><button class="evc${on ? " on" : ""}${on && m === "cobalto" ? " claro" : ""}" data-ev="${esc(e.cod)}" aria-expanded="${on}"
         style="--c:var(--${m});--cv:var(--${m}-vivo)">
         <span class="evc-aba">${esc(e.cod)}</span>
         <span class="evc-corpo">
           <span class="evc-steeps">${e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("")}</span>
-          <span class="evc-txt">${on ? `<strong>${esc(primeiroBloco(e.txt || "", true)[0])}</strong>${esc(primeiroBloco(e.txt || "", true)[1])}` : esc(e.txt)}</span>
-        </span></button>${on ? `<button type="button" class="copiar" data-copiar="spev" aria-label="Copiar o link desta evidência">Copiar link</button>` : ""}`; }).join("")}</div>`
+          <span class="evc-txt">${on ? `<strong>${esc(lead)}</strong>${esc(rest)}` : esc(e.txt)}</span>
+        </span></button>${on ? `<button type="button" class="copiar" data-copiar="spev" aria-label="Copiar o link desta evidência">Copiar link</button>` : ""}</div>`; }).join("")}</div>`
       : `<p class="vazio">Nenhuma evidência ligada ainda.</p>`}`;
-  if (flip && !reduz) box.querySelectorAll(".evc").forEach(e => {
-    const t0 = antes[e.dataset.ev]; if (t0 == null) return;
-    const dy = t0 - e.getBoundingClientRect().top; if (!dy) return;
-    e.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 700, easing: "cubic-bezier(0.7,0,0.2,1)" });
+  ligarCarrosseis();
+}
+// setas: correm um card por vez e apagam nas pontas
+function setasCarrossel(sec) {
+  const t = sec.querySelector(".sp-trilho"), [ant, prox] = sec.querySelectorAll(".sp-seta"); if (!t || !ant) return;
+  ant.disabled = t.scrollLeft <= 2; prox.disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
+}
+function ligarCarrosseis() {
+  ROOT.querySelectorAll("#sinal-pag .sp-dir > section").forEach(sec => {
+    const t = sec.querySelector(".sp-trilho"); if (!t) return;
+    if (!t.dataset.ligado) { t.dataset.ligado = 1; t.addEventListener("scroll", () => setasCarrossel(sec), { passive: true }); }
+    setasCarrossel(sec);
   });
+}
+function correCarrossel(b) {
+  const t = b.closest("section").querySelector(".sp-trilho"), item = t && t.firstElementChild; if (!item) return;
+  const passo = item.getBoundingClientRect().width + (parseFloat(getComputedStyle(t).columnGap) || 0);
+  t.scrollBy({ left: +b.dataset.car * passo, behavior: reduz ? "auto" : "smooth" });
 }
 const enderecoSp = nivel => SP ? SP.cod + (nivel === "ev" && SP.ev ? "/" + SP.ev : "") : "";
 ROOT.getElementById("sinal-pag").addEventListener("click", e => {
@@ -1495,11 +1582,13 @@ ROOT.getElementById("sinal-pag").addEventListener("click", e => {
       () => { b.textContent = url; setTimeout(() => b.textContent = volta, 6000); });
     return;
   }
+  if (b.dataset.car) return correCarrossel(b);
   if (b.classList.contains("sm-no")) { if (b.dataset.no !== SP.cod) location.hash = b.dataset.no; return; }
   if (b.dataset.art) return abrir(b.dataset.art, "sinal", SP.cod);
   if (b.dataset.ev) {
+    // a evidência aberta vai para o começo do carrossel
     SP.ev = SP.ev === b.dataset.ev ? null : b.dataset.ev;
-    renderSpEvs(true); history.replaceState(null, "", "#" + enderecoSp("ev"));
+    renderSpEvs(); history.replaceState(null, "", "#" + enderecoSp("ev"));
     ROOT.getElementById("sp-ev").scrollTo({ top: 0, behavior: reduz ? "auto" : "smooth" });
   }
 });
