@@ -91,6 +91,7 @@ const ESTILO_ARQ = `
 .sinc-titulo{font-size:30px;line-height:.98;font-weight:500;letter-spacing:-.035em;font-stretch:86%;text-wrap:balance}
 .sinc-faixas i{display:block;height:6px;background:var(--c)}
 .sinc-faixas i + i{height:3px;margin-top:3px;background:var(--cv)}
+.sinc-barra{border-bottom:1px solid var(--sobre-faixa)}
 .sinc .ev{cursor:pointer}
 .sinc .ev:hover .ev-txt{text-decoration:underline;text-underline-offset:3px}
 .sinc .pasta-txt.zona:hover{background:color-mix(in oklch,var(--papel),var(--c) 45%)}
@@ -127,6 +128,86 @@ const ESTILO_ARQ = `
 .sm-no.on{background:var(--ouro-vivo);color:var(--mata);font-size:14px;z-index:1}
 .sm-no:hover,.sm-no:focus-visible{background:var(--ouro-vivo);color:var(--mata);opacity:1;outline:none;z-index:2}
 .sm-vazio{font-family:var(--serifa);font-style:italic;font-size:22px}
+/* destaque acima das abas: sinais com mais correlações (apontando tendências) */
+.tends{display:grid;grid-template-columns:auto minmax(0,1fr);border:1px solid var(--sobre-faixa);background:var(--papel);margin-bottom:var(--passo-3)}
+.tends-rot{display:flex;align-items:flex-end;padding:12px 14px;background:var(--mata);color:var(--ouro-vivo);font-size:11px}
+.tends-lista{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);overflow-x:auto;scrollbar-width:none}
+.tends-lista::-webkit-scrollbar{display:none}
+.tends-lista li{border-left:1px solid var(--sobre-faixa);min-width:0}
+.tend{display:flex;flex-direction:column;gap:10px;width:100%;height:100%;padding:0 0 12px;border:0;background:var(--papel);color:var(--sobre-faixa);
+  font:inherit;text-align:left;cursor:pointer;transition:background 200ms var(--curva-pouso)}
+.tend-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--t);border-bottom:1px solid var(--sobre-faixa)}
+.tend-topo.escura{color:var(--rosa-vivo)}
+.tend-cod{font:400 12px/1 var(--mono)}
+.tend-verge{font-size:10px}
+.tend-tit{padding:0 12px;font-size:18px;line-height:1.08;font-weight:500;letter-spacing:-.025em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tend-n{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font:400 12px/1 var(--mono)}
+.tend-n svg{width:18px;height:10px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform 200ms var(--curva-pouso)}
+.tend:hover,.tend:focus-visible{background:color-mix(in oklch,var(--papel),var(--t) 45%);outline:none}
+.tend:hover .tend-n svg,.tend:focus-visible .tend-n svg{transform:translateX(3px)}
+.sinc-topo:hover .sinc-titulo{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.1em}
+
+/* título do sinal na página do ato: leva à página do sinal */
+.si-titulo a{color:inherit;text-decoration:none}
+.si-titulo a svg{display:inline-block;width:.42em;height:.24em;margin-left:.18em;vertical-align:.12em;stroke:currentColor;fill:none;stroke-width:1.6;
+  opacity:.45;transition:opacity 200ms,transform 200ms var(--curva-pouso)}
+.si-titulo a:hover,.si-titulo a:focus-visible{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.1em;outline:none}
+.si-titulo a:hover svg,.si-titulo a:focus-visible svg{opacity:1;transform:translateX(4px)}
+
+/* ================= PÁGINA DO SINAL ================= */
+.sp-esq.escuro{--sobre-faixa:var(--papel);color:var(--papel)}
+.sp-cab{background:var(--cv);color:var(--tinta);padding:var(--passo-2) var(--passo-3) var(--passo-4)}
+.sp-cab.claro{color:var(--papel)}
+.sp-cab .dados{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--passo-4)}
+.sp-verge{font-size:12px;padding:5px 10px;border:1px solid currentColor}
+.sp-titulo{font-size:clamp(40px,4.4vw,76px)}
+.sp-faixas{background:var(--c)}
+.sp-faixas i{display:block;height:8px;background:var(--cv)}
+.sp-faixas i + i{height:5px;margin-top:4px}
+.sp-faixas i + i + i{height:3px}
+.sp-rede .sm-campo{aspect-ratio:16/11;margin:0 2%}
+.sp-rede .sm-campo line{stroke:var(--sobre-faixa);opacity:.3}
+.sp-rede .sm-campo line.on{opacity:1}
+.sp-rede .sm-no{border-color:var(--sobre-faixa);background:var(--papel);color:var(--tinta)}
+.sp-rede .sm-no.n2{opacity:.75}
+.sp-rede .sm-no.on{background:var(--mata);color:var(--ouro-vivo);font-size:15px;cursor:default}
+.sp-rede .sm-no:not(.on):hover,.sp-rede .sm-no:not(.on):focus-visible{background:var(--mata);color:var(--ouro-vivo);opacity:1}
+.sp-sem{font-family:var(--serifa);font-style:italic;font-size:22px}
+.sp-dir{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.sp-ev,.sp-arts{overflow-y:auto;overscroll-behavior:contain;min-width:0;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent;
+  padding:var(--passo-3) var(--passo-3) var(--passo-4)}
+.sp-arts{border-top:1px solid #ffffff22}
+.sp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--passo-3) 14px;align-items:start}
+.sp-art{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:0;border:0;background:none;color:var(--tinta);
+  font:inherit;text-align:left;cursor:pointer}
+.sp-art.entra{opacity:0;transform:translateY(16px);animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(var(--i,0) * var(--tempo-escada))}
+.sp-art .sp-art-aba{--t:var(--c);flex:0 0 auto;max-width:none;cursor:inherit}
+.sp-art:hover .sp-art-aba,.sp-art:focus-visible .sp-art-aba{height:34px}
+.sp-art-cab{display:flex;flex-direction:column;gap:18px;width:100%;background:var(--c);padding:12px 14px 16px;transition:background var(--tempo-fecha) var(--curva-portal)}
+.sp-art .sel{align-self:flex-end;font-size:10px;letter-spacing:.12em;font-weight:500;text-transform:uppercase;cursor:inherit}
+.sp-art .sel > *{padding:4px 8px;cursor:inherit}
+.sp-art-tit{font-size:28px;line-height:.98;font-weight:500;letter-spacing:-.035em;font-stretch:86%;text-wrap:balance}
+.sp-art-img{position:relative;display:block;width:100%;aspect-ratio:4/3;background:var(--cv);overflow:hidden}
+.sp-art-img img{width:100%;height:100%;object-fit:cover;display:block;transition:filter var(--tempo-fecha) var(--curva-portal)}
+.sp-art-img::after{content:"";position:absolute;inset:0;background:var(--if);mix-blend-mode:multiply;opacity:0;pointer-events:none;
+  transition:opacity var(--tempo-fecha) var(--curva-portal)}
+.sp-art:hover .sp-art-img img,.sp-art:focus-visible .sp-art-img img{filter:grayscale(1) contrast(1.1) brightness(1.15)}
+.sp-art:hover .sp-art-img::after,.sp-art:focus-visible .sp-art-img::after{opacity:1}
+.sp-art:hover .sp-art-cab,.sp-art:focus-visible .sp-art-cab{background:color-mix(in oklch,var(--c),var(--cv) 22%)}
+.sp-art-img .sem{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px 14px;font:400 13px/1.3 var(--mono)}
+.sp-art:focus-visible{outline:1px solid var(--ouro-vivo);outline-offset:3px}
+.sp-dir .vazio{color:var(--papel);font-size:20px}
+@media (max-width:900px){
+  .sp-ev,.sp-arts{overflow:visible;padding:var(--passo-3) var(--passo-2) var(--passo-4)}
+  .sp-cab{padding-left:var(--passo-2);padding-right:var(--passo-2)}
+  .sp-rede .sm-campo{aspect-ratio:1/1;margin:0}
+  .tends{grid-template-columns:1fr}
+  .tends-rot{padding:8px 12px}
+  .tends-rot br{display:none}
+  .tends-lista{grid-auto-columns:minmax(200px,72%)}
+  .tends-lista li:first-child{border-left:0}
+}
 @media (max-width:900px){
   .sin-layout{grid-template-columns:1fr}
   .sin-lado{position:static;order:-1}
@@ -281,10 +362,14 @@ function ordenar(cartas) {
 }
 const normal = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 let EVID = {}, SIN = {};
+// fontes de uma linha: colunas "Source…" (menos as de imagem), separadas por ; ou quebra de linha
+const fontesDe = l => Object.keys(l).filter(k => /source/i.test(k) && !/image/i.test(k))
+  .flatMap(k => (l[k] || "").split(/;\s*|\s*\n\s*/)).map(x => x.trim()).filter(Boolean);
 function montar(A, S, E) {
   const ev = Object.fromEntries(E.map(e => [e["#"], {
     cod: e["#"], txt: e.Description || "",
     steep: Object.keys(e).filter(k => /steep/i.test(k)).map(k => e[k]).filter(Boolean),
+    fontes: fontesDe(e), // fontes da própria evidência (quando não vem de um ato / artefato)
   }]));
   EVID = ev;
   SIN = Object.fromEntries(S.map(s => [s["#"], {
@@ -295,8 +380,7 @@ function montar(A, S, E) {
     const _ev = lista(a.Evidences).map(c => ev[c] || { cod: c, txt: "", steep: [] });
     const dom = dominante(_ev);
     const cod = a["#"];
-    const fontes = Object.keys(a).filter(k => /source/i.test(k) && !/image/i.test(k))
-      .flatMap(k => a[k].split(/;\s*|\s*\n\s*/)).map(x => x.trim()).filter(Boolean);
+    const fontes = fontesDe(a);
     const sinais = S.filter(s => lista(col(s, /acts|artifacts/i)).includes(cod)).map(s => ({
       cod: s["#"], tipo: (s["verge-type"] || "").toUpperCase(), titulo: col(s, /^title/i),
     }));
@@ -578,16 +662,9 @@ ROOT.addEventListener("click", e => {
   if (z && carta) abrir(carta.dataset.cod, z.dataset.area, z.dataset.ref);
   const p = e.target.closest(".pasta");
   if (p) {
-    // sinal na marquee: abre o ato / artefato desta evidência que tem o sinal, com sinal e evidência marcados
+    // sinal na marquee: abre a página do sinal, com esta evidência marcada
     const si = e.target.closest("[data-si]");
-    if (si) {
-      const s = si.dataset.si, ev = p.dataset.ev, S = SIN[s]; if (!S) return;
-      const temS = c => c.sinais.some(x => x.cod === s);
-      const c = CARTAS.find(c => temS(c) && c.evid.some(x => x.cod === ev)) || CARTAS.find(temS)
-        || CARTAS.find(c => S.arts.includes(c.cod));
-      if (c) abrir(c.cod, "sinal", s, c.evid.some(x => x.cod === ev) ? ev : null);
-      return;
-    }
+    if (si) { if (SIN[si.dataset.si]) abrirSinal(si.dataset.si, p.dataset.ev); return; }
     // aba de um ato / artefato: abre aquele; o resto da pasta abre o primeiro
     const a = z && (z.dataset.art || p.dataset.art);
     if (a) abrir(a, z.dataset.area === "fontes" ? "fontes" : z.dataset.area === "sinais" ? "sinais" : "evidencia", p.dataset.ev);
@@ -654,10 +731,10 @@ function montarEvs() {
 }
 
 // Pasta: aba do código + abas dos atos / artefatos ligados; texto com o primeiro bloco em negrito;
-// barra com as fontes (dos atos / artefatos ligados) e a marquee dos sinais.
+// barra com as fontes (da própria evidência + dos atos / artefatos ligados) e a marquee dos sinais.
 function htmlPasta(e, k, onde = []) {
   const art = e.arts[0];
-  const fontes = new Set(e.arts.flatMap(c => c.fontes));
+  const fontes = new Set([...(e.fontes || []), ...e.arts.flatMap(c => c.fontes)]);
   const [lead, rest] = primeiroBloco(e.txt || "", true);
   const abaArt = c => `<button class="aba pasta-art" data-area="evidencia" data-art="${esc(c.cod)}"
       data-dica="${esc(c.cod)} · ${ehAtoC(c) ? "Ato" : "Artefato"}" data-titulo="${esc(c.titulo)}"
@@ -728,7 +805,11 @@ function montarSins() {
       ...evs.map(e => [e.cod, [e.cod, e.txt, ...e.steep].join(" ")]),
       ...arts.map(c => [c.cod, [c.cod, c.titulo, c.subtitulo].join(" ")]),
     ].map(([onde, t]) => ({ onde, t: normal(t || "") }));
-    return { ...s, arts, evs, partes };
+    // fontes: as dos atos / artefatos ligados (sem repetir) + 1 por evidência que não está em nenhum ato / artefato
+    // (fontes de evidências se repetem entre si, então cada evidência solta vale uma)
+    const soltas = evs.filter(e => !CARTAS.some(c => c.evid.some(x => x.cod === e.cod))).length;
+    const nFontes = new Set(arts.flatMap(c => c.fontes)).size + soltas;
+    return { ...s, arts, evs, partes, nFontes };
   }).sort((a, b) => codN(b.cod) - codN(a.cod));
 }
 
@@ -748,18 +829,40 @@ function htmlSinal(s, k, onde = []) {
       <span class="aba pasta-cod">${esc(s.cod)}</span>${s.arts.map(abaArt).join("")}
     </nav>
     <div class="pasta-corpo">
-      <header class="zona sinc-topo${TOPO_CLARO[s.tipo] ? " claro" : ""}" data-area="selecionar" tabindex="0" aria-label="Ver correlações de ${esc(s.cod)}">
+      <header class="zona sinc-topo${TOPO_CLARO[s.tipo] ? " claro" : ""}" data-area="selecionar" tabindex="0" aria-label="Abrir a página do sinal ${esc(s.cod)}">
         <span class="versal">${esc(v.nome)}</span>
         <h3 class="sinc-titulo">${esc(s.titulo || s.cod)}</h3>
       </header>
       <div class="sinc-faixas" aria-hidden="true"><i></i><i></i></div>
-      ${s.evs.length
-        ? `<div class="zona mq" data-area="evidencias" tabindex="0" aria-label="${s.evs.length} ${s.evs.length === 1 ? "evidência" : "evidências"}. Arraste para os lados."><div class="mq-trilho">${evs}</div></div>`
-        : `<div class="mq-vazio">sem evidências ligadas</div>`}
+      <div class="pasta-barra sinc-barra">
+        <div class="pasta-fontes" aria-label="${s.nFontes} fontes">${pl(s.nFontes, "fonte", "fontes")}</div>
+        ${s.evs.length
+          ? `<div class="zona mq" data-area="evidencias" tabindex="0" aria-label="${s.evs.length} ${s.evs.length === 1 ? "evidência" : "evidências"}. Arraste para os lados."><div class="mq-trilho">${evs}</div></div>`
+          : `<div class="mq-vazio">sem evidências ligadas</div>`}
+      </div>
       <div class="pasta-txt zona" data-area="selecionar"><p><strong>${esc(lead)}</strong>${esc(rest)}</p></div>
     </div>
     ${onde.length ? `<p class="achado">encontrado em ${onde.map(o => `<b>${esc(o)}</b>`).join(" ")}</p>` : ""}
   </article>`;
+}
+
+// Destaque acima das abas: os sinais com mais correlações, que já começam a apontar para uma tendência.
+// Entram os de 3 correlações ou mais (no máximo 5); se forem poucos, vale a partir de 2.
+function htmlTendencias() {
+  const graus = SINS.map(s => ({ s, n: vizinhos(s.cod).length })).sort((a, b) => b.n - a.n || codN(b.s.cod) - codN(a.s.cod));
+  let sel = graus.filter(x => x.n >= 3);
+  if (sel.length < 3) sel = graus.filter(x => x.n >= 2);
+  sel = sel.slice(0, 5);
+  if (!sel.length) return "";
+  return `<section class="tends" aria-label="Sinais com mais correlações">
+    <p class="tends-rot versal">Apontando<br>tendências</p>
+    <ol class="tends-lista">${sel.map(({ s, n }) => { const v = vergeDe(s.tipo);
+      return `<li><button type="button" class="tend" data-sinal="${esc(s.cod)}" style="--t:${v.t}" aria-label="${esc(s.cod)} · ${esc(s.titulo)}: ${n} correlações. Abrir o sinal">
+        <span class="tend-topo${v.escura ? " escura" : ""}"><span class="tend-cod">${esc(s.cod)}</span><span class="tend-verge versal">${esc(v.nome)}</span></span>
+        <span class="tend-tit">${esc(s.titulo || s.cod)}</span>
+        <span class="tend-n">${pl(n, "correlação", "correlações")}${SETA}</span>
+      </button></li>`; }).join("")}</ol>
+  </section>`;
 }
 
 function desenharSinais(foca) {
@@ -773,6 +876,7 @@ function desenharSinais(foca) {
       aria-selected="${k === SECAO_S}" tabindex="${k === SECAO_S ? 0 : -1}" data-secao="${k}" style="--t:var(--${s.m})">
       <span class="num">${n2(k + 1)}</span><span class="nome">${esc(s.nome)}</span><span class="qt">${n2(por[k].length)}</span></button>`).join("");
   box.innerHTML = `
+    ${BUSCA.length ? "" : htmlTendencias()}
     <div class="arq-abas" role="tablist" aria-label="Domínios VERGE">${abas}</div>
     <section class="arq-painel${d.escura ? " escuro" : ""}" id="arq-painel" role="tabpanel" aria-labelledby="arq-aba-${SECAO_S}" style="--c:var(--${d.m});--cv:var(--${d.m}-vivo)">
       <div class="sin-layout">
@@ -808,8 +912,18 @@ function desenharMapaSinal() {
       <span class="sl-cod">${esc(e.cod)}</span><span class="sl-tira" style="--st:var(--${d ? d.matiz : "papel"})"></span>
       <span class="sl-txt"><span>${esc(primeiroBloco(e.txt || "", true)[0])}</span></span></button></li>`; }).join("") : "";
   if (!S) { el.innerHTML = `<p class="sm-vazio">Escolha um sinal para ver as correlações.</p>`; return; }
-  const pos = { [SEL]: { x: 50, y: 50, n: 0 } };
-  const n1 = vizinhos(SEL);
+  const { html, n1, arestas } = redeRadial(SEL);
+  ARESTAS = arestas;
+  el.setAttribute("aria-label", `Correlações de ${SEL}: ${n1.length ? n1.join(", ") : "nenhuma"}`);
+  el.innerHTML = `<div class="sm-campo"><svg aria-hidden="true"></svg>${html}</div>`;
+  arrumaMapa();
+  roSinal.observe(el.querySelector(".sm-campo"));
+}
+// Rede com um sinal no centro: correlações diretas num anel, as de segundo grau num anel de fora.
+// Devolve os nós (posições em %) e as linhas; arrumaMapa() depois afasta os nós que se encostam.
+function redeRadial(centro) {
+  const pos = { [centro]: { x: 50, y: 50, n: 0 } };
+  const n1 = vizinhos(centro);
   n1.forEach((c, i) => {
     const a = -Math.PI / 2 + (i / Math.max(1, n1.length)) * Math.PI * 2;
     pos[c] = { x: 50 + 30 * Math.cos(a), y: 50 + 30 * Math.sin(a), a, n: 1 };
@@ -821,25 +935,21 @@ function desenharMapaSinal() {
     const a = -Math.PI / 2 + ((j + .5) / n2.length) * Math.PI * 2 + (n1.length ? Math.PI / Math.max(2, n1.length) : 0);
     pos[c] = { x: 50 + 45 * Math.cos(a), y: 50 + 45 * Math.sin(a), n: 2 };
   });
-  const cods = Object.keys(pos), feitas = new Set();
-  ARESTAS = [];
+  const cods = Object.keys(pos), feitas = new Set(), arestas = [];
   cods.forEach(a => vizinhos(a).forEach(b => {
     if (!pos[b]) return; const ch = [a, b].sort().join("|"); if (feitas.has(ch)) return; feitas.add(ch);
-    ARESTAS.push([a, b, a === SEL || b === SEL]);
+    arestas.push([a, b, a === centro || b === centro]);
   }));
-  const nos = cods.map(c => { const v = vergeDe(SIN[c].tipo), p = pos[c];
-    return `<button type="button" class="sm-no${c === SEL ? " on" : ""} n${p.n}" data-no="${esc(c)}" data-x="${p.x}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;--t:${v.t}"
+  const html = cods.map(c => { const v = vergeDe(SIN[c].tipo), p = pos[c];
+    return `<button type="button" class="sm-no${c === centro ? " on" : ""} n${p.n}${v.escura ? " escura" : ""}" data-no="${esc(c)}" data-x="${p.x}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;--t:${v.t}"
       data-dica="${esc(c)} · ${esc(v.nome)}" data-titulo="${esc(SIN[c].titulo)}" aria-label="${esc(c)} · ${esc(SIN[c].titulo)}"><i></i><span>${esc(c)}</span></button>`; }).join("");
-  el.setAttribute("aria-label", `Correlações de ${SEL}: ${n1.length ? n1.join(", ") : "nenhuma"}`);
-  el.innerHTML = `<div class="sm-campo"><svg aria-hidden="true"></svg>${nos}</div>`;
-  arrumaMapa();
-  roSinal.observe(el.querySelector(".sm-campo"));
+  return { html, n1, arestas };
 }
 // Mede os nós e os afasta até nenhum encostar no outro (o sinal escolhido fica parado no centro); depois traça as linhas.
 let ARESTAS = [];
 const roSinal = new ResizeObserver(() => arrumaMapa());
-function arrumaMapa() {
-  const campo = ROOT.querySelector("#sin-mapa .sm-campo"); if (!campo) return;
+function arrumaMapa(campo = ROOT.querySelector("#sin-mapa .sm-campo"), arestas = ARESTAS) {
+  if (!campo) return;
   const W = campo.clientWidth, H = campo.clientHeight; if (!W || !H) return;
   const nos = [...campo.querySelectorAll(".sm-no")].map(b => ({ b, c: b.dataset.no, x: b.dataset.x / 100 * W, y: b.dataset.y / 100 * H,
     w: b.offsetWidth, h: b.offsetHeight, fixo: b.classList.contains("on") }));
@@ -860,7 +970,7 @@ function arrumaMapa() {
   }
   const p = {}; nos.forEach(n => { p[n.c] = n; n.b.style.left = n.x + "px"; n.b.style.top = n.y + "px"; });
   const svg = campo.querySelector("svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.innerHTML = ARESTAS.filter(([a, b]) => p[a] && p[b]).map(([a, b, on]) =>
+  svg.innerHTML = arestas.filter(([a, b]) => p[a] && p[b]).map(([a, b, on]) =>
     `<line class="${on ? "on" : ""}" x1="${p[a].x}" y1="${p[a].y}" x2="${p[b].x}" y2="${p[b].y}"/>`).join("");
 }
 function selecionaSinal(cod) {
@@ -872,9 +982,6 @@ function selecionaSinal(cod) {
   else { ROOT.querySelectorAll("#arquivo .sinc").forEach(c => c.classList.toggle("on", c.dataset.sinal === cod)); desenharMapaSinal(); }
   ROOT.querySelector(`#arquivo .sinc[data-sinal="${cod}"]`)?.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "nearest" });
 }
-// ato / artefato onde o sinal aparece, de preferência com a evidência junto
-const cartaDoSinal = (s, ev) => CARTAS.find(c => c.sinais.some(x => x.cod === s) && (!ev || c.evid.some(x => x.cod === ev)))
-  || CARTAS.find(c => c.sinais.some(x => x.cod === s)) || CARTAS.find(c => SIN[s]?.arts.includes(c.cod));
 
 const nSecoes = () => VISTA === "sinais" ? VG.length : STEEP.length;
 function escolheSecao(k, foca) {
@@ -884,15 +991,18 @@ function escolheSecao(k, foca) {
 }
 ROOT.getElementById("arquivo").addEventListener("click", e => {
   const b = e.target.closest(".arq-aba"); if (b) return escolheSecao(+b.dataset.secao);
-  const no = e.target.closest(".sm-no"); if (no) return selecionaSinal(no.dataset.no);
+  const td = e.target.closest(".tend"); if (td) return abrirSinal(td.dataset.sinal); // destaque: página do sinal
+  // nó do mapa: o do centro abre a página do sinal; os outros passam a ser o centro
+  const no = e.target.closest(".sm-no"); if (no) return no.dataset.no === SEL ? abrirSinal(SEL) : selecionaSinal(no.dataset.no);
   const ab = e.target.closest(".sl-art"); if (ab) return abrir(ab.dataset.art, "sinal", SEL);
-  const le = e.target.closest(".sl-ev"); // evidência da lista: abre o ato com sinal e evidência marcados
-  if (le) { const c = cartaDoSinal(SEL, le.dataset.ev); if (c) abrir(c.cod, "sinal", SEL, c.evid.some(x => x.cod === le.dataset.ev) ? le.dataset.ev : null); return; }
+  const le = e.target.closest(".sl-ev"); // evidência da lista: página do sinal com a evidência marcada
+  if (le) return abrirSinal(SEL, le.dataset.ev);
   const sc = e.target.closest(".sinc"); if (!sc) return;
   const s = sc.dataset.sinal;
   const ev = e.target.closest("[data-ev]");
-  if (ev) { const c = cartaDoSinal(s, ev.dataset.ev); if (c) abrir(c.cod, "sinal", s, c.evid.some(x => x.cod === ev.dataset.ev) ? ev.dataset.ev : null); return; }
+  if (ev) return abrirSinal(s, ev.dataset.ev);
   const tab = e.target.closest(".pasta-art"); if (tab) return abrir(tab.dataset.art, "sinal", s);
+  if (e.target.closest(".sinc-topo")) return abrirSinal(s); // título: página do sinal
   if (e.target.closest("[data-area]")) selecionaSinal(s);
 });
 // lista de evidências: a linha cortada corre até o fim no hover (ou no foco) e volta ao sair
@@ -941,12 +1051,14 @@ const corEv = e => { const d = e.steep.map(steepDe).find(Boolean); return d ? d.
 const n2 = n => String(n).padStart(2, "0");
 const pl = (n, um, varios) => `${n2(n)} ${n === 1 ? um : varios}`;
 
-// Endereço: #A-001, #A-001/S-005, #A-001/S-005/E-007. Um código sozinho (#S-005, #E-007) abre a primeira carta que o tem.
+// Endereço: #A-001, #A-001/S-005, #A-001/S-005/E-007 abrem o ato / artefato.
+// #S-005 e #S-005/E-007 (o sinal na frente) abrem a página do sinal. #E-007 sozinho abre a primeira carta que a tem.
 function lerEndereco() {
   const partes = decodeURIComponent(location.hash.slice(1)).split("/").map(x => x.trim().toUpperCase()).filter(Boolean);
   let a = partes.find(x => /^A-/.test(x));
   const s = partes.find(x => /^S-/.test(x)), e = partes.find(x => /^E-/.test(x));
-  if (!a && s) a = CARTAS.find(c => c.sinais.some(x => x.cod === s))?.cod;
+  const pagS = /^S-/.test(partes[0] || "") ? partes[0] : null;
+  if (pagS) return { s, e, pagS };
   if (!a && e) a = CARTAS.find(c => c.evid.some(x => x.cod === e))?.cod;
   return { a, s, e };
 }
@@ -961,10 +1073,22 @@ function marcarEndereco(nivel) { if (DET) history.replaceState(null, "", "#" + e
 
 function rota() {
   const end = lerEndereco(), cod = end.a;
+  const nav = ROOT.getElementById("navegador"), det = ROOT.getElementById("detalhe"), sp = ROOT.getElementById("sinal-pag");
+  // página do sinal
+  if (end.pagS && SIN[end.pagS]) {
+    if (!nav.hidden) NAV_Y = scrollY;
+    const mesmo = SP && SP.cod === end.pagS;
+    nav.hidden = true; det.hidden = true; sp.hidden = false; DET = null; PEDIDO = null;
+    const ev = end.e && SIN[end.pagS].evid.includes(end.e) ? end.e : (mesmo ? SP.ev : null);
+    SP = { cod: end.pagS, ev };
+    renderPagSinal(!mesmo);
+    if (!mesmo) scrollTo(0, 0);
+    return;
+  }
+  const deSinal = !sp.hidden; sp.hidden = true; SP = null;
   const c = CARTAS.find(x => x.cod === cod);
-  const nav = ROOT.getElementById("navegador"), det = ROOT.getElementById("detalhe");
   if (!c) {
-    if (!det.hidden) { det.hidden = true; nav.hidden = false; scrollTo(0, NAV_Y); travarCabecos(); setas(); }
+    if (!det.hidden || deSinal) { det.hidden = true; nav.hidden = false; scrollTo(0, NAV_Y); travarCabecos(); setas(); if (VISTA === "sinais") desenharMapaSinal(); }
     DET = null; return;
   }
   if (!nav.hidden) NAV_Y = scrollY;
@@ -1141,7 +1265,7 @@ function renderSinal(entra) {
         <i></i><i></i><i></i>
       </div>
       <div class="si-corpo">
-        <h2 class="si-titulo">${esc(S.titulo)}</h2>
+        <h2 class="si-titulo"><a href="#${esc(S.cod)}" title="Abrir a página do sinal ${esc(S.cod)}">${esc(S.titulo)}${SETA}</a></h2>
         <dl class="ficha">
           <div><dt class="versal">${S.arts.length === 1 ? "Ato / artefato" : "Atos / artefatos"}</dt><dd>${S.arts.map(chipA).join("")}</dd></div>
           ${S.evid.length ? `<div><dt class="versal">Evidências</dt><dd>${S.evid.map(chipE).join("")}</dd></div>` : ""}
@@ -1273,6 +1397,118 @@ ROOT.getElementById("detalhe").addEventListener("pointerover", e => {
     ? (b.dataset.ev ? p.dataset.e === b.dataset.ev : p.dataset.s === b.dataset.si || p.dataset.e && SIN[b.dataset.si]?.evid.includes(p.dataset.e) && p.dataset.s === b.dataset.si)
     : (p.dataset.e === DET.ev || p.dataset.s === DET.sinal)));
 });
+
+/* ================= PÁGINA DO SINAL ================= */
+// Esquerda: VERGE, título, descrição e a rede de correlações com o sinal no centro.
+// Direita, dividida na altura: evidências em cima, atos / artefatos ligados embaixo.
+let SP = null;
+ROOT.getElementById("detalhe").insertAdjacentHTML("afterend", `
+<section class="detalhe sinal-pag" id="sinal-pag" hidden aria-live="polite">
+  <article class="det-esq sp-esq" id="sp-esq"></article>
+  <div class="det-dir sp-dir">
+    <section class="sp-ev" id="sp-ev" aria-label="Evidências do sinal"></section>
+    <section class="sp-arts" id="sp-arts" aria-label="Atos e artefatos do sinal"></section>
+  </div>
+</section>`);
+const artesDoSinal = cod => CARTAS.filter(c => c.sinais.some(x => x.cod === cod) || SIN[cod]?.arts.includes(c.cod));
+const roSp = new ResizeObserver(() => { const c = ROOT.querySelector("#sp-esq .sm-campo"); if (c && SP) arrumaMapa(c, SP.arestas); });
+
+function renderPagSinal(entra) {
+  const S = SIN[SP.cod], v = vergeDe(S.tipo), el = ROOT.getElementById("sp-esq");
+  const [lead, rest] = primeiroBloco(S.texto || "", true);
+  const arts = artesDoSinal(S.cod), evs = S.evid.map(c => EVID[c]).filter(Boolean);
+  const { html, n1, arestas } = redeRadial(S.cod); SP.arestas = arestas;
+  el.className = `det-esq sp-esq${v.escura ? " escuro" : ""}`;
+  el.style.setProperty("--c", `var(--${v.m})`); el.style.setProperty("--cv", `var(--${v.m}-vivo)`);
+  el.innerHTML = `
+    <div class="esq-topo">
+      <a class="voltar versal" href="#">${SETA_V}Sinais</a>
+      <span class="codigo">${pl(evs.length, "evidência", "evidências")} · ${pl(arts.length, "ato / artefato", "atos / artefatos")}</span>
+    </div>
+    <header class="sp-cab${TOPO_CLARO[S.tipo] ? " claro" : ""}">
+      <div class="dados">
+        <button type="button" class="codigo link-codigo" data-copiar="sp" data-rotulo="${esc(S.cod)}" title="Copiar o link deste sinal" aria-label="${esc(S.cod)}: copiar o link deste sinal">${esc(S.cod)}</button>
+        <span class="versal sp-verge">${esc(v.nome)}</span>
+      </div>
+      <h1 class="esq-titulo sp-titulo">${esc(S.titulo || S.cod)}</h1>
+    </header>
+    <div class="sp-faixas" aria-hidden="true"><i></i><i></i><i></i></div>
+    <section class="bloco">
+      <div class="bloco-cab"><h2 class="versal">Descrição</h2></div>
+      <div class="esq-desc"><p><strong>${esc(lead)}</strong>${esc(rest)}</p></div>
+    </section>
+    <section class="bloco">
+      <div class="bloco-cab"><h2 class="versal">Conexões</h2><span class="codigo">${pl(n1.length, "correlação", "correlações")}</span></div>
+      ${n1.length ? `<div class="sp-rede" aria-label="Correlações de ${esc(S.cod)}: ${esc(n1.join(", "))}"><div class="sm-campo"><svg aria-hidden="true"></svg>${html}</div></div>`
+        : `<p class="sp-sem">Nenhuma correlação com outros sinais ainda.</p>`}
+    </section>`;
+  const campo = el.querySelector(".sm-campo");
+  if (campo) { arrumaMapa(campo, arestas); roSp.observe(campo); }
+  renderSpEvs(false);
+  // atos / artefatos: só a parte de cima da carta (tipo e título) e a imagem; o código vai na aba
+  ROOT.getElementById("sp-arts").innerHTML = `
+    <div class="det-rot"><h2 class="versal">${arts.length === 1 ? "Ato / artefato" : "Atos / artefatos"}</h2><span class="codigo">${n2(arts.length)}</span></div>
+    ${arts.length ? `<div class="sp-grade">${arts.map((c, k) => {
+      const ehAto = ehAtoC(c), par = PAR_IMAGEM[c.matiz] || PAR_IMAGEM.rosa;
+      const img = c.imagem ? `<img src="${esc(BASE_IMAGENS + c.imagem)}" alt="" loading="lazy" draggable="false" data-local="${BASE}img/${esc(c.imagem)}" onerror="ocpImgFalhou(this)">`
+        : `<span class="sem">sem imagem</span>`;
+      return `<button type="button" class="sp-art${entra ? " entra" : ""}" data-art="${esc(c.cod)}" style="--i:${k};--c:var(--${c.matiz});--cv:var(--${c.matiz}-vivo);--if:var(--${par[0]})"
+          aria-label="Abrir ${ehAto ? "o ato" : "o artefato"} ${esc(c.cod)} · ${esc(c.titulo)} com ${esc(S.cod)}">
+        <span class="aba sp-art-aba">${esc(c.cod)}</span>
+        <span class="sp-art-cab">
+          <span class="sel versal"><span class="${ehAto ? "on" : ""}">Ato${CIRC}</span><span class="${ehAto ? "" : "on"}">Artefato${CIRC}</span></span>
+          <span class="sp-art-tit">${esc(c.titulo)}</span>
+        </span>
+        <span class="sp-art-img">${img}</span>
+      </button>`; }).join("")}</div>` : `<p class="vazio">Nenhum ato / artefato ligado ainda.</p>`}`;
+}
+function renderSpEvs(flip) {
+  const S = SIN[SP.cod], box = ROOT.getElementById("sp-ev");
+  const evs = S.evid.map(c => EVID[c]).filter(Boolean);
+  const antes = {}; if (flip) box.querySelectorAll(".evc").forEach(e => antes[e.dataset.ev] = e.getBoundingClientRect().top);
+  const ordem = [...evs].sort((a, b) => (b.cod === SP.ev) - (a.cod === SP.ev)); // a evidência em foco sobe
+  box.innerHTML = `<div class="det-rot"><h2 class="versal">Evidências</h2><span class="codigo">${n2(evs.length)}</span></div>
+    ${evs.length ? `<div class="evs">${ordem.map(e => { const m = corEv(e), on = e.cod === SP.ev;
+      return `<button class="evc${on ? " on" : ""}${on && m === "cobalto" ? " claro" : ""}" data-ev="${esc(e.cod)}" aria-expanded="${on}"
+        style="--c:var(--${m});--cv:var(--${m}-vivo)">
+        <span class="evc-aba">${esc(e.cod)}</span>
+        <span class="evc-corpo">
+          <span class="evc-steeps">${e.steep.map(x => { const d = steepDe(x); return `<span style="--st:var(--${d ? d.matiz : "papel"})" title="${esc(d ? d.nome : x)}">${esc(d ? d.ab : x)}</span>`; }).join("")}</span>
+          <span class="evc-txt">${on ? `<strong>${esc(primeiroBloco(e.txt || "", true)[0])}</strong>${esc(primeiroBloco(e.txt || "", true)[1])}` : esc(e.txt)}</span>
+        </span></button>${on ? `<button type="button" class="copiar" data-copiar="spev" aria-label="Copiar o link desta evidência">Copiar link</button>` : ""}`; }).join("")}</div>`
+      : `<p class="vazio">Nenhuma evidência ligada ainda.</p>`}`;
+  if (flip && !reduz) box.querySelectorAll(".evc").forEach(e => {
+    const t0 = antes[e.dataset.ev]; if (t0 == null) return;
+    const dy = t0 - e.getBoundingClientRect().top; if (!dy) return;
+    e.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 700, easing: "cubic-bezier(0.7,0,0.2,1)" });
+  });
+}
+const enderecoSp = nivel => SP ? SP.cod + (nivel === "ev" && SP.ev ? "/" + SP.ev : "") : "";
+ROOT.getElementById("sinal-pag").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled || !SP) return;
+  if (b.dataset.copiar) {
+    // copia o endereço da página do sinal (com a evidência, se for o caso)
+    const url = location.origin + location.pathname + "#" + enderecoSp(b.dataset.copiar === "spev" ? "ev" : "s");
+    const volta = b.dataset.rotulo || "Copiar link";
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+      () => { b.textContent = b.dataset.rotulo ? "link copiado" : "Link copiado"; setTimeout(() => b.textContent = volta, 1800); },
+      () => { b.textContent = url; setTimeout(() => b.textContent = volta, 6000); });
+    return;
+  }
+  if (b.classList.contains("sm-no")) { if (b.dataset.no !== SP.cod) location.hash = b.dataset.no; return; }
+  if (b.dataset.art) return abrir(b.dataset.art, "sinal", SP.cod);
+  if (b.dataset.ev) {
+    SP.ev = SP.ev === b.dataset.ev ? null : b.dataset.ev;
+    renderSpEvs(true); history.replaceState(null, "", "#" + enderecoSp("ev"));
+    ROOT.getElementById("sp-ev").scrollTo({ top: 0, behavior: reduz ? "auto" : "smooth" });
+  }
+});
+// abre a página de um sinal (com uma evidência marcada, se vier)
+function abrirSinal(s, ev) {
+  const alvo = s + (ev && SIN[s]?.evid.includes(ev) ? "/" + ev : "");
+  if (MODO !== "completo") { location.href = DESTINO + "#" + alvo; return; }
+  if (location.hash === "#" + alvo) rota(); else location.hash = alvo;
+}
 
 carregarTudo().then(({ a: A, s: S, e: E }) => {
   CARTAS = ordenar(montar(A, S, E));
