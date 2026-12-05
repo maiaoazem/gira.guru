@@ -221,8 +221,9 @@ async function carregar(filmes, pedido) {
   if (!cenas.length) throw new Error("outline vazio");
   const premios = await premiosDe(f);
   cenas.forEach((c, k) => { c.i = k; c.id = c.cod || `cena-${c.cena}`; });
-  const tmax = Math.max(0, ...cenas.map(c => c.min));
-  f.duracao = f.duracao ?? tmax;
+  // fim do filme: a coluna Duração do índice, se houver; senão, o início da última cena
+  const tmax = Math.max(0, f.duracao ?? 0, ...cenas.map(c => c.min));
+  f.duracao = tmax;
   // duração real (até a próxima cena) e duração no desenho (no mínimo 1 min, para a última cena aparecer)
   cenas.forEach((c, k) => {
     const prox = cenas[k + 1];
