@@ -626,6 +626,8 @@ function iniciar(HOST) {
   const pastaOutlines = new URL(HOST.getAttribute("outlines") || OUTLINES, location.href).href;
   const pastaImg = new URL(IMAGENS, location.href);
   const hash = () => decodeURIComponent(location.hash.slice(1)).split("/");
+  // ?filme=CODIGO: o endereço que se compartilha (a prévia do link vem do servidor por ele)
+  const pedido = () => new URLSearchParams(location.search).get("filme") || "";
   let FILMES = [], atual = "", ctl = null;
 
   function abrir(codigo) {
@@ -637,13 +639,17 @@ function iniciar(HOST) {
       if (sinal.aborted) return;
       atual = F.slug;
       montar(F, sinal);
+      try {
+        const u = new URL(location.href);
+        if (u.searchParams.get("filme") !== F.slug) { u.searchParams.set("filme", F.slug); history.replaceState(history.state, "", u); }
+      } catch (e) {}
     }).catch(e => {
       if (!sinal.aborted) RAIZ.innerHTML = `<p class="estado mono">Não foi possível carregar o filme (${esc(e.message)}).</p>`;
     });
   }
   lerIndice(urlsIndice, pastaOutlines).then(filmes => {
     FILMES = filmes;
-    abrir(HOST.getAttribute("filme") || hash()[0] || "");
+    abrir(HOST.getAttribute("filme") || hash()[0] || pedido() || "");
     addEventListener("hashchange", () => {
       const c = hash()[0];
       if (c && c.toLowerCase() !== atual.toLowerCase() && FILMES.some(f => f.codigo.toLowerCase() === c.toLowerCase())) {
