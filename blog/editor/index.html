@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de matérias · Blog · Maia Oazem</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preload" href="/lab/signals-hub/fonts/InstrumentSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/blog/blog.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="icon" href="/favicon.svg">
+</head>
+<body class="editor" data-cor="rosa">
+
+<header class="ed-topo">
+  <div class="ed-feixe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="ed-barra">
+    <a class="versal" href="/blog/"><svg class="seta" viewBox="0 0 18 10" aria-hidden="true"><path d="M18 5H1M6 1L1 5l5 4"/></svg> Blog</a>
+    <p class="ed-assinatura">Editor <span>de matérias</span></p>
+    <div class="ed-acoes">
+      <span class="codigo" id="salvo" aria-live="polite"></span>
+      <button class="botao orquidea" type="button" id="exportar">Exportar matéria</button>
+    </div>
+  </div>
+</header>
+
+<div class="ed-grade">
+  <form class="ed-form" id="form" autocomplete="off" onsubmit="return false">
+
+    <!-- 01 · Básico -->
+    <details class="ed-faixa" data-cor="rosa" open>
+      <summary><span class="codigo">01</span><span class="ed-faixa-t">Básico</span><i aria-hidden="true"></i></summary>
+      <div class="ed-corpo">
+        <div class="ed-campo">
+          <span class="versal">Língua</span>
+          <div class="sel" data-campo="idioma">
+            <button type="button" data-v="pt">Português</button><button type="button" data-v="en">English</button>
+          </div>
+        </div>
+        <label class="ed-campo"><span class="versal">Título</span><textarea data-campo="titulo" rows="2" placeholder="O título da matéria"></textarea></label>
+        <label class="ed-campo"><span class="versal">Linha fina <small>= short da divulgação</small></span>
+          <textarea data-campo="short" rows="2" placeholder="Uma ou duas frases"></textarea>
+          <span class="ed-conta codigo" data-conta="short"></span>
+        </label>
+        <div class="ed-duas">
+          <label class="ed-campo"><span class="versal">Endereço</span><input data-campo="slug" placeholder="sai-do-titulo"></label>
+          <label class="ed-campo"><span class="versal">Data</span><input data-campo="data" type="date"></label>
+        </div>
+        <p class="ed-dica codigo" id="url-final"></p>
+        <div class="ed-campo">
+          <span class="versal">Cor</span>
+          <div class="ed-cores" data-campo="cor">
+            <button type="button" data-v="rosa" style="--t:var(--rosa)" title="rosa"></button>
+            <button type="button" data-v="ouro" style="--t:var(--ouro)" title="ouro"></button>
+            <button type="button" data-v="turquesa" style="--t:var(--turquesa)" title="turquesa"></button>
+            <button type="button" data-v="violeta" style="--t:var(--violeta)" title="violeta"></button>
+            <button type="button" data-v="cobalto" style="--t:var(--cobalto)" title="cobalto"></button>
+          </div>
+        </div>
+        <label class="ed-campo"><span class="versal">Tags <small>separadas por vírgula</small></span><input data-campo="tags" placeholder="futuros, ia, design"></label>
+        <label class="ed-check"><input type="checkbox" data-campo="destaqueHome"><span>Destaque na home do blog</span></label>
+      </div>
+    </details>
+
+    <!-- 02 · Destaque -->
+    <details class="ed-faixa" data-cor="ouro" open>
+      <summary><span class="codigo">02</span><span class="ed-faixa-t">Destaque</span><i aria-hidden="true"></i></summary>
+      <div class="ed-corpo">
+        <div class="ed-campo">
+          <span class="versal">Formato da matéria</span>
+          <div class="sel sel-quebra" data-campo="midia">
+            <button type="button" data-v="imagem">Imagem</button>
+            <button type="button" data-v="audio">Áudio (arquivo)</button>
+            <button type="button" data-v="spotify">Spotify</button>
+            <button type="button" data-v="youtube">YouTube</button>
+            <button type="button" data-v="video">Vídeo (arquivo)</button>
+            <button type="button" data-v="drive">Drive</button>
+            <button type="button" data-v="nenhum">Sem destaque</button>
+          </div>
+        </div>
+        <div data-se="midia!=nenhum">
+          <div class="ed-imagem" data-img="destaque"></div>
+        </div>
+        <div data-se="midia=audio,video">
+          <label class="ed-campo"><span class="versal">Arquivo <small>nome em /blog/images/ ou link completo</small></span><input data-campo="midiaSrc" placeholder="episodio-01.mp3"></label>
+          <label class="ed-campo" data-se="midia=audio"><span class="versal">Duração</span><input data-campo="duracao" placeholder="32:10"></label>
+        </div>
+        <div data-se="midia=spotify,youtube,drive">
+          <label class="ed-campo"><span class="versal">Link</span><input data-campo="midiaLink" placeholder="https://"></label>
+          <p class="ed-dica" data-se="midia=drive">O Drive é último recurso: ele não foi feito para servir mídia em site.</p>
+        </div>
+        <div class="ed-imagem" data-img="previa"></div>
+      </div>
+    </details>
+
+    <!-- 03 · Texto -->
+    <details class="ed-faixa" data-cor="turquesa" open>
+      <summary><span class="codigo">03</span><span class="ed-faixa-t">Texto</span><i aria-hidden="true"></i></summary>
+      <div class="ed-corpo">
+        <p class="ed-dica">Linha em branco separa parágrafos. <code>**negrito**</code> · <code>*itálico*</code> · <code>[texto](link)</code> · <code>[^1]</code> chama a nota 1 · linhas começando com <code>- </code> viram lista.</p>
+        <ol class="ed-blocos" id="blocos"></ol>
+        <div class="ed-mais">
+          <span class="versal">Acrescentar</span>
+          <div class="botoes" id="mais">
+            <button class="botao" type="button" data-novo="texto">Texto</button>
+            <button class="botao" type="button" data-novo="h2">Intertítulo</button>
+            <button class="botao" type="button" data-novo="h3">Intertítulo menor</button>
+            <button class="botao" type="button" data-novo="capitulo">Capítulo</button>
+            <button class="botao" type="button" data-novo="citacao">Citação</button>
+            <button class="botao" type="button" data-novo="realce">Destaque</button>
+            <button class="botao" type="button" data-novo="imagem">Imagem</button>
+            <button class="botao" type="button" data-novo="par">Par de imagens</button>
+            <button class="botao" type="button" data-novo="modulo">Módulo do lab</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 04 · Áudio e vídeo -->
+    <details class="ed-faixa" data-cor="violeta">
+      <summary><span class="codigo">04</span><span class="ed-faixa-t">Minutagem e transcrição</span><i aria-hidden="true"></i></summary>
+      <div class="ed-corpo">
+        <label class="ed-check"><input type="checkbox" data-campo="usaMinutagem"><span>Minutagem clicável</span></label>
+        <label class="ed-campo" data-se="usaMinutagem"><span class="versal">Uma linha por momento: <small>tempo e assunto</small></span>
+          <textarea data-campo="minutagem" rows="4" placeholder="0:00 Abertura&#10;12:40 O assunto"></textarea></label>
+        <label class="ed-check"><input type="checkbox" data-campo="usaTranscricao"><span>Transcrição <small>(recomendada em áudio e vídeo)</small></span></label>
+        <label class="ed-campo" data-se="usaTranscricao"><span class="versal">Transcrição</span>
+          <textarea data-campo="transcricao" rows="6"></textarea></label>
+      </div>
+    </details>
+
+    <!-- 05 · Notas e referências -->
+    <details class="ed-faixa" data-cor="cobalto">
+      <summary><span class="codigo">05</span><span class="ed-faixa-t">Notas e referências</span><i aria-hidden="true"></i></summary>
+      <div class="ed-corpo">
+        <label class="ed-campo"><span class="versal">Notas <small>uma por linha; a 1ª é a [^1]</small></span>
+          <textarea data-campo="notas" rows="3"></textarea></label>
+        <label class="ed-campo"><span class="versal">Referências <small>título | link, uma por linha</small></span>
+          <textarea data-campo="referencias" rows="3" placeholder="Nome do artigo | https://..."></textarea></label>
+      </div>
+    </details>
+
+    <!-- 06 · Página -->
+    <details class="ed-faixa" data-cor="rosa">
+      <summary><span class="codigo">06</span><span class="ed-faixa-t">O que entra na página</span><i aria-hidden="true"></i></summary>
+      <div class="ed-corpo">
+        <span class="versal">Ficha do topo</span>
+        <div class="ed-checks">
+          <label class="ed-check"><input type="checkbox" data-campo="fichaData"><span>Data</span></label>
+          <label class="ed-check"><input type="checkbox" data-campo="fichaFormato"><span>Formato</span></label>
+          <label class="ed-check"><input type="checkbox" data-campo="fichaLeitura"><span>Tempo de leitura</span></label>
+          <label class="ed-check"><input type="checkbox" data-campo="fichaAutoria"><span>Autoria</span></label>
+        </div>
+        <span class="versal">Lateral</span>
+        <div class="ed-checks">
+          <label class="ed-check"><input type="checkbox" data-campo="latAutoria"><span>Autoria</span></label>
+          <label class="ed-check"><input type="checkbox" data-campo="latCompartilhar"><span>Compartilhar</span></label>
+          <label class="ed-check"><input type="checkbox" data-campo="latTags"><span>Tags</span></label>
+        </div>
+        <span class="versal">Fim</span>
+        <div class="ed-checks">
+          <label class="ed-check"><input type="checkbox" data-campo="fimNavega"><span>Anterior e posterior</span></label>
+          <label class="ed-check"><input type="checkbox" data-campo="fimRelacionadas"><span>Relacionadas</span></label>
+        </div>
+        <div class="ed-duas">
+          <label class="ed-campo"><span class="versal">Autoria</span><input data-campo="autorNome"></label>
+          <label class="ed-campo"><span class="versal">Código</span><input data-campo="autorId"></label>
+        </div>
+        <label class="ed-campo"><span class="versal">Mini-bio</span><textarea data-campo="autorBio" rows="2"></textarea></label>
+        <label class="ed-check"><input type="checkbox" data-campo="temPar"><span>Tem versão na outra língua</span></label>
+        <label class="ed-campo" data-se="temPar"><span class="versal">Endereço da outra versão</span><input data-campo="parUrl" placeholder="/blog/en/post-name/"></label>
+      </div>
+    </details>
+
+    <div class="ed-rodape">
+      <button class="botao" type="button" id="salvar-json">Baixar rascunho</button>
+      <label class="botao"><input type="file" accept=".json,application/json" id="abrir-json" hidden>Abrir rascunho</label>
+      <button class="botao" type="button" id="limpar">Começar outra</button>
+    </div>
+  </form>
+
+  <section class="ed-previa" aria-label="Prévia">
+    <div class="ed-previa-barra">
+      <span class="versal">Prévia</span>
+      <div class="sel" id="largura"><button type="button" data-v="100%" aria-pressed="true">Tela</button><button type="button" data-v="390px">Celular</button></div>
+    </div>
+    <div class="ed-previa-palco"><iframe id="previa" title="Prévia da matéria"></iframe></div>
+  </section>
+</div>
+
+<!-- exportar -->
+<div class="ed-export" id="export" hidden>
+  <div class="ed-export-caixa" role="dialog" aria-modal="true" aria-labelledby="export-t">
+    <div class="ed-export-topo">
+      <span class="codigo">exportar</span>
+      <button class="botao" type="button" id="fechar">Fechar</button>
+    </div>
+    <h2 id="export-t">A matéria está pronta.</h2>
+    <p class="ed-export-sub" id="export-sub"></p>
+    <div class="ed-avisos" id="avisos"></div>
+    <ol class="ed-passos" id="passos"></ol>
+  </div>
+</div>
+
+<template id="tpl-imagem">
+  <div class="ed-img">
+    <span class="versal" data-rot></span>
+    <div class="ed-img-linha">
+      <div class="ed-img-mini"><img alt=""></div>
+      <div class="ed-img-campos">
+        <label class="botao"><input type="file" accept="image/*" hidden data-arquivo>Escolher imagem</label>
+        <input data-k="arquivo" placeholder="nome-do-arquivo.webp">
+        <span class="codigo ed-img-tam" data-tam></span>
+      </div>
+    </div>
+    <label class="ed-campo" data-sem-alt><span class="versal">Descrição (alt)</span><input data-k="alt" placeholder="O que a imagem mostra"></label>
+    <div class="ed-duas" data-sem-legenda>
+      <label class="ed-campo"><span class="versal">Legenda</span><input data-k="legenda"></label>
+      <label class="ed-campo"><span class="versal">Crédito</span><input data-k="credito"></label>
+    </div>
+  </div>
+</template>
+
+<script src="editor.js"></script>
+</body>
+</html>

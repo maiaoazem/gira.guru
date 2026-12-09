@@ -10,7 +10,13 @@ O blog não usa gerador de site. Cada matéria é um HTML limpo, e o visual vem 
 | `posts.csv` | o índice: alimenta a home, os filtros, anterior/posterior e relacionadas |
 | `autoria/index.html` | uma seção por pessoa que escreve (`#id`) |
 
-## Passo a passo
+## Jeito mais fácil: o editor
+
+Abra **gira.guru/blog/editor/**, monte a matéria e clique em **Exportar matéria**. O editor baixa o `index.html` pronto, dá a linha do `posts.csv` e lista os próximos passos (pasta, imagens em `blog/images/`, publicar). O rascunho fica salvo no navegador e pode ser baixado como `.json` para editar depois.
+
+As imagens das matérias ficam em `blog/images/`.
+
+## Passo a passo à mão
 
 1. **Copie a pasta `modelo/`** e dê a ela o endereço da matéria, sem acento e com hífens (ex.: `blog/nome-da-materia/`; em inglês, dentro de `blog/en/`). O modelo traz todos os blocos marcados com `[OPCIONAL]`: **cada matéria escolhe o que usa e apaga o resto.** Nada aparece sozinho. Os exemplos (`exemplo-texto/`, `exemplo-audio/`, `exemplo-video/`) mostram como fica preenchido.
 2. **Troque o topo do `index.html`** (o bloco "SEO e prévia de link"): título, `description` (o short), endereços, imagem de prévia (1200×630), data e o JSON-LD. **Apague a linha `noindex`.**
