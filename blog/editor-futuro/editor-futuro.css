@@ -45,7 +45,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .ef-ctx-desc{padding:0 14px;font-size:13px;max-width:44ch;color:color-mix(in oklch,var(--sobre-faixa),transparent 30%);pointer-events:none}
 .ef-ctx-alca{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;
   background:linear-gradient(135deg,transparent 50%,var(--sobre-faixa) 50%,var(--sobre-faixa) 58%,transparent 58%,transparent 72%,var(--sobre-faixa) 72%,var(--sobre-faixa) 80%,transparent 80%)}
-.ef-ctx.sel{outline:2px solid var(--tinta);outline-offset:3px}
+.ef-ctx.ativo{outline:2px solid var(--tinta);outline-offset:3px}
 
 /* blocos: fichas com aba */
 .ef-bloco{position:absolute;width:240px;user-select:none;cursor:default}
@@ -64,7 +64,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .ef-bloco.inicial .ef-corpo{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
 .ef-bloco.inicial .ef-texto{font-size:22px;font-weight:500;letter-spacing:-.02em;line-height:1.1}
 .ef-bloco.inicial .ef-texto.vazio{color:color-mix(in oklch,var(--ouro-vivo),transparent 40%)}
-.ef-bloco.sel .ef-corpo{outline:2px solid var(--cobalto-vivo);outline-offset:2px}
+.ef-bloco.ativo .ef-corpo{outline:2px solid var(--cobalto-vivo);outline-offset:2px}
 .ef-bloco.solto .ef-corpo{border-style:dashed}
 .ef-bloco.alvo .ef-corpo{outline:2px dashed var(--rosa-vivo);outline-offset:3px}
 
@@ -79,7 +79,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .ef-linha.conector{stroke:var(--violeta-tipo);stroke-dasharray:6 5}
 .ef-linha.ancora{stroke:var(--turquesa-tipo);stroke-dasharray:1.5 4;stroke-linecap:round;stroke-width:2}
 .ef-linha.retorno{stroke:var(--rosa-tipo)}
-.ef-linha.sel{stroke-width:3}
+.ef-linha.ativo{stroke-width:3}
 .ef-toque{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
 .ef-temp{fill:none;stroke:var(--rosa-vivo);stroke-width:2;stroke-dasharray:4 4}
 
@@ -92,7 +92,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .ef-rot.conector{color:var(--violeta-tipo)}
 .ef-rot.ancora{color:var(--turquesa-tipo)}
 .ef-rot.retorno{color:var(--rosa-tipo)}
-.ef-rot.sel .ef-nome{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
+.ef-rot.ativo .ef-nome{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
 .ef-rot.sem-nome .ef-nome{display:none}
 .ef-rot input{width:160px!important;padding:3px 6px!important;font:500 12px/1.2 var(--grotesca)!important;letter-spacing:.06em;text-transform:uppercase}
 

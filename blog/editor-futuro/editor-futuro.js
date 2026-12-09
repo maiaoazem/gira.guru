@@ -115,7 +115,7 @@
 
   /* ---------- desenhar ---------- */
   function desenhaContextos() {
-    $("#camada-contextos").innerHTML = S.contextos.map(c => `<div class="ef-ctx${sel.tipo === "contexto" && sel.ids.has(c.id) ? " sel" : ""}" data-ctx="${c.id}"
+    $("#camada-contextos").innerHTML = S.contextos.map(c => `<div class="ef-ctx${sel.tipo === "contexto" && sel.ids.has(c.id) ? " ativo" : ""}" data-ctx="${c.id}"
   style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;--t:var(--${c.cor || "ouro"})">
   <div class="ef-ctx-barra" data-arrasta-ctx><span class="codigo">${esc(curto(c.id))}</span><span class="ef-ctx-nome">${esc(c.nome || "Contexto sem nome")}</span></div>
   ${c.desc ? `<p class="ef-ctx-desc">${esc(c.desc)}</p>` : ""}
@@ -127,7 +127,7 @@
       const p = papelDe(b), o = calc.ordem[b.id];
       const solto = calc.soltos.includes(b.id) || calc.fora.includes(b.id);
       const temImg = b.linkImagem;
-      return `<div class="ef-bloco${b.inicial ? " inicial" : ""}${sel.tipo === "bloco" && sel.ids.has(b.id) ? " sel" : ""}${solto ? " solto" : ""}" data-bloco="${b.id}" style="left:${b.x}px;top:${b.y}px;--a:var(--${COR_PAPEL[p] || "papel"})">
+      return `<div class="ef-bloco${b.inicial ? " inicial" : ""}${sel.tipo === "bloco" && sel.ids.has(b.id) ? " ativo" : ""}${solto ? " solto" : ""}" data-bloco="${b.id}" style="left:${b.x}px;top:${b.y}px;--a:var(--${COR_PAPEL[p] || "papel"})">
   <div class="ef-aba" data-arrasta><span>${esc(curto(b.id))}</span>${b.inicial ? '<span class="papel">início</span>' : p ? `<span class="papel">${esc(NOME_PAPEL[p])}</span>` : ""}</div>
   ${o ? `<span class="ef-ordem" title="Lugar no percurso">${pad(o, 2)}</span>` : ""}
   <div class="ef-corpo" data-arrasta>
@@ -166,13 +166,13 @@
   function desenhaLinhas() {
     const g = geometria();
     $("#g-linhas").innerHTML = S.ligacoes.filter(l => g[l.id]).map(l => {
-      const cls = `ef-linha ${l.tipo}${calc.retorno.has(l.id) ? " retorno" : ""}${sel.tipo === "ligacao" && sel.ids.has(l.id) ? " sel" : ""}`;
+      const cls = `ef-linha ${l.tipo}${calc.retorno.has(l.id) ? " retorno" : ""}${sel.tipo === "ligacao" && sel.ids.has(l.id) ? " ativo" : ""}`;
       const marca = l.tipo === "seta" ? ' marker-end="url(#ponta)"' : l.tipo === "ancora" ? ' marker-end="url(#ancora)"' : "";
       return `<path class="${cls}" d="${g[l.id].d}"${marca}/><path class="ef-toque" data-linha="${l.id}" d="${g[l.id].d}"/>`;
     }).join("");
     $("#camada-rotulos").innerHTML = S.ligacoes.filter(l => g[l.id]).map(l => {
       const m = g[l.id].mid, r = calc.retorno.has(l.id);
-      return `<div class="ef-rot ${l.tipo}${r ? " retorno" : ""}${l.nome || r ? "" : " sem-nome"}${sel.tipo === "ligacao" && sel.ids.has(l.id) ? " sel" : ""}" data-rot="${l.id}" style="left:${m.x}px;top:${m.y}px" title="${esc(TIPOS[l.tipo])} ${esc(curto(l.id))}: clique duas vezes para nomear">
+      return `<div class="ef-rot ${l.tipo}${r ? " retorno" : ""}${l.nome || r ? "" : " sem-nome"}${sel.tipo === "ligacao" && sel.ids.has(l.id) ? " ativo" : ""}" data-rot="${l.id}" style="left:${m.x}px;top:${m.y}px" title="${esc(TIPOS[l.tipo])} ${esc(curto(l.id))}: clique duas vezes para nomear">
   <span class="ef-ponto"></span><span class="ef-nome">${esc(l.nome || (r ? "retorno" : ""))}${l.numero && l.tipo === "seta" ? ` · ${esc(l.numero)}` : ""}</span></div>`;
     }).join("");
   }
