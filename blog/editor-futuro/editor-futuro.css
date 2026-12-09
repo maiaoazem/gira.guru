@@ -11,7 +11,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 /* topo */
 .ef-topo{grid-column:1 / -1;z-index:20}
 .ef-feixe{display:grid}
-.ef-feixe i{height:6px}
+.ef-feixe i{height:3px}
 .ef-feixe i:nth-child(1){background:var(--rosa-vivo)}.ef-feixe i:nth-child(2){background:var(--ouro-vivo)}.ef-feixe i:nth-child(3){background:var(--turquesa)}
 .ef-feixe i:nth-child(4){background:var(--violeta-vivo)}.ef-feixe i:nth-child(5){background:var(--cobalto-vivo)}.ef-feixe i:nth-child(6){background:var(--rosa)}.ef-feixe i:nth-child(7){background:var(--ouro)}
 .ef-barra{display:flex;align-items:center;gap:var(--passo-3);padding:10px var(--passo-3);background:var(--papel);border-bottom:1px solid var(--fio)}
@@ -38,7 +38,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .ef-vazio .codigo{font-style:normal;font-size:13px}
 
 /* contextos: momentos de cor atrás dos blocos */
-.ef-ctx{position:absolute;background:var(--t,var(--ouro));border:0;min-width:200px;min-height:140px}
+.ef-ctx{position:absolute;background:color-mix(in oklch,var(--t,var(--ouro)) 26%,var(--papel));border:0;min-width:200px;min-height:140px}
 .ef-ctx-barra{display:flex;align-items:baseline;gap:10px;padding:10px 14px;cursor:move;user-select:none}
 .ef-ctx-barra .codigo{font-size:12px}
 .ef-ctx-nome{font-family:var(--serifa);font-style:italic;font-weight:300;font-size:30px;line-height:1}
@@ -49,7 +49,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 
 /* blocos: fichas com aba */
 .ef-bloco{position:absolute;width:240px;user-select:none;cursor:default}
-.ef-aba{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;background:var(--a,var(--papel));border:1px solid var(--fio);border-bottom:0;
+.ef-aba{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;background:color-mix(in oklch,var(--a,var(--papel)) 45%,var(--papel));border:1px solid var(--fio);border-bottom:0;
   font-family:var(--mono);font-size:11px;cursor:move;max-width:100%}
 .ef-aba .papel{font:500 10px/1 var(--grotesca);letter-spacing:.12em;text-transform:uppercase}
 .ef-ordem{position:absolute;right:0;top:0;height:24px;min-width:30px;padding:0 6px;display:grid;place-items:center;background:var(--mata);color:var(--ouro-vivo);font-family:var(--mono);font-size:12px}
@@ -98,7 +98,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 
 /* inspetor */
 .ef-inspetor{grid-column:2;grid-row:2;overflow:auto;background:var(--papel);border-left:1px solid var(--fio);z-index:10}
-.ef-insp-capa{padding:var(--passo-2) var(--passo-3) var(--passo-3);background:var(--t,var(--rosa));min-height:120px;display:flex;flex-direction:column;justify-content:space-between;gap:var(--passo-2)}
+.ef-insp-capa{padding:var(--passo-2) var(--passo-3) var(--passo-3);background:color-mix(in oklch,var(--t,var(--rosa)) 32%,var(--papel));border-bottom:1px solid var(--fio);min-height:120px;display:flex;flex-direction:column;justify-content:space-between;gap:var(--passo-2)}
 .ef-insp-capa .dados{display:flex;justify-content:space-between;gap:8px}
 .ef-insp-capa h2{font-size:30px;line-height:1;font-weight:500;letter-spacing:-.03em}
 .ef-insp-capa h2 em{font-family:var(--serifa);font-weight:300;letter-spacing:0}
@@ -121,7 +121,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .ef-lista button:hover{background:var(--mata);color:var(--ouro-vivo)}
 .ef-lista .codigo{font-size:12px;min-width:4.5ch}
 .ef-lista .tipo{margin-left:auto;font:500 10px/1 var(--grotesca);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
-.ef-aviso{background:var(--rosa);color:var(--violeta-tipo);padding:10px 12px;font-size:14px;line-height:1.4}
+.ef-aviso{background:color-mix(in oklch,var(--rosa) 45%,var(--papel));color:var(--violeta-tipo);padding:10px 12px;font-size:14px;line-height:1.4}
 .ef-dica{font-size:13px;line-height:1.45;color:var(--texto-suave)}
 .ef-apagar.confirma{background:var(--rosa-tipo)!important;color:var(--ouro)!important}
 
@@ -134,7 +134,7 @@ body.ef select{background-image:linear-gradient(45deg,transparent 50%,currentCol
 .sel > button svg path{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;animation:risca var(--tempo-abre) var(--curva-pouso) forwards}
 @keyframes risca{to{stroke-dashoffset:0}}
 .ef-cores{display:flex;gap:6px}
-.ef-cores button{width:36px;height:36px;border:1px solid var(--fio);background:var(--t);cursor:pointer;position:relative}
+.ef-cores button{width:36px;height:36px;border:1px solid var(--fio);background:color-mix(in oklch,var(--t) 55%,var(--papel));cursor:pointer;position:relative}
 .ef-cores button[aria-pressed="true"]::after{content:"";position:absolute;inset:-5px;border:2px solid var(--fio)}
 
 /* ferramentas */
