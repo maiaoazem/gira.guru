@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MODELO DE MATÉRIA
+  Copie esta pasta, renomeie (ex.: blog/nome-da-materia/) e apague o que não for usar.
+  Tudo marcado com [OPCIONAL] é escolha desta matéria: se apagar, some só daqui.
+  Nada aparece sozinho: o que não estiver no HTML não entra na página.
+-->
+
+<!-- ===== SEO e prévia de link (obrigatório) ===== -->
+<title>TÍTULO DA MATÉRIA · Maia Oazem</title>
+<meta name="description" content="SHORT: a linha fina, até uns 150 caracteres.">
+<link rel="canonical" href="https://gira.guru/blog/nome-da-materia/">
+
+<!-- [OPCIONAL] versão em outra língua: só se a matéria tiver par. Apague as duas linhas se não tiver. -->
+<link rel="alternate" hreflang="pt-BR" href="https://gira.guru/blog/nome-da-materia/">
+<link rel="alternate" hreflang="en" href="https://gira.guru/blog/en/post-name/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Maia Oazem">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="TÍTULO DA MATÉRIA">
+<meta property="og:description" content="SHORT">
+<meta property="og:url" content="https://gira.guru/blog/nome-da-materia/">
+<meta property="og:image" content="https://gira.guru/blog/nome-da-materia/previa.jpg"><!-- 1200×630 -->
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="AAAA-MM-DD">
+<meta name="twitter:card" content="summary_large_image">
+<!-- o modelo fica fora do Google. Apague esta linha na matéria -->
+<meta name="robots" content="noindex">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "TÍTULO DA MATÉRIA",
+  "description": "SHORT",
+  "image": "https://gira.guru/blog/nome-da-materia/previa.jpg",
+  "datePublished": "AAAA-MM-DD",
+  "inLanguage": "pt-BR",
+  "mainEntityOfPage": "https://gira.guru/blog/nome-da-materia/",
+  "author": {"@type": "Person", "name": "Maia Oazem", "url": "https://gira.guru/blog/autoria/#maia-oazem"},
+  "keywords": ["tag", "outra tag"]
+}
+</script>
+<!-- [OPCIONAL] matéria de áudio: acrescente dentro do JSON acima, depois de "keywords":
+  ,"audio": {"@type": "AudioObject", "name": "TÍTULO", "contentUrl": "https://.../arquivo.mp3", "encodingFormat": "audio/mpeg", "duration": "PT32M10S"}
+     matéria de vídeo:
+  ,"video": {"@type": "VideoObject", "name": "TÍTULO", "description": "SHORT", "thumbnailUrl": "https://.../previa.jpg", "uploadDate": "AAAA-MM-DD", "embedUrl": "https://www.youtube.com/embed/ID"}
+-->
+<!-- ===== fim do SEO ===== -->
+
+<link rel="preload" href="/lab/signals-hub/fonts/InstrumentSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/blog/blog.css">
+<link rel="icon" href="/favicon.svg">
+</head>
+<!-- cor da matéria: rosa | ouro | turquesa | violeta | cobalto -->
+<body class="post" data-cor="rosa">
+
+<main>
+<article>
+
+  <!-- ===== CAPA (obrigatório) ===== -->
+  <header class="capa">
+    <a class="voltar versal" href="/blog/"><svg class="seta" viewBox="0 0 18 10" aria-hidden="true"><path d="M18 5H1M6 1L1 5l5 4"/></svg> Blog</a>
+    <div class="capa-texto">
+      <h1>TÍTULO DA MATÉRIA</h1>
+      <!-- [OPCIONAL] linha fina -->
+      <p class="linha-fina">SHORT: a linha fina, igual à description.</p>
+    </div>
+    <!-- [OPCIONAL] ficha: apague as linhas que não quiser, ou a ficha inteira -->
+    <dl class="ficha capa-ficha">
+      <div><dt class="versal">Data</dt><dd><time datetime="AAAA-MM-DD">DD.MM.AAAA</time></dd></div>
+      <div><dt class="versal">Formato</dt><dd>Texto</dd></div><!-- Texto | Áudio | Vídeo -->
+      <div><dt class="versal">Leitura</dt><dd data-leitura>–</dd></div><!-- calculado sozinho -->
+      <div><dt class="versal">Autoria</dt><dd><a href="/blog/autoria/#maia-oazem" rel="author">Maia Oazem</a></dd></div>
+    </dl>
+  </header>
+
+  <!-- ===== DESTAQUE [OPCIONAL]: escolha UM dos quatro (ou nenhum) ===== -->
+
+  <!-- A) imagem -->
+  <figure class="destaque">
+    <div class="destaque-img">
+      <img src="/blog/exemplos/destaque-texto.webp" alt="DESCRIÇÃO DA IMAGEM" width="1600" height="900" fetchpriority="high">
+    </div>
+    <figcaption><span>Legenda.</span><span class="credito">Crédito.</span></figcaption>
+  </figure>
+
+  <!-- B) áudio em arquivo (MP3): imagem + player
+  <figure class="destaque">
+    <div class="destaque-img"><img src="CAPA.webp" alt="DESCRIÇÃO" width="1600" height="900" fetchpriority="high"></div>
+    <div class="player" data-src="ARQUIVO.mp3" data-duracao="32:10"></div>
+    <figcaption><span>Legenda.</span><span class="credito">Crédito.</span></figcaption>
+  </figure>
+  -->
+
+  <!-- C) áudio no Spotify | vídeo no YouTube | arquivo .mp4 | Drive (último recurso)
+       data-formato = spotify | youtube | video | drive ; data-src = o link
+  <figure class="destaque midia" data-formato="youtube" data-src="https://www.youtube.com/watch?v=ID">
+    <div class="destaque-img">
+      <img src="CAPA.webp" alt="DESCRIÇÃO" width="1600" height="900" fetchpriority="high">
+      <button class="play" type="button"></button>
+    </div>
+    <figcaption><span>Legenda.</span><span class="credito">Crédito.</span></figcaption>
+  </figure>
+  -->
+
+  <div class="corpo">
+    <div class="texto">
+
+      <!-- o primeiro parágrafo ganha a letra-abre sozinho -->
+      <p>Primeiro parágrafo.</p>
+      <p>Parágrafo com link <a href="#">assim</a> e nota<sup><a href="#nota-1" id="ref-1">1</a></sup>.</p>
+
+      <!-- [OPCIONAL] intertítulos -->
+      <h2>Intertítulo</h2>
+      <h3>Intertítulo menor</h3>
+
+      <!-- [OPCIONAL] capítulo: o id vira o link (#01) -->
+      <section class="capitulo" id="01">
+        <button class="num" type="button" title="Copiar link deste capítulo">01</button>
+        <h2>Nome do capítulo</h2>
+      </section>
+
+      <!-- [OPCIONAL] citação -->
+      <blockquote class="citacao">
+        <p>A fala de alguém.</p>
+        <footer class="versal">— <cite>Nome, fonte</cite></footer>
+      </blockquote>
+
+      <!-- [OPCIONAL] destaque. data-par: noite (sem data-par) | orquidea | face | coroa | ceu | brasa -->
+      <aside class="realce" data-par="orquidea">
+        <p>Uma frase do texto em destaque.</p>
+      </aside>
+
+      <!-- [OPCIONAL] imagem: sem classe = coluna | class="larga" | class="cheia" -->
+      <figure>
+        <img src="IMAGEM.webp" alt="DESCRIÇÃO" width="1360" height="900" loading="lazy">
+        <figcaption><span>Legenda.</span><span class="credito">Crédito.</span></figcaption>
+      </figure>
+
+      <!-- [OPCIONAL] par de imagens -->
+      <figure class="par">
+        <img src="IMAGEM-1.webp" alt="DESCRIÇÃO" width="900" height="1100" loading="lazy">
+        <img src="IMAGEM-2.webp" alt="DESCRIÇÃO" width="900" height="1100" loading="lazy">
+        <figcaption><span>Legenda.</span><span class="credito">Crédito.</span></figcaption>
+      </figure>
+
+      <!-- [OPCIONAL] módulo do lab -->
+      <figure class="modulo" style="--altura:620px">
+        <iframe src="/lab/hypotheses/" title="NOME DO MÓDULO" loading="lazy"></iframe>
+        <figcaption><span>Legenda.</span><a class="credito" href="/lab/hypotheses/">Abrir em tela cheia</a></figcaption>
+      </figure>
+
+      <!-- [OPCIONAL] minutagem: só em matéria de áudio ou vídeo -->
+      <h2>Minutagem</h2>
+      <ol class="minutagem">
+        <li><a href="#" data-tempo="0:00"><span>0:00</span>Abertura</a></li>
+        <li><a href="#" data-tempo="12:40"><span>12:40</span>Assunto</a></li>
+      </ol>
+
+      <!-- [OPCIONAL] transcrição: em áudio e vídeo, recomendada (é o que o Google lê) -->
+      <details class="transcricao">
+        <summary>Transcrição <i aria-hidden="true"></i></summary>
+        <p>Texto da transcrição.</p>
+      </details>
+
+      <!-- [OPCIONAL] notas -->
+      <section class="notas">
+        <h2>Notas</h2>
+        <ol>
+          <li id="nota-1"><span>Texto da nota. <a href="#ref-1">Voltar ao texto ↑</a></span></li>
+        </ol>
+      </section>
+
+      <!-- [OPCIONAL] referências -->
+      <section class="notas">
+        <h2>Referências</h2>
+        <ol class="fontes">
+          <li><a href="https://exemplo.com/">Título da referência</a></li>
+        </ol>
+      </section>
+
+    </div>
+
+    <!-- ===== LATERAL [OPCIONAL]: apague seções, ou a lateral inteira ===== -->
+    <aside class="lateral">
+      <div class="lateral-fixa">
+        <section class="autoria">
+          <h2 class="versal">Autoria</h2>
+          <a href="/blog/autoria/#maia-oazem" rel="author">Maia Oazem</a>
+          <p>Mini-bio.</p>
+        </section>
+        <section>
+          <h2 class="versal">Compartilhar</h2>
+          <div class="botoes">
+            <button class="botao" type="button" data-compartilhar="copiar">Copiar link</button>
+            <a class="botao" href="#" data-compartilhar="whatsapp">WhatsApp</a>
+            <a class="botao" href="#" data-compartilhar="linkedin">LinkedIn</a>
+            <button class="botao" type="button" data-compartilhar="nativo">Mais</button>
+          </div>
+        </section>
+        <section>
+          <h2 class="versal">Tags</h2>
+          <div class="etiquetas">
+            <a class="etiqueta" href="/blog/?tag=tag" rel="tag">tag</a>
+          </div>
+        </section>
+        <!-- [OPCIONAL] só se a matéria tiver versão em outra língua -->
+        <section>
+          <h2 class="versal">Leia em</h2>
+          <a class="botao orquidea" href="/blog/en/post-name/" hreflang="en" lang="en">English</a>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== FIM [OPCIONAL]: puxam do posts.csv ===== -->
+  <div class="fim">
+    <nav class="navega" aria-label="Outras matérias"></nav><!-- anterior / posterior -->
+    <section class="relacionadas" aria-label="Relacionadas"></section><!-- some sozinho se não houver tags em comum -->
+  </div>
+
+</article>
+</main>
+
+<footer id="rodape"></footer><!-- vem de /blog/rodape.html -->
+<script src="/blog/blog.js" defer></script>
+</body>
+</html>

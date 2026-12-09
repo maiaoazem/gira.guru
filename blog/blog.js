@@ -30,7 +30,11 @@
 
   /* ---------- topo ---------- */
   if (!document.body.hasAttribute("data-sem-topo")) {
-    const outra = $('link[rel="alternate"][hreflang]:not([hreflang="x-default"])');
+    // o botão de língua aponta para a versão na OUTRA língua (nunca para a própria página)
+    const outra = $$('link[rel="alternate"][hreflang]').find(l => {
+      const h = l.hreflang.toLowerCase();
+      return h !== "x-default" && (EN ? h.startsWith("pt") : h.startsWith("en"));
+    });
     const cores = ["rosa-vivo", "ouro", "turquesa-vivo", "violeta", "cobalto-vivo", "rosa", "ouro-vivo"];
     const topo = document.createElement("div");
     topo.innerHTML = `<div class="feixe" aria-hidden="true">${cores.map(c => `<i style="background:var(--${c})"></i>`).join("")}</div>
@@ -40,7 +44,7 @@
     <span class="sep" aria-hidden="true">/</span>
     <a href="${HOME}">${T.blog}</a>
   </span>
-  ${outra ? `<a href="${esc(outra.href)}" hreflang="${esc(outra.hreflang)}" lang="${esc(outra.hreflang)}" title="${T.outraNome}">${T.outra}</a>` : ""}
+  ${outra ? `<a href="${esc(caminho(outra.href))}" hreflang="${esc(outra.hreflang)}" lang="${esc(outra.hreflang)}" title="${T.outraNome}">${T.outra}</a>` : ""}
 </nav>`;
     document.body.prepend(...topo.children);
   }
