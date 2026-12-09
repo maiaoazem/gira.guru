@@ -151,8 +151,9 @@ async function lerLink(request, url) {
   while (lidos < 400000) { const { done, value } = await leitor.read(); if (done) break; lidos += value.length; if (m['og:title'] && m['og:image'] && lidos > 60000) break; }
   try { leitor.cancel(); } catch (e) {}
 
-  const limpa = s => (s || '').replace(/\s+/g, ' ').trim();
-  const abs = s => { try { return s ? new URL(s, final).href : ''; } catch (e) { return ''; } };
+  const ent = s => (s || '').replace(/&(amp|quot|#39|apos|lt|gt);/g, (x, k) => ({ amp: '&', quot: '"', '#39': "'", apos: "'", lt: '<', gt: '>' }[k]));
+  const limpa = s => ent(s).replace(/\s+/g, ' ').trim();
+  const abs = s => { try { return s ? new URL(ent(s), final).href : ''; } catch (e) { return ''; } };
   let short = limpa(m['og:description'] || m['twitter:description'] || m['description']);
   if (short.length > 300) short = short.slice(0, 297).replace(/\s+\S*$/, '') + '…';
   const dados = {
