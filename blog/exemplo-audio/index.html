@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- ===== SEO e prévia de link: preencha em toda matéria ===== -->
+<title>Matéria de exemplo centrada em áudio · Maia Oazem</title>
+<meta name="description" content="O player com minutagem clicável e a transcrição logo abaixo.">
+<link rel="canonical" href="https://gira.guru/blog/exemplo-audio/">
+
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Maia Oazem">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Matéria de exemplo centrada em áudio">
+<meta property="og:description" content="O player com minutagem clicável e a transcrição logo abaixo.">
+<meta property="og:url" content="https://gira.guru/blog/exemplo-audio/">
+<meta property="og:image" content="https://gira.guru/blog/exemplos/destaque-audio-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-08">
+<meta name="twitter:card" content="summary_large_image">
+<!-- página de exemplo: fora do Google. Apague esta linha numa matéria real -->
+<meta name="robots" content="noindex">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Matéria de exemplo centrada em áudio",
+  "description": "O player com minutagem clicável e a transcrição logo abaixo.",
+  "image": "https://gira.guru/blog/exemplos/destaque-audio-og.jpg",
+  "datePublished": "2026-12-08",
+  "inLanguage": "pt-BR",
+  "mainEntityOfPage": "https://gira.guru/blog/exemplo-audio/",
+  "author": {"@type": "Person", "name": "Maia Oazem", "url": "https://gira.guru/blog/autoria/#maia-oazem"},
+  "keywords": ["exemplo", "áudio"],
+  "audio": {"@type": "AudioObject", "name": "Matéria de exemplo centrada em áudio", "contentUrl": "https://gira.guru/blog/exemplos/exemplo-audio.mp3", "encodingFormat": "audio/mpeg", "duration": "PT0M40S"}
+}
+</script>
+<!-- ===== fim do SEO ===== -->
+
+<link rel="preload" href="/lab/signals-hub/fonts/InstrumentSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/blog/blog.css">
+<link rel="icon" href="/favicon.svg">
+</head>
+<!-- data-cor: rosa | ouro | turquesa | violeta | cobalto -->
+<body class="post" data-cor="turquesa">
+
+<main>
+<article>
+
+  <header class="capa">
+    <a class="voltar versal" href="/blog/"><svg class="seta" viewBox="0 0 18 10" aria-hidden="true"><path d="M18 5H1M6 1L1 5l5 4"/></svg> Blog</a>
+    <div class="capa-texto">
+      <h1>Matéria de exemplo centrada em áudio</h1>
+      <p class="linha-fina">O player com minutagem clicável e a transcrição logo abaixo.</p>
+    </div>
+    <dl class="ficha capa-ficha">
+      <div><dt class="versal">Data</dt><dd><time datetime="2026-12-08">08.12.2026</time></dd></div>
+      <div><dt class="versal">Formato</dt><dd>Áudio</dd></div>
+      <div><dt class="versal">Leitura</dt><dd data-leitura>–</dd></div>
+      <div><dt class="versal">Autoria</dt><dd><a href="/blog/autoria/#maia-oazem" rel="author">Maia Oazem</a></dd></div>
+    </dl>
+  </header>
+
+  <!-- DESTAQUE DE ÁUDIO
+       Arquivo direto (MP3): use a faixa .player com data-src.
+       Spotify: troque o bloco por
+         <figure class="destaque midia" data-formato="spotify" data-src="https://open.spotify.com/episode/ID">
+           <div class="destaque-img"><img src="CAPA.webp" alt="..."><button class="play" type="button"></button></div>
+         </figure>
+       Drive (último recurso): data-formato="drive" data-src="link do arquivo no Drive". -->
+  <figure class="destaque">
+    <div class="destaque-img">
+      <img src="/blog/exemplos/destaque-audio.webp" alt="Faixas horizontais em turquesa, verde escuro e rosa" width="1600" height="900" fetchpriority="high">
+    </div>
+    <div class="player" data-src="/blog/exemplos/exemplo-audio.mp3" data-duracao="0:40"></div>
+    <figcaption><span>Áudio de exemplo: um tom contínuo de 40 segundos.</span><span class="credito">Crédito: gira.</span></figcaption>
+  </figure>
+
+  <div class="corpo">
+    <div class="texto">
+
+      <p>Numa matéria centrada em áudio, o texto apresenta o episódio e serve de guia. A primeira letra continua sendo a letra-abre, e o tempo de leitura conta só o texto, não a transcrição.</p>
+      <p>A minutagem abaixo é clicável: cada linha leva o player direto àquele ponto do áudio.</p>
+
+      <h2>Minutagem</h2>
+      <ol class="minutagem">
+        <li><a href="#" data-tempo="0:00"><span>0:00</span>Abertura</a></li>
+        <li><a href="#" data-tempo="0:12"><span>0:12</span>Primeiro bloco</a></li>
+        <li><a href="#" data-tempo="0:30"><span>0:30</span>Fechamento</a></li>
+      </ol>
+
+      <!-- TRANSCRIÇÃO: é o que faz o áudio ser lido pelo Google -->
+      <details class="transcricao">
+        <summary>Transcrição <i aria-hidden="true"></i></summary>
+        <p>A transcrição completa do áudio entra aqui, em parágrafos. Ela fica fechada para não alongar a página, mas o texto inteiro já está no HTML.</p>
+        <p>Segundo parágrafo da transcrição.</p>
+      </details>
+
+    </div>
+
+    <aside class="lateral">
+      <div class="lateral-fixa">
+        <section class="autoria">
+          <h2 class="versal">Autoria</h2>
+          <a href="/blog/autoria/#maia-oazem" rel="author">Maia Oazem</a>
+          <p>Artista do tempo, escritora e designer. Fundadora da gira.</p>
+        </section>
+        <section>
+          <h2 class="versal">Compartilhar</h2>
+          <div class="botoes">
+            <button class="botao" type="button" data-compartilhar="copiar">Copiar link</button>
+            <a class="botao" href="#" data-compartilhar="whatsapp">WhatsApp</a>
+            <a class="botao" href="#" data-compartilhar="linkedin">LinkedIn</a>
+            <button class="botao" type="button" data-compartilhar="nativo">Mais</button>
+          </div>
+        </section>
+        <section>
+          <h2 class="versal">Tags</h2>
+          <div class="etiquetas">
+            <a class="etiqueta" href="/blog/?tag=exemplo" rel="tag">exemplo</a>
+            <a class="etiqueta" href="/blog/?tag=áudio" rel="tag">áudio</a>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div class="fim">
+    <nav class="navega" aria-label="Outras matérias"></nav>
+    <section class="relacionadas" aria-label="Relacionadas"></section>
+  </div>
+
+</article>
+</main>
+
+<footer id="rodape"></footer>
+<script src="/blog/blog.js" defer></script>
+</body>
+</html>

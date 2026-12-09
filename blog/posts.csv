@@ -1,0 +1,5 @@
+id,idioma,url,titulo,short,data,cor,formato,imagem,tags,autoria,destaque,publicado
+exemplo-texto,pt,/blog/exemplo-texto/,"Matéria de exemplo: todos os blocos de texto","Uma página de teste com capítulos, citações e imagens em três tamanhos.",2026-12-09,ouro,texto,/blog/exemplos/destaque-texto.webp,exemplo;modelo,maia-oazem,sim,sim
+exemplo-audio,pt,/blog/exemplo-audio/,"Matéria de exemplo centrada em áudio","O player com minutagem clicável e a transcrição logo abaixo.",2026-12-08,turquesa,audio,/blog/exemplos/destaque-audio.webp,exemplo;áudio,maia-oazem,sim,sim
+exemplo-video,pt,/blog/exemplo-video/,"Matéria de exemplo centrada em vídeo","O vídeo só carrega quando alguém aperta o play.",2026-12-07,cobalto,video,/blog/exemplos/destaque-video.webp,exemplo;vídeo,maia-oazem,,sim
+example-text,en,/blog/en/example-text/,"Example post: every text block","A test page with chapters, quotes and images in three sizes.",2026-12-09,ouro,texto,/blog/exemplos/destaque-texto.webp,example;template,maia-oazem,yes,sim
