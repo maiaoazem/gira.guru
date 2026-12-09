@@ -9,6 +9,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/lab/outlines/' && !SUBDOMINIOS[url.hostname]) return outlines(request, env, url);
+    if (url.pathname === '/api/link' && !SUBDOMINIOS[url.hostname]) return lerLink(request, url);
     const pasta = SUBDOMINIOS[url.hostname];
     if (!pasta) return env.ASSETS.fetch(request);
 
@@ -91,4 +92,77 @@ function lerCSV(txt) {
   }
   if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
   return linhas;
+}
+
+// Leitura de link para o editor do blog (/blog/editor-futuro/).
+// GET /api/link?url=https://...  ->  { url, titulo, short, imagem, site }
+// Só lê a página pública e devolve título, resumo e imagem. Não guarda nada.
+const LINK_ORIGENS = ['https://gira.guru', 'https://www.gira.guru'];
+
+async function lerLink(request, url) {
+  const origem = request.headers.get('Origin') || '';
+  const cors = { 'Access-Control-Allow-Origin': LINK_ORIGENS.includes(origem) ? origem : 'https://gira.guru', 'Vary': 'Origin' };
+  const json = (dados, status = 200, extra = {}) => new Response(JSON.stringify(dados), {
+    status, headers: { 'content-type': 'application/json; charset=utf-8', ...cors, ...extra },
+  });
+  if (request.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
+  if (request.method !== 'GET') return json({ erro: 'só GET' }, 405);
+  if (origem && !LINK_ORIGENS.includes(origem)) return json({ erro: 'origem não permitida' }, 403);
+
+  let alvo;
+  try { alvo = new URL(url.searchParams.get('url') || ''); } catch (e) { return json({ erro: 'link inválido' }, 400); }
+  if (!/^https?:$/.test(alvo.protocol)) return json({ erro: 'só http e https' }, 400);
+  const host = alvo.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') || /^\[?[0-9a-f:.]+\]?$/.test(host)) return json({ erro: 'endereço não permitido' }, 400);
+
+  const cache = caches.default;
+  const chave = new Request('https://gira.guru/api/link?url=' + encodeURIComponent(alvo.href));
+  const guardado = await cache.match(chave);
+  if (guardado) { const r = new Response(guardado.body, guardado); for (const [k, v] of Object.entries(cors)) r.headers.set(k, v); return r; }
+
+  let resp;
+  try {
+    resp = await fetch(alvo.href, {
+      redirect: 'follow',
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; gira.guru link preview)', 'accept': 'text/html,application/xhtml+xml' },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) { return json({ erro: 'não foi possível abrir o link' }, 502); }
+  if (!resp.ok) return json({ erro: 'o link respondeu ' + resp.status }, 502);
+  const tipo = resp.headers.get('content-type') || '';
+  const final = resp.url || alvo.href;
+  if (!tipo.includes('html')) {
+    const ext = (final.split('?')[0].split('.').pop() || '').toLowerCase();
+    return json({ url: final, titulo: '', short: '', imagem: /^(jpe?g|png|webp|gif|avif)$/.test(ext) ? final : '', site: new URL(final).hostname, tipo });
+  }
+
+  const m = {}; let tituloTag = '', noTitulo = false;
+  const pega = el => {
+    const k = (el.getAttribute('property') || el.getAttribute('name') || '').toLowerCase();
+    const v = el.getAttribute('content');
+    if (k && v && !(k in m)) m[k] = v.trim();
+  };
+  const leitura = new HTMLRewriter()
+    .on('meta', { element: pega })
+    .on('title', { element() { noTitulo = true; }, text(t) { if (noTitulo) tituloTag += t.text; if (t.lastInTextNode) noTitulo = false; } })
+    .transform(new Response(resp.body, resp));
+  // lê só o começo da página (onde ficam as metas)
+  const leitor = leitura.body.getReader(); let lidos = 0;
+  while (lidos < 400000) { const { done, value } = await leitor.read(); if (done) break; lidos += value.length; if (m['og:title'] && m['og:image'] && lidos > 60000) break; }
+  try { leitor.cancel(); } catch (e) {}
+
+  const limpa = s => (s || '').replace(/\s+/g, ' ').trim();
+  const abs = s => { try { return s ? new URL(s, final).href : ''; } catch (e) { return ''; } };
+  let short = limpa(m['og:description'] || m['twitter:description'] || m['description']);
+  if (short.length > 300) short = short.slice(0, 297).replace(/\s+\S*$/, '') + '…';
+  const dados = {
+    url: final,
+    titulo: limpa(m['og:title'] || m['twitter:title'] || tituloTag),
+    short,
+    imagem: abs(m['og:image'] || m['og:image:url'] || m['og:image:secure_url'] || m['twitter:image'] || m['twitter:image:src']),
+    site: limpa(m['og:site_name']) || new URL(final).hostname,
+  };
+  const r = json(dados, 200, { 'Cache-Control': 'public, max-age=86400' });
+  try { await cache.put(chave, r.clone()); } catch (e) {}
+  return r;
 }
