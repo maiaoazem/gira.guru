@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor futuro · Blog · Maia Oazem</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preload" href="/lab/signals-hub/fonts/InstrumentSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/blog/blog.css">
+<link rel="stylesheet" href="editor-futuro.css">
+<link rel="icon" href="/favicon.svg">
+</head>
+<body class="ef">
+
+<header class="ef-topo">
+  <div class="ef-feixe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="ef-barra">
+    <a class="versal ef-volta" href="/blog/"><svg class="seta" viewBox="0 0 18 10" aria-hidden="true"><path d="M18 5H1M6 1L1 5l5 4"/></svg> Blog</a>
+    <p class="ef-assinatura">Editor <span>futuro</span></p>
+    <label class="ef-mapa"><span class="versal">Mapa</span><input id="mapa-codigo" class="codigo" maxlength="6" spellcheck="false"></label>
+    <span class="codigo ef-salvo" id="salvo" aria-live="polite"></span>
+    <div class="ef-acoes">
+      <label class="botao"><input type="file" id="importar" accept=".csv,.json,text/csv,application/json" hidden>Importar</label>
+      <button class="botao" type="button" id="exportar-parte" disabled>Exportar seleção</button>
+      <button class="botao orquidea" type="button" id="exportar">Exportar</button>
+    </div>
+  </div>
+</header>
+
+<main class="ef-palco" id="palco" tabindex="0" aria-label="Quadro de blocos">
+  <div class="ef-mundo" id="mundo">
+    <div id="camada-contextos"></div>
+    <svg class="ef-linhas" id="linhas" aria-hidden="true">
+      <defs>
+        <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.4"/></marker>
+        <marker id="ancora" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8"><rect x="2" y="2" width="6" height="6" fill="context-stroke"/></marker>
+      </defs>
+      <g id="g-linhas"></g>
+      <path id="linha-temp" class="ef-temp" d=""/>
+    </svg>
+    <div id="camada-blocos"></div>
+    <div id="camada-rotulos"></div>
+  </div>
+  <p class="ef-vazio" id="vazio" hidden>Clique duas vezes no quadro para criar o primeiro bloco.<br><span class="codigo">ele vira o bloco inicial: o título</span></p>
+</main>
+
+<aside class="ef-inspetor" id="inspetor" aria-label="Propriedades"></aside>
+
+<nav class="ef-ferramentas" aria-label="Ferramentas">
+  <button class="botao" type="button" id="novo-bloco">+ Bloco</button>
+  <button class="botao" type="button" id="novo-contexto">+ Contexto</button>
+  <span class="ef-sep" aria-hidden="true"></span>
+  <span class="versal">Nova linha</span>
+  <div class="sel" id="tipo-linha">
+    <button type="button" data-v="seta">Seta</button><button type="button" data-v="conector">Conector</button><button type="button" data-v="ancora">Âncora</button>
+  </div>
+  <span class="ef-sep" aria-hidden="true"></span>
+  <button class="ef-ico" type="button" id="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+  <button class="ef-ico" type="button" id="refazer" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+  <span class="ef-sep" aria-hidden="true"></span>
+  <button class="ef-ico" type="button" id="menos" aria-label="Afastar">−</button>
+  <span class="codigo" id="zoom">100%</span>
+  <button class="ef-ico" type="button" id="mais" aria-label="Aproximar">+</button>
+  <button class="ef-ico ef-ico-txt" type="button" id="enquadrar" title="Enquadrar tudo">tudo</button>
+</nav>
+
+<div class="ef-menu" id="menu" hidden role="menu"></div>
+
+<div class="ef-modal" id="modal" hidden>
+  <div class="ef-modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modal-t">
+    <div class="ef-modal-topo"><span class="codigo" id="modal-cod"></span><button class="botao" type="button" id="modal-fechar">Fechar</button></div>
+    <h2 id="modal-t"></h2>
+    <div id="modal-corpo"></div>
+  </div>
+</div>
+
+<script src="editor-futuro.js"></script>
+</body>
+</html>

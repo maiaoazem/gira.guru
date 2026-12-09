@@ -66,8 +66,12 @@ Eles podem existir enquanto se trabalha. Antes de exportar ou gerar, o editor mo
 | `numero` | ordem forçada entre ramos (setas) |
 | `de`, `para` | pontas da ligação; `para` aceita bloco **ou linha** |
 | `retorno` | `sim` quando a seta volta a um bloco já percorrido |
+| `descricao` | descrição do contexto |
+| `cor` | cor do contexto |
 | `nota_ia` | instrução livre |
-| `x`, `y` | posição no quadro |
+| `x`, `y`, `w`, `h` | posição no quadro (e tamanho, nos contextos) |
 | `parcial`, `origem` | na linha `mapa`: se é exportação parcial e de onde partiu |
 
-O JSON tem `mapa`, `contextos[]`, `blocos[]`, `ligacoes[]` e `percurso[]` (a lista de IDs na ordem).
+O JSON tem `mapa`, `contextos[]` (com a lista de blocos de cada um), `blocos[]`, `ligacoes[]` (com `para_tipo`: bloco ou ligação) e `percurso[]` (a lista de IDs na ordem).
+
+O papel `fonte` (bloco que ancora outro) e `explica` (bloco que aponta para uma linha) é dado pela ligação, quando o bloco não tem papel escolhido.
