@@ -379,6 +379,7 @@ body{font-family:"Instrument Sans","Helvetica Neue",Arial,sans-serif;font-weight
 .list li.cur .nm::before{color:#ff3d9a}
 .list .nm{font-weight:500}
 .chk input{accent-color:#ff3d9a}
+.dest{border:1px solid var(--line);padding:4px 14px 6px;margin:10px 0}.dest legend{font-size:13px;color:var(--soft);padding:0 6px}.dest .chk{margin:4px 0}
 .keys td{border-bottom-color:var(--line)}
 kbd{border-color:#141414}
 .mh h2{font:500 20px "Instrument Sans",sans-serif;letter-spacing:-.02em}
@@ -551,7 +552,7 @@ const ed=$('#ed'),desk=$('#desk');
 const COLORS=['#ff3d9a','#ffc414','#00d2d3','#a855ff','#2a3cff'];
 const LS='gira-roteiro-v1';
 let store={scripts:{},versions:[],cur:null,ui:{}};
-let DOC=null,S=null,MODEL=[],ANN=[],EL=null,PAGES=[],view='edit',lastCaret=null,isSample=false,dirty=false;
+let importMode='new',DOC=null,S=null,MODEL=[],ANN=[],EL=null,PAGES=[],view='edit',lastCaret=null,isSample=false,dirty=false;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.scripts)store=Object.assign(store,j)}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){const autos=store.versions.filter(v=>v.kind==='auto').sort((x,y)=>x.at-y.at);if(autos.length){store.versions=store.versions.filter(v=>v!==autos[0]);saveLocal()}}}
@@ -676,6 +677,7 @@ ed.addEventListener('input',()=>{normalize();const c=getCaret();if(c){const el=c
 ed.addEventListener('paste',e=>{e.preventDefault();const txt=(e.clipboardData||window.clipboardData).getData('text/plain');if(!txt)return;flush();
   if(!getSelection().isCollapsed)deleteRange();const c=getCaret();if(!c)return;const el=c.el,x=clean(el.textContent);
   if(!/\n/.test(txt.trim())){const ins=clean(txt);setText(el,x.slice(0,c.off)+ins+x.slice(c.off));setCaret(el.dataset.id,c.off+ins.length);return changed(true)}
+  if(/^\s*(```json|[\[{])/.test(txt)){const r=parseAny(txt,'');if(r){const bs0=readDOM();const i0=bs0.findIndex(b=>b.id===el.dataset.id);if(x.trim()||bs0.length>1){lastCaret={id:el.dataset.id,off:c.off};appendImported(r,'cursor','')}else appendImported(r,'end','');return}}
   const p=parseFountain(txt).blocks;const bs=readDOM();const i=bs.findIndex(b=>b.id===el.dataset.id);const head={...bs[i],x:x.slice(0,c.off)},tail={id:uid(),t:bs[i].t,x:x.slice(c.off)};
   const mid=[];if(head.x)mid.push(head);mid.push(...p);if(tail.x)mid.push(tail);bs.splice(i,1,...mid);render(bs,{id:p[p.length-1].id,off:p[p.length-1].x.length});changed(true);toast(p.length+' elementos colados e formatados')});
 function copySel(e,cut){const R=crossRange();if(!R||R.a.el===R.b.el)return;e.preventDefault();const bs=readDOM();const ai=bs.findIndex(b=>b.id===R.a.el.dataset.id),bi=bs.findIndex(b=>b.id===R.b.el.dataset.id);
@@ -828,7 +830,7 @@ function pVersions(){const vs=store.versions.filter(v=>DOC&&v.sid===DOC.id).sort
   body('Versões','<p class="note">Salve um rascunho com nome a qualquer momento (Ctrl+S). Enquanto você escreve, uma versão automática é guardada a cada 10 minutos.</p>'+
   '<div class="row"><input class="in" id="vName" placeholder="Ex.: 2º tratamento, pós-leitura"><button class="btn red" id="vSave"'+(isSample?' disabled':'')+'>Salvar versão</button></div>'+
   (vs.length>0?'<h3>Comparar duas versões</h3><div class="row"><select class="in" id="cA">'+opts+'</select><span>→</span><select class="in" id="cB">'+opts+'</select></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="cGo">Comparar</button></div>':'')+
-  '<h3>Histórico</h3>'+(vs.length?'<ul class="list">'+vs.map(v=>'<li><span class="nm">'+esc(v.name)+'<span class="tag'+(v.kind==='manual'?' m':'')+'">'+({manual:'salva',auto:'automática',restore:'antes de restaurar'})[v.kind]+'</span></span><span class="mt">'+when(v.at)+' · '+v.pages+' pág. · '+v.words.toLocaleString('pt-BR')+' palavras</span><span class="ac"><button class="btn ghost" data-cmp="'+esc(v.id)+'">Ver mudanças</button><button class="btn ghost" data-rs="'+esc(v.id)+'">Restaurar</button></span></li>').join('')+'</ul>':'<p class="note">Ainda não há versões deste roteiro.</p>'));
+  '<h3>Histórico</h3>'+(vs.length?'<ul class="list">'+vs.map(v=>'<li><span class="nm">'+esc(v.name)+'<span class="tag'+(v.kind==='manual'?' m':'')+'">'+({manual:'salva',auto:'automática',restore:'antes de restaurar',import:'antes de adicionar'})[v.kind]+'</span></span><span class="mt">'+when(v.at)+' · '+v.pages+' pág. · '+v.words.toLocaleString('pt-BR')+' palavras</span><span class="ac"><button class="btn ghost" data-cmp="'+esc(v.id)+'">Ver mudanças</button><button class="btn ghost" data-rs="'+esc(v.id)+'">Restaurar</button></span></li>').join('')+'</ul>':'<p class="note">Ainda não há versões deste roteiro.</p>'));
   $('#vSave').onclick=()=>{const n=$('#vName').value.trim()||'Versão de '+when(Date.now());makeVersion('manual',n);saveDoc();toast('Versão salva: '+n);pVersions()};
   $('#vName').onkeydown=e=>{if(e.key==='Enter')$('#vSave').click()};
   if($('#cGo')){if(vs[0])$('#cA').value=vs[0].id;$('#cGo').onclick=()=>showDiff($('#cA').value,$('#cB').value)}
@@ -838,14 +840,18 @@ function restore(vid){const v=store.versions.find(x=>x.id===vid);if(!v)return;ma
 function pExport(){body('Exportar e importar','<h3>Baixar</h3><div class="row"><button class="btn red" id="xPdf">PDF formatado</button><button class="btn ghost" id="xFt">Fountain</button><button class="btn ghost" id="xJs">Cópia completa (.json)</button></div>'+
   '<p class="note" id="xMsg">O PDF sai em Courier 12, página Carta, com a mesma paginação da visão Páginas'+(S.tp?' e folha de rosto':'')+'. Fountain abre no Final Draft, Highland, WriterSolo e outros.</p>'+
   '<div class="row"><button class="btn ghost" id="xCopy">Copiar como Fountain</button></div>'+
-  '<h3>Importar</h3><p class="note">Fountain, texto puro, JSON no formato gira-roteiro (o que a skill gera) ou a cópia .json deste editor. Abre como um roteiro novo.</p><div class="row"><button class="btn ghost" id="xFile">Escolher arquivo</button></div>'+
-  '<h3>Colar roteiro ou JSON</h3><textarea class="in" id="xPaste" placeholder="INT. COZINHA - NOITE&#10;&#10;Ana fecha a geladeira.&#10;&#10;ANA&#10;Quem comeu o bolo?"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="xImp">Abrir como roteiro novo</button></div>');
+  '<h3>Importar</h3><p class="note">Fountain, texto puro, JSON no formato gira-roteiro (o que a skill gera) ou a cópia .json deste editor.</p>'+
+  '<fieldset class="dest"><legend>Onde entra</legend>'+[['new','Num roteiro novo'],['end','No fim do roteiro aberto'],['cursor','Logo depois do cursor']].map(([v,l])=>'<label class="chk"><input type="radio" name="dest" value="'+v+'"'+(importMode===v?' checked':'')+'> '+l+'</label>').join('')+'</fieldset>'+
+  '<p class="note">Para ir somando cenas, gere na skill só os elementos novos e escolha “No fim do roteiro aberto”. Antes de adicionar, o roteiro atual fica salvo nas versões.</p>'+
+  '<div class="row"><button class="btn ghost" id="xFile">Escolher arquivo</button></div>'+
+  '<h3>Colar roteiro ou JSON</h3><textarea class="in" id="xPaste" placeholder="INT. COZINHA - NOITE&#10;&#10;Ana fecha a geladeira.&#10;&#10;ANA&#10;Quem comeu o bolo?"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="xImp">Importar</button></div>');
+  $$('input[name=dest]').forEach(r=>r.onchange=()=>{importMode=r.value;store.ui.dest=importMode;saveLocal()});
   claude_dl().then(dl=>{if(!dl){['#xPdf','#xFt','#xJs'].forEach(s=>$(s)&&($(s).disabled=true));$('#xMsg')&&($('#xMsg').textContent='Baixar arquivos funciona na página publicada no Claude. Aqui, use Copiar como Fountain.')}});
   $('#xPdf').onclick=exportPDF;$('#xFt').onclick=()=>dl(fname('fountain'),fountainNow());$('#xJs').onclick=()=>{snapshotDoc();dl(fname('json'),JSON.stringify({gira_roteiro:1,doc:DOC,versions:store.versions.filter(v=>v.sid===DOC.id)},null,1))};
   $('#xCopy').onclick=async()=>{try{await navigator.clipboard.writeText(fountainNow());toast('Fountain copiado')}catch(e){toast('O navegador bloqueou a cópia')}};
   $('#xFile').onclick=()=>$('#file').click();
-  $('#xImp').onclick=()=>{const t=$('#xPaste').value;if(t.trim())importText(t,'')}}
-$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text(),f.name)});
+  $('#xImp').onclick=()=>{const t=$('#xPaste').value;if(t.trim()){importText(t,'',importMode);$('#xPaste').value=''}}}
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text(),f.name,importMode)});
 function pSettings(){const D=DOC;body('Ajustes do roteiro','<h3>Folha de rosto</h3>'+
   [['title','Título'],['credit','Crédito'],['author','Autoria'],['draft','Rascunho / data'],['contact','Contato']].map(([k,l])=>'<div class="fld"><label for="f_'+k+'">'+l+'</label>'+(k==='contact'?'<textarea class="in" style="height:90px;font-family:inherit" id="f_'+k+'">'+esc(D[k]||'')+'</textarea>':'<input class="in" id="f_'+k+'" value="'+esc(D[k]||'')+'">')+'</div>').join('')+
   '<label class="chk"><input type="checkbox" id="o_tp"'+(S.tp?' checked':'')+'> Incluir folha de rosto no PDF e em Páginas</label>'+
@@ -891,9 +897,20 @@ function openImported(r,src){const ids=new Set();r.blocks.forEach(b=>{if(!b.id||
   startNew(r.blocks,r.meta,true);if(r.s){Object.assign(S,r.s);DOC.s=S;lastSig='';layoutNow();exactNow()}
   (r.versions||[]).forEach(v=>{if(Array.isArray(v.blocks))store.versions.push(Object.assign({},v,{id:uid(),sid:DOC.id}))});
   makeVersion('manual','Importado'+(src?' de '+src:''));saveDoc();closePanel();toast(r.blocks.length+' elementos importados'+(r.warn?' · '+r.warn+' com tipo desconhecido viraram ação':''))}
-function importText(t,src){t=t.replace(/^﻿/,'').trim();const m=t.match(/^```(?:json)?\s*([\s\S]*?)```$/);if(m)t=m[1].trim();
-  if(/^[\[{]/.test(t)){try{return openImported(importJSON(JSON.parse(t)),src)}catch(e){return toast('Esse JSON não está no formato do gira. roteiro')}}
-  const p=parseFountain(t);openImported({blocks:p.blocks,meta:Object.assign({title:src?src.replace(/\.[^.]+$/,''):''},p.meta)},src)}
+function parseAny(t,src){t=t.replace(/^﻿/,'').trim();const m=t.match(/^```(?:json)?\s*([\s\S]*?)```$/);if(m)t=m[1].trim();
+  if(/^[\[{]/.test(t)){try{return importJSON(JSON.parse(t))}catch(e){return null}}
+  const p=parseFountain(t);return{blocks:p.blocks,meta:Object.assign({title:src?src.replace(/\.[^.]+$/,''):''},p.meta)}}
+function importText(t,src,mode){const r=parseAny(t,src);if(!r)return toast('Esse JSON não está no formato do roteiro');
+  if(mode==='end'||mode==='cursor')appendImported(r,mode,src);else openImported(r,src)}
+function appendImported(r,mode,src){flush();const ids=new Set(readDOM().map(b=>b.id));
+  const nb=r.blocks.filter(b=>b&&String(b.x||'').trim()||b.t==='dialogue').map(b=>{const o={id:(!b.id||ids.has(b.id))?uid():b.id,t:T[b.t]?b.t:'action',x:String(b.x||'')};if(b.d)o.d=1;if(b.c)o.c=b.c;ids.add(o.id);return o});
+  if(!nb.length)return toast('Nada para adicionar');
+  if(!isSample)makeVersion('import','Antes de adicionar'+(src?' '+src:' trecho'));
+  let bs=readDOM();if(bs.length===1&&!bs[0].x.trim())bs=[];
+  let at=bs.length;if(mode==='cursor'&&lastCaret){const i=bs.findIndex(b=>b.id===lastCaret.id);if(i>=0)at=i+1}
+  bs.splice(at,0,...nb);const m=r.meta||{};[['title','title'],['author','author'],['contact','contact'],['draft','draft date']].forEach(([k,mk])=>{if(!DOC[k]&&m[mk]){DOC[k]=m[mk];if(k==='title')$('#title').value=m[mk]}});
+  if(view!=='edit')setView('edit');render(bs,{id:nb[0].id,off:0});commit();markDirty();exactNow();closePanel();
+  const sc=nb.filter(b=>b.t==='scene').length;toast(nb.length+' elementos adicionados'+(sc?' · '+sc+(sc>1?' cenas novas':' cena nova'):'')+'. Ctrl+Z desfaz.')}
 
 /* ---------- diff ---------- */
 function verBlocks(id){if(id==='cur'){snapshotDoc();return{name:'Texto atual',bs:DOC.blocks}}const v=store.versions.find(x=>x.id===id);return v?{name:v.name,bs:v.blocks,v}:null}
@@ -956,7 +973,7 @@ const SAMPLE=[['action','FADE IN:'],['scene','EXT. ESTAÇÃO DE TREM ABANDONADA 
  ['scene','INT. TREM - VAGÃO VAZIO - NOITE'],['action','Lua senta. Pela janela, a cidade passa ao contrário: prédios se desmontam, árvores voltam a ser sementes.'],['character','MENINA (PRE-LAP)'],['dialogue','A gente só pega o seguinte.'],['action','Lua sorri. Pela primeira vez, sem pressa.'],['trans','FADE OUT.']];
 
 /* ---------- boot ---------- */
-loadLocal();
+loadLocal();if(['new','end','cursor'].includes(store.ui.dest))importMode=store.ui.dest;
 const z=store.ui.zoom||Math.max(.6,Math.min(1,Math.floor((innerWidth-(innerWidth>900?330:40))/816*20)/20));desk.style.setProperty('--z',z);
 const zo=$('#zoom');if(![...zo.options].some(o=>+o.value===z)){const o=document.createElement('option');o.value=z;o.textContent=Math.round(z*100)+'%';zo.prepend(o)}zo.value=String(z);
 if(store.ui.nav===false||(store.ui.nav==null&&innerWidth<900))toggleNav(false);
