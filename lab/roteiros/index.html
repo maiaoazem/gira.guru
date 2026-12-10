@@ -74,14 +74,18 @@ claude-header.top,.top{display:flex;align-items:center;gap:14px;background:var(-
 .save.ok b{background:#7fd39a}.save.busy b{background:var(--pink)}.save.err b{background:var(--red)}
 </style>
 <claude-header class="top">
+  <div class="tl">
+    <button class="rb back" data-p="scripts" title="Abrir outro roteiro">← Roteiros</button>
+    <span class="tbox"><input id="title" class="ttl" aria-label="Título do roteiro (clique para editar)" title="Clique para editar o título" placeholder="Roteiro sem título"><button class="cover" data-p="cover" aria-label="Folha de rosto" title="Folha de rosto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14.5 2.5V7H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12h7M9 15h7M9 18h4" stroke="currentColor" stroke-width="1.5"/></svg></button></span>
+    <span class="save" id="save"><b></b><span>neste navegador</span></span>
+  </div>
   <div class="brand"><svg class="fag" viewBox="0 0 100 100" role="img" aria-label="laborateliê"><path d="M53 8L91 72H15Z" fill="#FBF8F4"/><path d="M43 94L9 36H77Z" fill="#FBF8F4"/></svg><span class="logo">laborateliê</span><span class="app">roteiro</span></div>
-  <input id="title" class="ttl" aria-label="Título do roteiro" placeholder="Roteiro sem título">
-  <span class="save" id="save"><b></b><span>neste navegador</span></span>
   <div class="menus">
-    <button class="rb" data-p="scripts">Roteiros</button>
     <button class="rb" data-p="versions">Versões</button>
     <button class="rb" data-p="export">Exportar</button>
+    <button class="rb" data-p="import">Importar</button>
     <button class="rb" data-p="settings">Ajustes</button>
+    <button class="rb q" data-p="help" aria-label="Atalhos e ajuda" title="Atalhos">?</button>
   </div>
 </claude-header>
 <div class="feixe" aria-hidden="true"><i style="background:#ffc4e1"></i><i style="background:#ffe78f"></i><i style="background:#9ff4ef"></i><i style="background:#e0c9ff"></i></div>
@@ -109,14 +113,11 @@ claude-header.top,.top{display:flex;align-items:center;gap:14px;background:var(-
   <span class="sep"></span>
   <button class="tb" id="bUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
   <button class="tb" id="bRedo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
-  <span class="sep"></span>
+  <span class="grow"></span>
+  <button class="tb" id="bNav" aria-pressed="true" title="Mostrar ou esconder a lista de cenas">Cenas</button>
   <div class="seg" id="views">
     <button data-v="edit" class="on">Roteiro</button><button data-v="pages">Páginas</button><button data-v="cards">Cartões</button>
   </div>
-  <span class="grow"></span>
-  <select id="zoom" aria-label="Zoom"><option value=".6">60%</option><option value=".75">75%</option><option value=".9">90%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select>
-  <button class="tb" id="bNav" aria-pressed="true">Cenas</button>
-  <button class="tb" data-p="help" aria-label="Atalhos">?</button>
 </div>
 
 <style>
@@ -202,7 +203,7 @@ claude-header.top,.top{display:flex;align-items:center;gap:14px;background:var(-
 .status b{color:var(--rail-ink);font-weight:600}
 .status .hint{margin-left:auto;color:#8a817a}
 </style>
-<footer class="status" id="status"></footer>
+<footer class="status"><span class="stat" id="status"></span><span class="hint">Enter: próximo elemento · Tab: muda o elemento · Ctrl+D: diálogo duplo</span><label class="zm" title="Zoom"><span class="sr">Zoom</span><select id="zoom" aria-label="Zoom"><option value=".6">60%</option><option value=".75">75%</option><option value=".9">90%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label></footer>
 
 <style>
 #vPages .page{width:85ch;height:66em;padding:6em 10ch 6em 15ch;background:var(--paper);margin:0 auto 26px;position:relative;box-shadow:0 8px 30px rgba(0,0,0,.18)}
@@ -295,7 +296,7 @@ kbd{font:12px "Courier Prime",monospace;border:1px solid var(--line);border-bott
 .dsum{width:85ch;margin:0 auto 14px;font:14px "Instrument Sans",sans-serif;color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(20px);background:var(--rail);color:var(--rail-ink);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:90vw}
 #toast.on{opacity:1;transform:translateX(-50%)}
-@media (max-width:600px){.top{flex-wrap:wrap;gap:8px}.app,.save{display:none}.ttl{order:3;flex-basis:100%;max-width:none}.status .hint{display:none}}
+@media (max-width:600px){.top{flex-wrap:wrap;gap:8px}.app,.save{display:none}.status .hint{display:none}}
 </style>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
@@ -396,6 +397,39 @@ kbd{border-color:#141414}
 #toast{background:#1b211d;color:#ffc414}
 .save.ok b{background:#9ff4ef}.save.busy b{background:#ff3d9a}.save.err b{background:#ffc414}
 .scrim{background:rgba(20,20,20,.35)}
+/* v2 · layout de navegação */
+.top{position:relative;justify-content:space-between}
+.tl{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 0;max-width:calc(50% - 200px)}
+.back{white-space:nowrap;flex:none}
+.tbox{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 300px}
+.ttl{flex:1;min-width:60px;max-width:none;border:0!important;border-bottom:1px solid rgba(251,248,244,.45)!important;padding:6px 2px;background:transparent!important;cursor:text}
+.ttl:hover{border-bottom-color:#fbf8f4!important}
+.ttl:focus{border-bottom:2px solid #ff3d9a!important;outline:none}
+.cover{flex:none;width:36px;height:36px;display:grid;place-items:center;background:transparent;border:1px solid transparent;color:#fbf8f4;padding:0}
+.cover svg{width:20px;height:20px}
+.cover:hover,.cover.on{background:#ffc4e1;color:#6420c8}
+.save{flex:none}
+.brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.wip{font:12px/1 "Courier Prime",monospace;color:#1b211d;background:#ffc414;padding:3px 6px;margin-left:6px;align-self:center}
+.menus{flex:1 1 0;justify-content:flex-end;margin-left:0;max-width:calc(50% - 200px)}
+.rb.q{width:36px;padding:0}
+.status .stat{display:flex;gap:18px;min-width:0;overflow:hidden}.status .stat span{flex:none;white-space:nowrap}
+.status .hint{margin-left:auto}
+.zm{flex:none;margin-left:12px}
+.zm select{background:transparent;color:#c9c4bb;border:0;border-left:1px solid #5c5852;font:12.5px "Instrument Sans",sans-serif;padding:0 2px 0 10px;height:22px;cursor:pointer}
+.zm select:hover{color:#fbf8f4}.zm select option{color:#141414}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.top{z-index:55}.drawer,.scrim{top:var(--hh,64px)!important}.drawer{height:auto}
+.drawer.left{left:0;right:auto;transform:translateX(-105%);border-left:0;border-right:1px solid var(--line)}
+.drawer.left.open{transform:none}
+.cvprev{width:62%;margin-inline:auto!important;aspect-ratio:8.5/11;background:#fff;color:#111;outline:1px solid var(--line);position:relative;font-size:9px;text-align:center;margin:4px 0 14px;padding:0 10%}
+.cvprev.off{opacity:.35}
+.cvprev .cvt{padding-top:32%;text-transform:uppercase;text-decoration:underline;font-weight:700}
+.cvprev .cvc{margin-top:2em}.cvprev .cva{margin-top:1em}
+.cvprev .cvk{position:absolute;left:15%;bottom:9%;text-align:left;white-space:pre-wrap}
+@media (max-width:1240px){.brand .logo,.brand .app{display:none}.tl,.menus{max-width:calc(50% - 110px)}}
+@media (max-width:1000px){.save span{display:none}.brand{display:none}.tl,.menus{max-width:none}}
+@media (max-width:700px){.menus .rb{padding:7px 10px;font-size:13px}.tl{flex-basis:100%}.top{flex-wrap:wrap}.menus{flex-basis:100%;justify-content:flex-start}}
 </style>
 <script>
 {
@@ -550,11 +584,13 @@ const $=(s,r=document)=>r.querySelector(s);const $$=(s,r=document)=>[...r.queryS
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ed=$('#ed'),desk=$('#desk');
 const COLORS=['#ff3d9a','#ffc414','#00d2d3','#a855ff','#2a3cff'];
-const LS='gira-roteiro-v1';
+const LS='gira-roteiro-v1',LS_WIP='gira-roteiro-v2';
 let store={scripts:{},versions:[],cur:null,ui:{}};
 let importMode='new',DOC=null,S=null,MODEL=[],ANN=[],EL=null,PAGES=[],view='edit',lastCaret=null,isSample=false,dirty=false;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.scripts)store=Object.assign(store,j)}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.scripts)store=Object.assign(store,j)}catch(e){}
+  try{const w=JSON.parse(localStorage.getItem(LS_WIP)||'null');if(w&&w.scripts){let ch=0;Object.values(w.scripts).forEach(d=>{const l=store.scripts[d.id];if(!l||(d.updated||0)>(l.updated||0)){store.scripts[d.id]=d;ch=1}});
+    (w.versions||[]).forEach(v=>{if(!store.versions.some(x=>x.id===v.id)){store.versions.push(v);ch=1}});if(w.cur&&store.scripts[w.cur]&&(store.scripts[w.cur].updated||0)>=((store.scripts[store.cur]||{}).updated||0))store.cur=w.cur;if(ch)saveLocal()}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){const autos=store.versions.filter(v=>v.kind==='auto').sort((x,y)=>x.at-y.at);if(autos.length){store.versions=store.versions.filter(v=>v!==autos[0]);saveLocal()}}}
 const defaults=()=>({nums:true,contd:true,tags:'en',tp:true});
 function newDoc(blocks,meta){return{id:uid(),title:(meta&&meta.title)||'',credit:(meta&&meta.credit)||'escrito por',author:(meta&&(meta.author||meta.authors))||'',contact:(meta&&meta.contact)||'',draft:(meta&&meta['draft date'])||'',s:defaults(),blocks,created:Date.now(),updated:Date.now()}}
@@ -759,7 +795,7 @@ function syncUI(){const c=curEl();if(c){selType.value=c.el.dataset.t;$('#bDual')
   const ci=curSceneIdx();$$('#navl li[data-k]').forEach(li=>li.classList.toggle('cur',+li.dataset.k===ci));syncStatus()}
 function syncStatus(){const words=MODEL.reduce((p,b)=>p+(b.x.match(/\S+/g)||[]).length,0);const c=curEl();let pg='';
   if(c&&EL&&view==='edit'){const i=MODEL.findIndex(b=>b.id===c.id);if(i>=0)pg='<span>Página <b>'+EL.pageOf[i]+'</b></span>'}
-  $('#status').innerHTML=pg+'<span><b>'+PAGES.length+'</b> páginas</span><span><b>'+words.toLocaleString('pt-BR')+'</b> palavras</span><span><b>'+SCENES.length+'</b> cenas</span>'+(c?'<span>Elemento: <b>'+T[c.el.dataset.t].n+'</b></span>':'')+'<span class="hint">Enter: próximo elemento · Tab: muda o elemento · Ctrl+D: diálogo duplo</span>'}
+  $('#status').innerHTML=pg+'<span><b>'+PAGES.length+'</b> páginas</span><span><b>'+words.toLocaleString('pt-BR')+'</b> palavras</span><span><b>'+SCENES.length+'</b> cenas</span>'+(c?'<span>Elemento: <b>'+T[c.el.dataset.t].n+'</b></span>':'')}
 function setView(v){view=v;$$('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#vEdit').hidden=v!=='edit';$('#vPages').hidden=v!=='pages';$('#vCards').hidden=v!=='cards';
   if(v!=='edit'){layoutNow();exactNow()}desk.scrollTop=0;if(v==='edit'&&lastCaret)setCaret(lastCaret.id,lastCaret.off)}
 $('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
@@ -808,9 +844,10 @@ function startNew(blocks,meta,silent){if(DOC&&!isSample&&dirty)saveDoc();DOC=new
 
 /* ---------- panels ---------- */
 const drawer=$('#drawer');let panel=null;
-function openPanel(p){panel=p;$$('.menus .rb').forEach(b=>b.classList.toggle('on',b.dataset.p===p));drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');$('#scrim').hidden=false;
-  ({scripts:pScripts,versions:pVersions,export:pExport,settings:pSettings,help:pHelp})[p]()}
-function closePanel(){panel=null;drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');$('#scrim').hidden=true;$$('.menus .rb').forEach(b=>b.classList.remove('on'))}
+const LEFT={scripts:1,cover:1};
+function openPanel(p){const was=drawer.classList.contains('open');const side=!!LEFT[p];if(was&&drawer.classList.contains('left')!==side){drawer.style.transition='none';drawer.classList.remove('open');void drawer.offsetWidth;drawer.style.transition=''}drawer.classList.toggle('left',side);panel=p;$$('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');$('#scrim').hidden=false;
+  ({scripts:pScripts,versions:pVersions,export:pExport,import:pImport,cover:pCover,settings:pSettings,help:pHelp})[p]()}
+function closePanel(){panel=null;drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');$('#scrim').hidden=true;$$('[data-p]').forEach(b=>b.classList.remove('on'))}
 $$('[data-p]').forEach(b=>b.addEventListener('click',()=>panel===b.dataset.p?closePanel():openPanel(b.dataset.p)));
 $('#dClose').addEventListener('click',closePanel);$('#scrim').addEventListener('click',closePanel);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#diff').hidden)closeDiff();else if(panel)closePanel()}});
@@ -837,31 +874,35 @@ function pVersions(){const vs=store.versions.filter(v=>DOC&&v.sid===DOC.id).sort
   $$('[data-cmp]').forEach(b=>b.onclick=()=>showDiff(b.dataset.cmp,'cur'));
   $$('[data-rs]').forEach(b=>b.onclick=()=>{if(b.dataset.armed)restore(b.dataset.rs);else{b.dataset.armed=1;b.textContent='Confirmar';b.classList.add('red')}})}
 function restore(vid){const v=store.versions.find(x=>x.id===vid);if(!v)return;makeVersion('restore','Antes de restaurar “'+v.name+'”');flush();render(JSON.parse(JSON.stringify(v.blocks)),null);commit();markDirty();exactNow();closeDiff();closePanel();toast('Roteiro restaurado para “'+v.name+'”. O texto anterior ficou salvo nas versões.')}
-function pExport(){body('Exportar e importar','<h3>Baixar</h3><div class="row"><button class="btn red" id="xPdf">PDF formatado</button><button class="btn ghost" id="xFt">Fountain</button><button class="btn ghost" id="xJs">Cópia completa (.json)</button></div>'+
-  '<p class="note" id="xMsg">O PDF sai em Courier 12, página Carta, com a mesma paginação da visão Páginas'+(S.tp?' e folha de rosto':'')+'. Fountain abre no Final Draft, Highland, WriterSolo e outros.</p>'+
-  '<div class="row"><button class="btn ghost" id="xCopy">Copiar como Fountain</button></div>'+
-  '<h3>Importar</h3><p class="note">Fountain, texto puro, JSON no formato gira-roteiro (o que a skill gera) ou a cópia .json deste editor.</p>'+
+function pExport(){body('Exportar','<h3>Baixar</h3><div class="row"><button class="btn red" id="xPdf">PDF formatado</button><button class="btn ghost" id="xFt">Fountain</button><button class="btn ghost" id="xJs">Cópia completa (.json)</button></div>'+
+  '<p class="note" id="xMsg">O PDF sai em Courier 12, página Carta, com a mesma paginação da visão Páginas'+(S.tp?' e folha de rosto':'')+'. Fountain abre no Final Draft, Highland, WriterSolo e outros. A cópia .json guarda o roteiro com todas as versões.</p>'+
+  '<h3>Copiar</h3><div class="row"><button class="btn ghost" id="xCopy">Copiar como Fountain</button></div>');
+  claude_dl().then(dl=>{if(!dl){['#xPdf','#xFt','#xJs'].forEach(s=>$(s)&&($(s).disabled=true));$('#xMsg')&&($('#xMsg').textContent='Baixar arquivos funciona na página publicada. Aqui, use Copiar como Fountain.')}});
+  $('#xPdf').onclick=exportPDF;$('#xFt').onclick=()=>dl(fname('fountain'),fountainNow());$('#xJs').onclick=()=>{snapshotDoc();dl(fname('json'),JSON.stringify({gira_roteiro:1,doc:DOC,versions:store.versions.filter(v=>v.sid===DOC.id)},null,1))};
+  $('#xCopy').onclick=async()=>{try{await navigator.clipboard.writeText(fountainNow());toast('Fountain copiado')}catch(e){toast('O navegador bloqueou a cópia')}}}
+function pImport(){body('Importar','<p class="note">Fountain, texto puro, JSON no formato gira-roteiro (o que a skill gera) ou a cópia .json deste editor.</p>'+
   '<fieldset class="dest"><legend>Onde entra</legend>'+[['new','Num roteiro novo'],['end','No fim do roteiro aberto'],['cursor','Logo depois do cursor']].map(([v,l])=>'<label class="chk"><input type="radio" name="dest" value="'+v+'"'+(importMode===v?' checked':'')+'> '+l+'</label>').join('')+'</fieldset>'+
   '<p class="note">Para ir somando cenas, gere na skill só os elementos novos e escolha “No fim do roteiro aberto”. Antes de adicionar, o roteiro atual fica salvo nas versões.</p>'+
-  '<div class="row"><button class="btn ghost" id="xFile">Escolher arquivo</button></div>'+
-  '<h3>Colar roteiro ou JSON</h3><textarea class="in" id="xPaste" placeholder="INT. COZINHA - NOITE&#10;&#10;Ana fecha a geladeira.&#10;&#10;ANA&#10;Quem comeu o bolo?"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="xImp">Importar</button></div>');
+  '<h3>De um arquivo</h3><div class="row"><button class="btn ghost" id="xFile">Escolher arquivo</button></div>'+
+  '<h3>Colando o texto</h3><textarea class="in" id="xPaste" placeholder="INT. COZINHA - NOITE&#10;&#10;Ana fecha a geladeira.&#10;&#10;ANA&#10;Quem comeu o bolo?"></textarea><div class="row" style="margin-top:8px"><button class="btn red" id="xImp">Importar</button></div>'+
+  '<p class="note">Dica: JSON ou roteiro colado direto no texto também entra formatado, no ponto do cursor.</p>');
   $$('input[name=dest]').forEach(r=>r.onchange=()=>{importMode=r.value;store.ui.dest=importMode;saveLocal()});
-  claude_dl().then(dl=>{if(!dl){['#xPdf','#xFt','#xJs'].forEach(s=>$(s)&&($(s).disabled=true));$('#xMsg')&&($('#xMsg').textContent='Baixar arquivos funciona na página publicada no Claude. Aqui, use Copiar como Fountain.')}});
-  $('#xPdf').onclick=exportPDF;$('#xFt').onclick=()=>dl(fname('fountain'),fountainNow());$('#xJs').onclick=()=>{snapshotDoc();dl(fname('json'),JSON.stringify({gira_roteiro:1,doc:DOC,versions:store.versions.filter(v=>v.sid===DOC.id)},null,1))};
-  $('#xCopy').onclick=async()=>{try{await navigator.clipboard.writeText(fountainNow());toast('Fountain copiado')}catch(e){toast('O navegador bloqueou a cópia')}};
   $('#xFile').onclick=()=>$('#file').click();
   $('#xImp').onclick=()=>{const t=$('#xPaste').value;if(t.trim()){importText(t,'',importMode);$('#xPaste').value=''}}}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text(),f.name,importMode)});
-function pSettings(){const D=DOC;body('Ajustes do roteiro','<h3>Folha de rosto</h3>'+
+function pCover(){const D=DOC;body('Folha de rosto','<div class="cvprev script" id="cvPrev" aria-hidden="true"></div>'+
   [['title','Título'],['credit','Crédito'],['author','Autoria'],['draft','Rascunho / data'],['contact','Contato']].map(([k,l])=>'<div class="fld"><label for="f_'+k+'">'+l+'</label>'+(k==='contact'?'<textarea class="in" style="height:90px;font-family:inherit" id="f_'+k+'">'+esc(D[k]||'')+'</textarea>':'<input class="in" id="f_'+k+'" value="'+esc(D[k]||'')+'">')+'</div>').join('')+
-  '<label class="chk"><input type="checkbox" id="o_tp"'+(S.tp?' checked':'')+'> Incluir folha de rosto no PDF e em Páginas</label>'+
-  '<h3>Formato</h3><label class="chk"><input type="checkbox" id="o_nums"'+(S.nums?' checked':'')+'> Numerar cenas (nas duas margens)</label>'+
-  '<label class="chk"><input type="checkbox" id="o_contd"'+(S.contd?' checked':'')+'> (CONT\'D) automático quando a mesma pessoa volta a falar depois de uma ação</label>'+
+  '<label class="chk"><input type="checkbox" id="o_tp"'+(S.tp?' checked':'')+'> Incluir a folha de rosto no PDF e em Páginas</label>');
+  const prev=()=>{const p=$('#cvPrev');if(!p)return;p.innerHTML='<div class="cvt">'+esc(DOC.title||'Roteiro sem título')+'</div><div class="cvc">'+esc(DOC.credit||'')+'</div><div class="cva">'+esc(DOC.author||'')+'</div><div class="cvk">'+esc([DOC.contact,DOC.draft].filter(Boolean).join('\n\n'))+'</div>';p.classList.toggle('off',!S.tp)};prev();
+  ['title','credit','author','draft','contact'].forEach(k=>$('#f_'+k).addEventListener('input',e=>{DOC[k]=e.target.value;if(k==='title')$('#title').value=DOC[k];prev();markDirty();if(view==='pages')renderPages()}));
+  $('#o_tp').addEventListener('change',()=>{S.tp=$('#o_tp').checked;DOC.s=S;prev();exactNow();markDirty()})}
+function pSettings(){body('Ajustes do roteiro','<h3>Numeração</h3><label class="chk"><input type="checkbox" id="o_nums"'+(S.nums?' checked':'')+'> Numerar cenas (nas duas margens)</label>'+
+  '<h3>Continuação de falas</h3><label class="chk"><input type="checkbox" id="o_contd"'+(S.contd?' checked':'')+'> (CONT\'D) automático quando a mesma pessoa volta a falar depois de uma ação</label>'+
   '<div class="fld"><label for="o_tags">Avisos de continuação</label><select class="in" id="o_tags"><option value="en"'+(S.tags==='en'?' selected':'')+'>(MORE) / (CONT\'D) — padrão internacional</option><option value="pt"'+(S.tags==='pt'?' selected':'')+'>(MAIS) / (CONT.) — português</option></select></div>'+
-  '<p class="note">Página Carta, Courier 12, margens de 1,5" à esquerda e 1" nas demais; 54 linhas por página. (CONT\'D) entre páginas e (MORE) são sempre automáticos.</p>');
-  [['title','credit','author','draft','contact']][0].forEach(k=>$('#f_'+k).addEventListener('input',e=>{DOC[k]=e.target.value;if(k==='title')$('#title').value=DOC[k];markDirty();if(view==='pages')renderPages()}));
-  const upd=()=>{S.tp=$('#o_tp').checked;S.nums=$('#o_nums').checked;S.contd=$('#o_contd').checked;S.tags=$('#o_tags').value;DOC.s=S;lastSig='';layoutNow();exactNow();markDirty()};
-  ['#o_tp','#o_nums','#o_contd','#o_tags'].forEach(s=>$(s).addEventListener('change',upd))}
+  '<h3>Página</h3><p class="note">Carta, Courier 12, margens de 1,5" à esquerda e 1" nas demais; 54 linhas por página. (CONT\'D) entre páginas e (MORE) são sempre automáticos.</p>'+
+  '<p class="note">A capa fica em Folha de rosto, no ícone de documento ao lado do título.</p>');
+  const upd=()=>{S.nums=$('#o_nums').checked;S.contd=$('#o_contd').checked;S.tags=$('#o_tags').value;DOC.s=S;lastSig='';layoutNow();exactNow();markDirty()};
+  ['#o_nums','#o_contd','#o_tags'].forEach(s=>$(s).addEventListener('change',upd))}
 function pHelp(){const k=(a,b)=>'<tr><td>'+a+'</td><td>'+b+'</td></tr>';body('Atalhos','<table class="keys">'+
   k('<kbd>Enter</kbd>','Próximo elemento: cena → ação, personagem → diálogo, diálogo → ação, transição → cena. Em linha vazia, volta para ação.')+
   k('<kbd>Tab</kbd>','Troca o elemento: ação → personagem → transição → cena; no diálogo, alterna com parentético. Aceita a sugestão em cinza.')+
@@ -973,8 +1014,9 @@ const SAMPLE=[['action','FADE IN:'],['scene','EXT. ESTAÇÃO DE TREM ABANDONADA 
  ['scene','INT. TREM - VAGÃO VAZIO - NOITE'],['action','Lua senta. Pela janela, a cidade passa ao contrário: prédios se desmontam, árvores voltam a ser sementes.'],['character','MENINA (PRE-LAP)'],['dialogue','A gente só pega o seguinte.'],['action','Lua sorri. Pela primeira vez, sem pressa.'],['trans','FADE OUT.']];
 
 /* ---------- boot ---------- */
+const setHH=()=>document.documentElement.style.setProperty('--hh',Math.round(document.querySelector('.feixe').getBoundingClientRect().bottom)+'px');setHH();addEventListener('resize',setHH);
 loadLocal();if(['new','end','cursor'].includes(store.ui.dest))importMode=store.ui.dest;
-const z=store.ui.zoom||Math.max(.6,Math.min(1,Math.floor((innerWidth-(innerWidth>900?330:40))/816*20)/20));desk.style.setProperty('--z',z);
+const z=store.ui.zoom||Math.max(.4,Math.min(1,Math.floor((innerWidth-(innerWidth>900?330:40))/816*20)/20));desk.style.setProperty('--z',z);
 const zo=$('#zoom');if(![...zo.options].some(o=>+o.value===z)){const o=document.createElement('option');o.value=z;o.textContent=Math.round(z*100)+'%';zo.prepend(o)}zo.value=String(z);
 if(store.ui.nav===false||(store.ui.nav==null&&innerWidth<900))toggleNav(false);
 if(store.cur&&store.scripts[store.cur])openDoc(store.cur);
