@@ -1256,23 +1256,8 @@ function confirmar(titulo, texto, acao, ok) {
 }
 
 /* ---------- semente ---------- */
-const TEMA_OCP = `@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5/index.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/cormorant-garamond@5/wght-italic.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css");
-:root{
-  --papel:#fbf8f4;--tinta:#141414;--mata:#1b211d;
-  --rosa:#ffc4e1;--rosa-vivo:#ff3d9a;--rosa-tipo:#b0105f;
-  --ouro:#ffe78f;--ouro-vivo:#ffc414;--ouro-tipo:#7a5800;
-  --turquesa:#9ff4ef;--turquesa-vivo:#00d2d3;--turquesa-tipo:#00626a;
-  --violeta:#e0c9ff;--violeta-vivo:#a855ff;--violeta-tipo:#6420c8;
-  --cobalto:#c7d0ff;--cobalto-vivo:#2a3cff;--cobalto-tipo:#1a2ad6;
-  --grotesca:"Instrument Sans Variable","Instrument Sans",Arial,sans-serif;
-  --serifa:"Cormorant Garamond Variable","Cormorant Garamond",Georgia,serif;
-  --mono:"Courier Prime","Courier New",monospace;
-}
-body{font-family:var(--grotesca);color:var(--tinta);background:var(--papel)}
-.codigo{font:400 22px/1.3 var(--mono)}
-.alt{font-family:var(--serifa);font-style:italic;font-weight:300}`;
+const TEMA_OCP = 'https://gira.guru/lab/slides/temas/outra-coisa.css';
+const TEMA_OCP_ANTIGO = /^@import url\("https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource-variable\/instrument-sans@5/;
 function semear() {
   S = novoEstado();
   S.themes['outra-coisa'] = {id: 'outra-coisa', name: 'Outra Coisa é Possível', css: TEMA_OCP};
@@ -1320,6 +1305,8 @@ S = carregar();
 if (!S || S.schema !== 'gira-slides') semear();
 S.ui ||= {view: 'narrativas', id: null, layout: 'lista'};
 S.settings ||= {publishedIndex: '', defaultTheme: ''};
+// tema outra-coisa: troca a versão embutida antiga pelo arquivo do site
+if (S.themes?.['outra-coisa'] && TEMA_OCP_ANTIGO.test(S.themes['outra-coisa'].css || '')) { S.themes['outra-coisa'].css = TEMA_OCP; Object.values(S.slides).forEach(sl => { if (sl.theme === 'outra-coisa') sl.rev++; }); persist(); }
 $('#btImportar').innerHTML = ICO.subir + '<span>Importar</span>';
 $('#btImportar').onclick = () => abrirArquivo(S.ui.view === 'narrativa' ? {alvo: 'narrativa', id: S.ui.id} : S.ui.view === 'colecao' ? {alvo: 'colecao', id: S.ui.id} : {alvo: 'biblioteca'});
 $('#btBaixarTudo').innerHTML = ICO.json + '<span>Baixar .json</span>';
