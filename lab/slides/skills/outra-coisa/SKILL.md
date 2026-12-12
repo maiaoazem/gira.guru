@@ -7,7 +7,7 @@ description: Cria slides 1920×1080 em HTML no design system Outra Coisa é Poss
 
 Você monta slides para o criador de slides da gira (gira.guru/lab/slides/). Cada slide é um fragmento HTML numa tela fixa de 1920×1080, que puxa o tema `outra-coisa` por link. O criador mostra o slide num iframe isolado e exporta PDF/PNG por captura com html2canvas: tudo que está aqui existe para o slide sair igual na tela e no PDF.
 
-Exemplos testados (25 slides, tela e PDF): `references/exemplos.html` (também em https://gira.guru/lab/slides/skills/outra-coisa/exemplos.html). Leia os que se parecem com o pedido antes de escrever.
+Exemplos testados (31 slides, tela e PDF): `references/exemplos.html` (também em https://gira.guru/lab/slides/skills/outra-coisa/exemplos.html). Leia os que se parecem com o pedido antes de escrever.
 
 ## 1. Formato de entrega
 
@@ -83,6 +83,8 @@ Erros que já aconteceram: âncora pequena demais, metade da tela vazia sem fun�
 - **Cabeço sempre** em capa e abertura (fios em 72/124, ou em 96/148 quando há feixe no topo), com marca, assunto curto e Nº.
 - **Use o corte.** A linha em serifa pode descer até o próximo campo, que corta só as hastes de baixo (q, p, g). Posicione para a linha de base ficar 10–20px acima do corte: a letra continua legível e o corte aparece. Nunca corte o corpo das letras.
 - **Acentos e cedilhas em caixa-alta.** Com duas linhas de caixa-alta, use entrelinha ≥ 1 quando houver Ç, É, Ã, Ê: com entrelinha menor, a cedilha da linha de cima encosta no acento da de baixo.
+- **Respiro em todo slide.** Maia quer slides com respiro: menos elementos, espaços largos entre os blocos, nada empilhado só para caber. Antes de acrescentar um bloco, pergunte se ele é necessário; um slide de destaque leva no máximo a âncora, uma virada em serifa, uma imagem e dois ou três dados. Não repita num slide o que outro da sequência já mostrou (uma régua ou corrente que já apareceu não volta inteira). Deixe pelo menos 96px entre um bloco de texto e um corte de imagem.
+- **Notícia ou matéria como prova.** Quando o slide se apoia numa notícia, traga a imagem da notícia (print ou foto hospedada em gira.guru) grande e sangrada, sem tingir: ela dá peso de evidência. O texto do slide comenta; a imagem prova.
 - **Vazio com função.** Um terço vazio é desejado, mas ele precisa ser respiro de uma âncora grande. Se a âncora ocupa só metade da largura, aumente-a ou mude a divisão.
 
 Referência: `CAP-02` em `references/exemplos.html` (feixe, cabeço em 96/148, âncora condensada 236px de ponta a ponta com entrelinha 1, serifa 196px cortada pela mata só nas hastes, assunto 72px em ouro-vivo e apoio 28px em rosa na mata, pé em ouro-vivo).
@@ -119,6 +121,8 @@ Modelos de referência (todos em `references/exemplos.html`):
 | FIM-01 | encerramento | cobalto-vivo, passagem cobalto→mata, assinatura neon |
 | — | WPP | foto natural sangrada 0–660 + faixa ouro com 4 destaques (rótulo versal + número 112px) |
 | — | Foresight com IA | momento violeta com título em 3 linhas (grotesca 128 / serifa 60 / grotesca 128) e recorte de matéria + papel com duas afirmações em duas vozes + nota de rodapé 21px |
+| PRC-01…05 | processo (do sinal fraco à ação) | série com cabeço comum e régua de 5 etapas (círculos crescentes, o atual cheio); uma cor por etapa pelo sentido no DS; termo display + definição curta + exemplo do signals-hub |
+| SIS-02 | prova de mercado | tema Portal: âncora em 2 linhas + virada em serifa com respiro à esquerda; print da notícia sangrado no alto à direita; 2 fatos abaixo |
 | — | Linha do tempo | régua de 100 anos com marcos na posição real ligados por linhas a 4 colunas: rótulo numerado, desenho em fio, ano em cobalto-tipo, autor em serifa, subtítulo curto, texto de 2–3 linhas |
 
 ## 7. Medidas de tipo
@@ -167,6 +171,7 @@ Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto receb
 - [ ] Um título grande por slide, de ponta a ponta em capa e abertura; assunto e apoio com tamanhos bem diferentes da âncora; duas vozes em linhas separadas.
 - [ ] Nenhum acento ou cedilha encostando na linha de cima ou de baixo.
 - [ ] Sem viúvas; nada encostando em fio ou em outro bloco.
+- [ ] Respiro: dá para tirar algum bloco sem perder a ideia? Então tire.
 - [ ] Imagens https no tamanho da célula; gif com o último quadro no começo.
 - [ ] Checklist do item 10.
 - [ ] Se puder renderizar, capture com html2canvas e olhe o resultado antes de entregar.
