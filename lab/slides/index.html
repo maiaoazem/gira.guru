@@ -181,6 +181,13 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
 .cores{display:flex;gap:6px}
 .cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(20,20,20,.12);background:var(--c)}
 .cores button.on{box-shadow:0 0 0 2px var(--tinta)}
+.chave{display:inline-flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--suave);cursor:pointer;user-select:none}
+.chave input{position:absolute;opacity:0;width:1px;height:1px}
+.chave .trilho{width:36px;height:22px;border-radius:999px;background:rgba(20,20,20,.15);position:relative;transition:background .25s}
+.chave .trilho::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s var(--curva)}
+.chave input:checked+.trilho{background:var(--tinta)}
+.chave input:checked+.trilho::after{transform:translateX(14px)}
+.chave input:focus-visible+.trilho{outline:2px solid var(--violeta-vivo);outline-offset:2px}
 
 /* ---------- apresentação ---------- */
 .palco{position:fixed;inset:0;background:#0d100e;z-index:40;display:grid;place-items:center;overflow:hidden}
@@ -339,7 +346,7 @@ function limparInjetado(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const id = doc.querySelector('meta[name="gira-slide-id"]')?.content || null;
   const th = doc.querySelector('[data-gira-theme]')?.getAttribute('data-gira-theme') || null;
-  doc.querySelectorAll('meta[name^="gira-slide"],#gira-base,[data-gira-theme],meta[charset]').forEach(n => n.remove());
+  doc.querySelectorAll('meta[name^="gira-slide"],#gira-base,#gira-logo,[data-gira-theme],meta[charset]').forEach(n => n.remove());
   const resto = [...doc.head.children].filter(n => n.tagName !== 'TITLE');
   const htmlAttrs = [...doc.documentElement.attributes].filter(a => a.name !== 'lang');
   const bodyAttrs = [...doc.body.attributes];
@@ -353,7 +360,9 @@ function temaTag(s) {
   if (!t) return '';
   return isUrl(t.css) ? `<link rel="stylesheet" data-gira-theme="${esc(t.id)}" href="${esc(t.css.trim())}">` : `<style data-gira-theme="${esc(t.id)}">\n${t.css}\n</style>`;
 }
-function compor(s) {
+const FAGULHA = '<svg viewBox="0 0 100 100" width="64" height="64" aria-label="laborateliê"><path d="M53 8L91 72H15Z" fill="#141414"/><path d="M43 94L9 36H77Z" fill="#141414"/></svg>';
+const LOGO = `<div id="gira-logo" style="position:absolute;left:40px;bottom:40px;width:112px;height:112px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:2147483647">${FAGULHA}</div>`;
+function compor(s, o = {}) {
   const meta = `<meta charset="utf-8"><meta name="gira-slide-id" content="${esc(s.id)}"><meta name="gira-slide-rev" content="${s.rev || 1}">`;
   const base = `<style id="gira-base">html,body{margin:0;padding:0;width:${W}px;height:${H}px;overflow:hidden}body{position:relative;background:#fff;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}</style>`;
   const title = `<title>${esc(s.title)}</title>`;
@@ -361,9 +370,10 @@ function compor(s) {
     const doc = new DOMParser().parseFromString(s.html, 'text/html');
     doc.head.insertAdjacentHTML('afterbegin', meta + base + temaTag(s));
     if (!doc.querySelector('title')) doc.head.insertAdjacentHTML('beforeend', title);
+    if (o.logo) doc.body.insertAdjacentHTML('beforeend', LOGO);
     return '<!doctype html>\n' + doc.documentElement.outerHTML;
   }
-  return `<!doctype html>\n<html lang="pt-BR">\n<head>\n${meta}\n${title}\n${base}\n${temaTag(s)}\n</head>\n<body>\n${s.html}\n</body>\n</html>`;
+  return `<!doctype html>\n<html lang="pt-BR">\n<head>\n${meta}\n${title}\n${base}\n${temaTag(s)}\n</head>\n<body>\n${s.html}\n${o.logo ? LOGO : ''}</body>\n</html>`;
 }
 function tituloDe(html, n) {
   try {
@@ -400,7 +410,7 @@ function copiarSlide(src, owner) {
 
 /* ---------- miniaturas ---------- */
 const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--s', e.contentRect.width / W)));
-function thumb(sid) {
+function thumb(sid, o = {}) {
   const s = S.slides[sid];
   if (!s) return el('div', {class: 'thumb falta'}, 'slide removido');
   const w = el('div', {class: 'thumb'});
@@ -409,12 +419,14 @@ function thumb(sid) {
   f.setAttribute('loading', 'lazy');
   f.setAttribute('tabindex', '-1');
   f.setAttribute('title', s.title);
-  f.srcdoc = compor(s);
+  f.srcdoc = compor(s, o);
   w.append(f); ro.observe(w);
   return w;
 }
 
 /* ---------- consultas ---------- */
+const optsNarr = n => ({logo: !!(n && n.logo)});
+const optsAqui = () => S.ui.view === 'narrativa' ? optsNarr(S.narratives[S.ui.id]) : {};
 function slidesDoBloco(b) {
   if (b.type === 'slide') return [b.ref];
   const c = S.collections[b.ref]; if (!c) return [];
@@ -460,7 +472,7 @@ function atualizarSelbar() {
   b.append(el('span', {}, `${ids.length} selecionado${ids.length > 1 ? 's' : ''}`),
     bt('Salvar como coleção', () => salvarComoColecao(ids), 'p claro'),
     bt('Exportar', () => abrirExportar(ids, 'selecao'), 'p'),
-    bt('Apresentar', () => apresentar(ids, 0), 'p'),
+    bt('Apresentar', () => apresentar(ids, 0, optsAqui()), 'p'),
     bt('Limpar', () => { sel.clear(); render(); }, 'p'));
   b.classList.add('on');
 }
@@ -494,10 +506,10 @@ function vNarrativas(c) {
   ns.forEach(n => {
     const ids = slidesDaNarrativa(n);
     g.append(el('article', {class: 'cartao', style: {'--c': COR[n.color] || COR.rosa}, 'data-busca': n.title, onclick: () => ir('narrativa', n.id)},
-      ids.length ? thumb(ids[0]) : el('div', {class: 'thumb falta'}, 'sem slides'),
+      ids.length ? thumb(ids[0], optsNarr(n)) : el('div', {class: 'thumb falta'}, 'sem slides'),
       el('h3', {}, n.title),
       el('div', {class: 'pe'}, el('span', {class: 'cod'}, `${ids.length} slides · ${dataCurta(n.updated)}`),
-        el('div', {class: 'acoes'}, ib('play', 'Apresentar', () => apresentar(ids, 0)), ib('duplicar', 'Duplicar', () => duplicarNarrativa(n.id)), ib('lixo', 'Excluir', () => excluirNarrativa(n.id), 'perigo')))));
+        el('div', {class: 'acoes'}, ib('play', 'Apresentar', () => apresentar(ids, 0, optsNarr(n))), ib('duplicar', 'Duplicar', () => duplicarNarrativa(n.id)), ib('lixo', 'Excluir', () => excluirNarrativa(n.id), 'perigo')))));
   });
   g.append(el('button', {class: 'cartao novo', onclick: novaNarrativa}, el('span', {class: 'ico', html: ICO.mais}), 'Nova narrativa'));
   c.append(g);
@@ -511,7 +523,7 @@ function novaNarrativa() {
 }
 function duplicarNarrativa(id) {
   const o = S.narratives[id]; const nid = uid('n');
-  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, blocks: [], updated: hoje()};
+  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, logo: !!o.logo, blocks: [], updated: hoje()};
   o.blocks.forEach(b => {
     if (b.type === 'slide' && S.slides[b.ref]?.owner === o.id) n.blocks.push({id: uid('b'), type: 'slide', ref: copiarSlide(S.slides[b.ref], nid).id});
     else n.blocks.push({...clone(b), id: uid('b')});
@@ -595,8 +607,8 @@ function vNarrativa(c) {
   const cores = el('div', {class: 'cores'}, PASTEIS.map(k => el('button', {class: n.color === k ? 'on' : '', style: {'--c': COR[k]}, title: k, onclick: () => { n.color = k; mudou(); }})));
   c.append(el('div', {class: 'cab'},
     el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Narrativas</span>', onclick: () => ir('narrativas')}), tit,
-      el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores)),
-    el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0), 'escuro', 'play'), bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
+      el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores, chaveLogo(n))),
+    el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0, optsNarr(n)), 'escuro', 'play'), bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
   c.append(ferramentas({alvo: 'narrativa', id: n.id}));
   if (!n.blocks.length) { c.append(el('div', {class: 'vazio', html: '<i>uma narrativa vazia</i>Insira HTML, traga coleções da biblioteca ou slides de outras narrativas.'})); return; }
   const seq = el('div', {class: 'seq' + (S.ui.layout === 'mosaico' ? ' mosaico' : '')});
@@ -649,6 +661,11 @@ function vColecao(c) {
   c.append(seq);
 }
 
+function chaveLogo(n) {
+  const ck = el('input', {type: 'checkbox', role: 'switch', onchange: e => { n.logo = e.target.checked; tocarNarrativa(n); mudou(); }});
+  ck.checked = !!n.logo;
+  return el('label', {class: 'chave', title: 'Quadrado branco com a fagulha do laborateliê no canto inferior esquerdo de cada slide desta narrativa'}, ck, el('span', {class: 'trilho'}), el('span', {}, 'logo laborateliê'));
+}
 function ferramentas(ctx) {
   const f = el('div', {class: 'ferramentas'});
   f.append(bt('Inserir HTML', () => inserirHTML(ctx), 'p escuro', 'codigo'));
@@ -688,7 +705,7 @@ function linhaSlide(sid, ctx) {
   const linha = el('div', {class: 'linha', 'data-busca': s ? `${s.title} ${(s.tags || []).join(' ')}` : ''},
     el('div', {class: 'chk'}, chk),
     el('div', {class: 'num'}, String(ctx.n).padStart(2, '0')));
-  const th = thumb(sid); th.title = 'Editar código'; if (s) th.onclick = () => editarSlide(sid);
+  const th = thumb(sid, ctx.narr ? optsNarr(ctx.narr) : {}); th.title = 'Editar código'; if (s) th.onclick = () => editarSlide(sid);
   linha.append(th);
   if (!s) { linha.append(el('div', {class: 'info'}, el('span', {class: 'cod'}, 'este slide foi apagado'), el('div', {class: 'acoes'}, ib('lixo', 'Tirar daqui', () => removerDaqui(ctx, sid), 'perigo')))); return linha; }
 
@@ -1013,12 +1030,12 @@ const libs = {};
 function lib(src) { return libs[src] ||= new Promise((ok, erro) => { const s = el('script', {src}); s.onload = ok; s.onerror = () => { delete libs[src]; erro(new Error('não carregou ' + src)); }; document.head.append(s); }); }
 const LIB = {h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'};
 
-async function capturar(sid, escala = 1) {
+async function capturar(sid, escala = 1, o = {}) {
   await lib(LIB.h2c);
   const s = S.slides[sid];
   const f = el('iframe', {style: {position: 'fixed', left: '-30000px', top: '0', width: W + 'px', height: H + 'px', border: '0'}});
   document.body.append(f);
-  await new Promise(ok => { f.onload = ok; f.srcdoc = compor(s); });
+  await new Promise(ok => { f.onload = ok; f.srcdoc = compor(s, o); });
   const d = f.contentDocument;
   try { await Promise.race([d.fonts.ready, new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 5000); })));
@@ -1029,6 +1046,7 @@ async function capturar(sid, escala = 1) {
 }
 function abrirExportar(ids, tipo, id) {
   ids = ids.filter(x => S.slides[x]);
+  const o = tipo === 'narrativa' ? optsNarr(S.narratives[id]) : tipo === 'selecao' ? optsAqui() : {};
   const nome = tipo === 'narrativa' ? S.narratives[id].title : tipo === 'colecao' ? S.collections[id].title : 'selecao';
   const escala = el('select', {class: 'campo'}, el('option', {value: '1'}, 'HD · 1920×1080'), el('option', {value: '2'}, '4K · 3840×2160'));
   const prog = el('p', {class: 'cod'}, `${ids.length} slides`);
@@ -1037,9 +1055,9 @@ function abrirExportar(ids, tipo, id) {
     el('p', {}, `“${nome}”`),
     el('label', {}, el('span', {class: 'versal'}, 'Resolução do PDF e das imagens'), escala),
     el('div', {class: 'lista-p'},
-      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.baixar}), el('div', {}, el('b', {}, 'PDF'), el('div', {class: 'cod'}, 'uma página por slide, em imagem')), bt('Baixar', () => rodar(() => exportarPDF(ids, nome, +escala.value, prog)), 'p escuro')),
-      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.mosaico}), el('div', {}, el('b', {}, 'Imagens PNG'), el('div', {class: 'cod'}, '.zip, uma por slide · para levar ao Google Slides')), bt('Baixar', () => rodar(() => exportarPNG(ids, nome, +escala.value, prog)), 'p')),
-      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.codigo}), el('div', {}, el('b', {}, 'Sequência de HTML'), el('div', {class: 'cod'}, '.zip com um arquivo por slide e index.html para apresentar')), bt('Baixar', () => rodar(() => exportarHTML(ids, nome, tipo, id)), 'p')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.baixar}), el('div', {}, el('b', {}, 'PDF'), el('div', {class: 'cod'}, 'uma página por slide, em imagem')), bt('Baixar', () => rodar(() => exportarPDF(ids, nome, +escala.value, prog, o)), 'p escuro')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.mosaico}), el('div', {}, el('b', {}, 'Imagens PNG'), el('div', {class: 'cod'}, '.zip, uma por slide · para levar ao Google Slides')), bt('Baixar', () => rodar(() => exportarPNG(ids, nome, +escala.value, prog, o)), 'p')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.codigo}), el('div', {}, el('b', {}, 'Sequência de HTML'), el('div', {class: 'cod'}, '.zip com um arquivo por slide e index.html para apresentar')), bt('Baixar', () => rodar(() => exportarHTML(ids, nome, tipo, id, o)), 'p')),
       el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.json}), el('div', {}, el('b', {}, 'Estrutura .json'), el('div', {class: 'cod'}, 'gira-slides, para importar aqui ou guardar')), bt('Baixar', () => {
         const p = tipo === 'narrativa' ? pacoteNarrativa(id) : tipo === 'colecao' ? pacoteColecao(id) : pacoteSelecao(ids);
         baixar(new Blob([JSON.stringify(p, null, 2)], {type: 'application/json'}), `${slug(nome)}.json`);
@@ -1047,33 +1065,33 @@ function abrirExportar(ids, tipo, id) {
     prog
   ], [bt('Fechar', () => fechar(), 'fantasma')]);
 }
-async function exportarPDF(ids, nome, escala, prog) {
+async function exportarPDF(ids, nome, escala, prog, o = {}) {
   await lib(LIB.pdf);
   const {jsPDF} = window.jspdf;
   const pdf = new jsPDF({orientation: 'landscape', unit: 'px', format: [W, H], hotfixes: ['px_scaling'], compress: true});
   for (let i = 0; i < ids.length; i++) {
     prog.textContent = `capturando ${i + 1} de ${ids.length}…`;
-    const c = await capturar(ids[i], escala);
+    const c = await capturar(ids[i], escala, o);
     if (i) pdf.addPage([W, H], 'landscape');
     pdf.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, W, H, undefined, 'FAST');
   }
   await baixar(pdf.output('blob'), `${slug(nome)}.pdf`); prog.textContent = 'PDF pronto'; toast('PDF baixado');
 }
-async function exportarPNG(ids, nome, escala, prog) {
+async function exportarPNG(ids, nome, escala, prog, o = {}) {
   await lib(LIB.zip);
   const z = new JSZip();
   for (let i = 0; i < ids.length; i++) {
     prog.textContent = `capturando ${i + 1} de ${ids.length}…`;
-    const c = await capturar(ids[i], escala);
+    const c = await capturar(ids[i], escala, o);
     const b = await new Promise(r => c.toBlob(r, 'image/png'));
     z.file(`${String(i + 1).padStart(2, '0')}-${slug(S.slides[ids[i]].title)}.png`, b);
   }
   await baixar(await z.generateAsync({type: 'blob'}), `${slug(nome)}-png.zip`); prog.textContent = 'imagens prontas'; toast('imagens baixadas');
 }
-async function exportarHTML(ids, nome, tipo, id) {
+async function exportarHTML(ids, nome, tipo, id, o = {}) {
   await lib(LIB.zip);
   const z = new JSZip(); const arquivos = [];
-  ids.forEach((sid, i) => { const s = S.slides[sid]; const f = `${String(i + 1).padStart(2, '0')}-${slug(s.title)}.html`; arquivos.push({f, t: s.title, n: s.notes || ''}); z.file(f, compor(s)); });
+  ids.forEach((sid, i) => { const s = S.slides[sid]; const f = `${String(i + 1).padStart(2, '0')}-${slug(s.title)}.html`; arquivos.push({f, t: s.title, n: s.notes || ''}); z.file(f, compor(s, o)); });
   z.file('index.html', apresentadorHTML(nome, arquivos));
   const p = tipo === 'narrativa' ? pacoteNarrativa(id) : tipo === 'colecao' ? pacoteColecao(id) : pacoteSelecao(ids);
   z.file(`${slug(nome)}.json`, JSON.stringify(p, null, 2));
@@ -1093,7 +1111,7 @@ addEventListener('click',e=>go(e.clientX>innerWidth/2?i+1:i-1));fit();go((parseI
 }
 
 /* ---------- apresentar ---------- */
-function apresentar(ids, ini = 0) {
+function apresentar(ids, ini = 0, o = {}) {
   ids = ids.filter(x => S.slides[x]); if (!ids.length) return toast('nada para apresentar');
   let i = ini;
   const f = el('iframe', {sandbox: 'allow-same-origin', title: 'slide'});
@@ -1103,7 +1121,7 @@ function apresentar(ids, ini = 0) {
   const palco = el('div', {class: 'palco', tabindex: '0'}, tela, notas,
     el('div', {class: 'hud'}, cont, ib('notas', 'Notas (N)', () => palco.classList.toggle('com-notas')), ib('tela', 'Tela cheia (F)', () => palco.requestFullscreen?.()), ib('fechar', 'Sair (Esc)', sair)));
   const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); tela.style.transform = `scale(${s})`; };
-  const ir2 = n => { i = Math.max(0, Math.min(ids.length - 1, n)); const s = S.slides[ids[i]]; f.srcdoc = compor(s); cont.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ids.length).padStart(2, '0')}`; notas.textContent = s.notes || 'sem notas'; };
+  const ir2 = n => { i = Math.max(0, Math.min(ids.length - 1, n)); const s = S.slides[ids[i]]; f.srcdoc = compor(s, o); cont.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ids.length).padStart(2, '0')}`; notas.textContent = s.notes || 'sem notas'; };
   const tecla = e => {
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir2(i + 1); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ir2(i - 1); }
