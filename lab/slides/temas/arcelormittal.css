@@ -1,0 +1,66 @@
+/* Tema "arcelormittal" · criador de slides (gira.guru/lab/slides/)
+   Baseado no DS ArcelorMittal · Apresentações. Feito para vestir slides do DS Outra Coisa é Possível
+   sem refazê-los: troca as variáveis de cor e as fontes, mantém a estrutura (momentos, fios, cabeço, pé)
+   e põe a faixa de marcas no pé: Foster | WPP à esquerda, ArcelorMittal à direita.
+   Regras: /lab/slides/temas/arcelormittal.md · Tela 1920x1080 · sem oklch/color-mix (PDF por html2canvas) */
+
+@font-face{font-family:"Urbanist";src:url("fonts/Urbanist-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:"Urbanist";src:url("fonts/Urbanist-Italic-Variable.woff2") format("woff2");font-weight:100 900;font-style:italic;font-display:block}
+
+:root{
+  /* neutros da marca */
+  --fundo:#f8f6f2;
+  --texto:#2a2a2a;
+  --texto-suave:#696969;
+  --fio:#2a2a2a;
+  --sobre-faixa:#151515;
+  --papel:#f8f6f2;
+  --tinta:#151515;
+  --mata:#151515;
+  --mesa:#151515;
+
+  /* os cinco matizes do DS Outra Coisa viram a paleta ArcelorMittal
+     pastel = campo claro · vivo = campo cheio (texto preto) · tipo = tipo grande em cor */
+  --rosa:#ffdacb;          --rosa-vivo:#ff3700;     --rosa-tinta:#c42b00;     --rosa-tipo:#c42b00;      /* laranja primária */
+  --ouro:#ffe6cc;          --ouro-vivo:#ffa453;     --ouro-tinta:#8a4500;     --ouro-tipo:#8a4500;      /* laranja claro do gradiente */
+  --turquesa:#d9eaf8;      --turquesa-vivo:#3d9be3; --turquesa-tinta:#0070c0; --turquesa-tipo:#0070c0; /* azul secundária */
+  --violeta:#fad5df;       --violeta-vivo:#fa4041;  --violeta-tinta:#c01770;  --violeta-tipo:#c01770;  /* vermelho e magenta do gradiente */
+  --cobalto:#eed6ea;       --cobalto-vivo:#942184;  --cobalto-tinta:#47286e;  --cobalto-tipo:#47286e;  /* roxo terciária: o salto, texto claro */
+
+  --vermelho:#ffdacb; --vermelho-vivo:#ff3700; --vermelho-tinta:#c42b00;
+  --verde:#dfeecb; --verde-vivo:#6fae3a; --verde-tinta:#3d6b1a;
+  --destroy:#2a2a2a; --destroy-vivo:#47286e;
+
+  --grotesca:"Urbanist",Arial,sans-serif;
+  --serifa:"Urbanist",Arial,sans-serif;  /* a segunda voz vira Urbanist itálica leve */
+  --mono:"Urbanist",Arial,sans-serif;
+
+  --am-grad-quente:linear-gradient(135deg,#ffa453,#f47a55,#fa4041,#e1315f,#c01770);
+  --am-grad-profundo:linear-gradient(135deg,#ffa453,#fa4041,#c01770,#942184,#47286e);
+}
+
+body{font-family:var(--grotesca);color:var(--texto);background:var(--papel)}
+.codigo{font:500 22px/1.3 var(--mono);letter-spacing:.02em}
+.alt{font-family:var(--serifa);font-style:italic;font-weight:300}
+
+/* ---- classes do DS Outra Coisa, com a voz ArcelorMittal ---- */
+.s{font-family:var(--grotesca)}
+.s .g{font-family:var(--grotesca);font-weight:600;letter-spacing:-.03em}
+.s .alt{font-family:var(--serifa);font-style:italic;font-weight:300;letter-spacing:-.035em}
+/* a caixa-alta condensada continua condensada: as composições do DS Outra Coisa foram medidas com ela */
+.s .cx{font-family:"Instrument Sans Condensed","Instrument Sans",Arial,sans-serif;font-weight:600}
+.s .codigo{font-family:var(--mono);font-weight:600;letter-spacing:.04em}
+.s .v{font-family:var(--grotesca);font-weight:600;letter-spacing:.08em}
+.s .tag{border-radius:999px;font-weight:600;letter-spacing:.06em;padding:5px 16px 4px}
+.s .marca{border-radius:999px}
+
+/* ---- pé: a assinatura "outra coisa é possível" sai; entra a faixa de marcas ---- */
+.s .a[style*="top:978px"][style*="--serifa"]{display:none!important}
+.s::after{
+  content:"";position:absolute;left:0;top:1016px;width:1920px;height:64px;z-index:2147483645;
+  background:#ffffff url("arcelormittal/wpp-foster-logo.png") no-repeat 96px 17px;background-size:101px 30px;
+}
+.s::before{
+  content:"";position:absolute;left:1732px;top:1029px;width:92px;height:38px;z-index:2147483646;
+  background:url("arcelormittal/arcelormittal-logo.png") no-repeat 0 0;background-size:92px 38px;
+}

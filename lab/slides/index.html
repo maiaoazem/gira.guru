@@ -350,7 +350,7 @@ function limparInjetado(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const id = doc.querySelector('meta[name="gira-slide-id"]')?.content || null;
   const th = doc.querySelector('[data-gira-theme]')?.getAttribute('data-gira-theme') || null;
-  doc.querySelectorAll('meta[name^="gira-slide"],#gira-base,#gira-logo,[data-gira-theme],meta[charset]').forEach(n => n.remove());
+  doc.querySelectorAll('meta[name^="gira-slide"],#gira-base,#gira-logo,[data-gira-theme],[data-gira-tema-narrativa],meta[charset]').forEach(n => n.remove());
   const resto = [...doc.head.children].filter(n => n.tagName !== 'TITLE');
   const htmlAttrs = [...doc.documentElement.attributes].filter(a => a.name !== 'lang');
   const bodyAttrs = [...doc.body.attributes];
@@ -366,6 +366,12 @@ function temaTag(s) {
 }
 const FAGULHA = '<svg viewBox="0 0 100 100" width="20" height="20" aria-label="laborateliê"><path d="M53 8L91 72H15Z" fill="#141414"/><path d="M43 94L9 36H77Z" fill="#141414"/></svg>';
 const LOGO = `<div id="gira-logo" style="position:absolute;left:12px;bottom:12px;width:34px;height:34px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:2147483647">${FAGULHA}</div>`;
+// tema da narrativa: entra no fim do body, depois do <link> que o próprio slide traga, para vencer na cascata
+function temaNarrTag(o) {
+  const t = o.theme && S.themes[o.theme];
+  if (!t) return '';
+  return isUrl(t.css) ? `<link rel="stylesheet" data-gira-tema-narrativa="${esc(t.id)}" href="${esc(t.css.trim())}">` : `<style data-gira-tema-narrativa="${esc(t.id)}">\n${t.css}\n</style>`;
+}
 function compor(s, o = {}) {
   const meta = `<meta charset="utf-8"><meta name="gira-slide-id" content="${esc(s.id)}"><meta name="gira-slide-rev" content="${s.rev || 1}">`;
   const base = `<style id="gira-base">html,body{margin:0;padding:0;width:${W}px;height:${H}px;overflow:hidden}body{position:relative;background:#fff;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}</style>`;
@@ -374,10 +380,10 @@ function compor(s, o = {}) {
     const doc = new DOMParser().parseFromString(s.html, 'text/html');
     doc.head.insertAdjacentHTML('afterbegin', meta + base + temaTag(s));
     if (!doc.querySelector('title')) doc.head.insertAdjacentHTML('beforeend', title);
-    if (o.logo) doc.body.insertAdjacentHTML('beforeend', LOGO);
+    doc.body.insertAdjacentHTML('beforeend', temaNarrTag(o) + (o.logo ? LOGO : ''));
     return '<!doctype html>\n' + doc.documentElement.outerHTML;
   }
-  return `<!doctype html>\n<html lang="pt-BR">\n<head>\n${meta}\n${title}\n${base}\n${temaTag(s)}\n</head>\n<body>\n${s.html}\n${o.logo ? LOGO : ''}</body>\n</html>`;
+  return `<!doctype html>\n<html lang="pt-BR">\n<head>\n${meta}\n${title}\n${base}\n${temaTag(s)}\n</head>\n<body>\n${s.html}\n${temaNarrTag(o)}${o.logo ? LOGO : ''}</body>\n</html>`;
 }
 function tituloDe(html, n) {
   try {
@@ -430,7 +436,7 @@ function thumb(sid, o = {}) {
 }
 
 /* ---------- consultas ---------- */
-const optsNarr = n => ({logo: !!(n && n.logo)});
+const optsNarr = n => ({logo: !!(n && n.logo), theme: (n && n.theme && S.themes[n.theme]) ? n.theme : ''});
 const optsAqui = () => S.ui.view === 'narrativa' ? optsNarr(S.narratives[S.ui.id]) : {};
 // bloco de coleção guarda exatamente os slides que entraram (b.items), mesmo quando foi 'inserir inteira':
 // slides novos na coleção não entram; só esses slides vêm e se atualizam. b.visto fica para a futura opção de acompanhar a coleção
@@ -540,7 +546,7 @@ function novaNarrativa() {
 }
 function duplicarNarrativa(id) {
   const o = S.narratives[id]; const nid = uid('n');
-  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, logo: !!o.logo, blocks: [], updated: hoje()};
+  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, logo: !!o.logo, theme: o.theme || '', blocks: [], updated: hoje()};
   o.blocks.forEach(b => {
     if (b.type === 'slide' && S.slides[b.ref]?.owner === o.id) n.blocks.push({id: uid('b'), type: 'slide', ref: copiarSlide(S.slides[b.ref], nid).id});
     else n.blocks.push({...clone(b), id: uid('b')});
@@ -624,7 +630,7 @@ function vNarrativa(c) {
   const cores = el('div', {class: 'cores'}, PASTEIS.map(k => el('button', {class: n.color === k ? 'on' : '', style: {'--c': COR[k]}, title: k, onclick: () => { n.color = k; mudou(); }})));
   c.append(el('div', {class: 'cab'},
     el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Narrativas</span>', onclick: () => ir('narrativas')}), tit,
-      el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores, chaveLogo(n))),
+      el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores, chaveLogo(n), temaNarrativa(n))),
     el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0, optsNarr(n)), 'escuro', 'play'), bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
   c.append(ferramentas({alvo: 'narrativa', id: n.id}));
   if (!n.blocks.length) { c.append(el('div', {class: 'vazio', html: '<i>uma narrativa vazia</i>Insira HTML, traga coleções da biblioteca ou slides de outras narrativas.'})); return; }
@@ -678,6 +684,11 @@ function vColecao(c) {
   c.append(seq);
 }
 
+function temaNarrativa(n) {
+  const sel = el('select', {class: 'campo', title: 'Aplica um tema a todos os slides desta narrativa, só aqui; os slides originais não mudam', onchange: e => { n.theme = e.target.value; tocarNarrativa(n); mudou(); }},
+    el('option', {value: ''}, 'tema: o de cada slide'), Object.values(S.themes).map(t => el('option', {value: t.id, selected: n.theme === t.id}, 'tema: ' + t.name)));
+  return sel;
+}
 function chaveLogo(n) {
   const ck = el('input', {type: 'checkbox', role: 'switch', onchange: e => { n.logo = e.target.checked; tocarNarrativa(n); mudou(); }});
   ck.checked = !!n.logo;
@@ -1085,6 +1096,9 @@ async function capturar(sid, escala = 1, o = {}) {
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 5000); })));
   await new Promise(r => setTimeout(r, 120));
   await fontesParaCaptura(d);
+  // o html2canvas recalcula o estilo numa cópia e às vezes perde regras de tema (ex.: display:none por seletor de atributo):
+  // fixa no próprio elemento o que já está escondido
+  d.querySelectorAll('body *').forEach(n => { if (n.ownerDocument.defaultView.getComputedStyle(n).display === 'none') n.style.setProperty('display', 'none', 'important'); });
   const canvas = await html2canvas(d.documentElement, {width: W, height: H, windowWidth: W, windowHeight: H, scale: escala, useCORS: true, backgroundColor: '#ffffff', logging: false});
   f.remove();
   return canvas;
@@ -1345,6 +1359,9 @@ S.ui ||= {view: 'narrativas', id: null, layout: 'lista'};
 S.settings ||= {publishedIndex: '', defaultTheme: ''};
 fixarTudo(); // blocos antigos de coleção passam a guardar os slides que já tinham
 // tema outra-coisa: troca a versão embutida antiga pelo arquivo do site
+// temas do site sempre disponíveis
+const TEMAS_SITE = [{id: 'arcelormittal', name: 'ArcelorMittal', css: 'https://gira.guru/lab/slides/temas/arcelormittal.css'}];
+TEMAS_SITE.forEach(t => { if (!S.themes[t.id]) { S.themes[t.id] = {...t}; persist(); } });
 if (S.themes?.['outra-coisa'] && TEMA_OCP_ANTIGO.test(S.themes['outra-coisa'].css || '')) { S.themes['outra-coisa'].css = TEMA_OCP; Object.values(S.slides).forEach(sl => { if (sl.theme === 'outra-coisa') sl.rev++; }); persist(); }
 $('#btImportar').innerHTML = ICO.subir + '<span>Importar</span>';
 $('#btImportar').onclick = () => abrirArquivo(S.ui.view === 'narrativa' ? {alvo: 'narrativa', id: S.ui.id} : S.ui.view === 'colecao' ? {alvo: 'colecao', id: S.ui.id} : {alvo: 'biblioteca'});
