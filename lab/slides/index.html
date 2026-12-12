@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criador de slides · Outra Coisa é Possível</title>
+<meta name="claude:search" content="Criador de slides 16:9 em HTML livre: narrativas montadas em blocos, coleções reutilizáveis e biblioteca, com importação e exportação em JSON, HTML, PNG e PDF. Interface clara com blocos translúcidos, cantos arredondados e tons pastel. Também chamado de editor de decks ou gerenciador de apresentações.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/cormorant-garamond@5/wght-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
+<style>
+:root{
+  --papel:#fbf8f4; --tinta:#141414; --suave:#5c5852; --mata:#1b211d;
+  --rosa:#ffc4e1; --ouro:#ffe78f; --turquesa:#9ff4ef; --violeta:#e0c9ff; --cobalto:#c7d0ff; --verde:#c3f5a6;
+  --rosa-vivo:#ff3d9a; --ouro-vivo:#ffc414; --turquesa-vivo:#00d2d3; --violeta-vivo:#a855ff; --cobalto-vivo:#2a3cff;
+  --rosa-tinta:#b0105f; --violeta-tinta:#6420c8; --cobalto-tinta:#1a2ad6; --turquesa-tinta:#00626a; --ouro-tinta:#7a5800;
+  --vidro:rgba(255,255,255,.58); --vidro-forte:rgba(255,255,255,.78); --borda:rgba(255,255,255,.85); --linha:rgba(20,20,20,.08);
+  --grotesca:"Instrument Sans Variable","Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --serifa:"Cormorant Garamond Variable","Cormorant Garamond",Garamond,Georgia,serif;
+  --mono:"Courier Prime","Courier New",monospace;
+  --r-xl:32px; --r-l:24px; --r-m:16px; --r-s:12px;
+  --sombra:0 1px 2px rgba(20,20,20,.04),0 12px 32px -12px rgba(20,20,20,.12);
+  --curva:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--grotesca);color:var(--tinta);background:var(--papel);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;overflow:hidden;display:flex;flex-direction:column;height:100vh}
+body>.lab-nav{flex:none}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:
+   radial-gradient(38% 42% at 12% 18%, rgba(255,196,225,.75), transparent 70%),
+   radial-gradient(34% 40% at 88% 12%, rgba(159,244,239,.6), transparent 70%),
+   radial-gradient(40% 46% at 78% 92%, rgba(224,201,255,.7), transparent 70%),
+   radial-gradient(30% 34% at 22% 88%, rgba(255,231,143,.55), transparent 70%);
+  filter:blur(30px)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:var(--rosa)}
+
+/* ---------- casca ---------- */
+.app{display:grid;grid-template-columns:88px 1fr;flex:1;min-height:0;padding:16px;gap:16px}
+.rail{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 0;border-radius:var(--r-xl);background:var(--vidro);border:1px solid var(--borda);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--sombra)}
+.rail .marca{font:500 13px/1 var(--grotesca);letter-spacing:-.01em;text-align:center;margin-bottom:12px}
+.rail .marca i{display:block;font:italic 300 17px/1 var(--serifa);margin-top:2px}
+.rail .sep{flex:1}
+.ico{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--borda);background:var(--vidro-forte);transition:background .25s var(--curva),color .25s,transform .25s var(--curva)}
+.ico:hover{transform:translateY(-1px)}
+.ico.on,.ico.escuro{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+.ico svg{width:20px;height:20px}
+.ico.p{width:38px;height:38px}.ico.p svg{width:16px;height:16px}
+.main{position:relative;border-radius:var(--r-xl);background:var(--vidro);border:1px solid var(--borda);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--sombra);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.topo{display:flex;align-items:center;gap:12px;padding:20px 28px 0}
+.busca{display:flex;align-items:center;gap:8px;flex:0 1 360px;height:44px;padding:0 16px;border-radius:999px;background:var(--vidro-forte);border:1px solid var(--borda)}
+.busca svg{width:16px;height:16px;color:var(--suave)}
+.busca input{border:0;outline:0;background:none;flex:1;min-width:0}
+.topo .sep{flex:1}
+.salvo{font:12px var(--mono);color:var(--suave);display:flex;align-items:center;gap:6px}
+.salvo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--turquesa-vivo)}
+.salvo.erro::before{background:var(--rosa-vivo)}
+.corpo{flex:1;overflow:auto;padding:28px 28px 120px}
+
+/* ---------- tipo ---------- */
+h1.titulo{font:500 56px/1 var(--grotesca);letter-spacing:-.04em;margin:0;text-wrap:balance}
+.sub{font:italic 300 30px/1.05 var(--serifa);color:var(--suave);margin:6px 0 0}
+.cab{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.cab .txt{flex:1;min-width:280px}
+.cod{font:13px/1.3 var(--mono);color:var(--suave)}
+.versal{font:500 11px/1.3 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;color:var(--suave)}
+
+/* ---------- botões ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--borda);background:var(--vidro-forte);font:500 14px var(--grotesca);white-space:nowrap;transition:background .2s,transform .2s var(--curva)}
+.btn:hover{background:#fff;transform:translateY(-1px)}
+.btn svg{width:16px;height:16px}
+.btn.escuro{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+.btn.escuro:hover{background:#2b2b2b}
+.btn.p{height:34px;padding:0 14px;font-size:13px}
+.btn.fantasma{background:transparent;border-color:var(--linha)}
+.btn.perigo{color:var(--rosa-tinta)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pilulas{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--vidro-forte);border:1px solid var(--borda)}
+.pilulas button{height:34px;padding:0 14px;border:0;border-radius:999px;background:none;font:500 13px var(--grotesca);color:var(--suave)}
+.pilulas button.on{background:var(--tinta);color:var(--papel)}
+.mi{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;border:1px solid transparent;background:transparent;color:var(--tinta);transition:background .2s}
+.mi:hover{background:rgba(255,255,255,.9);border-color:var(--borda)}
+.mi svg{width:16px;height:16px}
+.mi.perigo:hover{color:var(--rosa-tinta)}
+
+/* ---------- cartões ---------- */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.cartao{position:relative;border-radius:var(--r-l);padding:14px 14px 16px;background:color-mix(in oklab,var(--c,var(--papel)) 78%,transparent);border:1px solid rgba(255,255,255,.7);display:flex;flex-direction:column;gap:12px;cursor:pointer;transition:transform .3s var(--curva),box-shadow .3s}
+.cartao:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(20,20,20,.25)}
+.cartao .thumb{border-radius:14px}
+.cartao h3{font:500 22px/1.12 var(--grotesca);letter-spacing:-.02em;margin:2px 4px 0;text-wrap:balance}
+.cartao .pe{display:flex;align-items:center;justify-content:space-between;margin:0 4px;gap:8px}
+.cartao .pe .acoes{gap:2px;flex-wrap:nowrap;flex:none}
+.cartao .pe .cod{min-width:0}
+.cartao.novo{background:rgba(255,255,255,.35);border:1.5px dashed rgba(20,20,20,.18);align-items:center;justify-content:center;min-height:220px;color:var(--suave)}
+.cartao.novo .ico{background:var(--tinta);color:var(--papel)}
+.vazio{padding:48px;text-align:center;color:var(--suave);border-radius:var(--r-l);background:rgba(255,255,255,.35);border:1.5px dashed rgba(20,20,20,.15)}
+.vazio i{font:italic 300 28px var(--serifa);display:block;color:var(--tinta);margin-bottom:6px}
+
+/* ---------- miniaturas ---------- */
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:var(--r-m);background:#fff;box-shadow:0 0 0 1px rgba(20,20,20,.06)}
+.thumb iframe{position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;transform:scale(var(--s,.2));transform-origin:0 0;pointer-events:none}
+.thumb.falta{display:grid;place-items:center;font:13px var(--mono);color:var(--suave);background:rgba(255,255,255,.5)}
+
+/* ---------- sequência ---------- */
+.ferramentas{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:20px;padding:10px;border-radius:999px;background:rgba(255,255,255,.4);border:1px solid var(--borda);width:fit-content;max-width:100%}
+.seq{display:flex;flex-direction:column;gap:14px}
+.bloco{border-radius:var(--r-l);transition:outline-color .2s}
+.bloco.arrastando{opacity:.4}
+.bloco.alvo{outline:2px dashed var(--violeta-vivo);outline-offset:4px}
+.grupo{padding:12px;background:color-mix(in oklab,var(--c,var(--violeta)) 45%,rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.8)}
+.grupo>.gcab{display:flex;align-items:center;gap:10px;padding:4px 8px 12px;flex-wrap:wrap}
+.grupo>.gcab b{font:500 18px var(--grotesca);letter-spacing:-.015em}
+.grupo>.gcab .sep{flex:1}
+.grupo .linhas{display:flex;flex-direction:column;gap:10px}
+.etq{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:12px var(--mono);background:rgba(255,255,255,.7);border:1px solid rgba(20,20,20,.08);white-space:nowrap}
+.etq.excl{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+.etq .pt{width:8px;height:8px;border-radius:50%;background:var(--c,var(--violeta))}
+.alca{cursor:grab;color:var(--suave)}
+
+.linha{display:grid;grid-template-columns:28px 44px minmax(220px,380px) 1fr;gap:14px;align-items:start;padding:12px;border-radius:var(--r-l);background:var(--vidro-forte);border:1px solid var(--borda)}
+.linha .num{font:13px var(--mono);color:var(--suave);padding-top:6px;text-align:right}
+.linha .chk{padding-top:4px}
+.linha .thumb{cursor:pointer}
+.linha .thumb:hover{box-shadow:0 0 0 2px var(--tinta)}
+.linha .info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.linha .t{font:500 20px/1.2 var(--grotesca);letter-spacing:-.015em;border:0;background:transparent;padding:4px 8px;margin-left:-8px;border-radius:10px;outline:0;width:100%}
+.linha .t:focus{background:#fff;box-shadow:0 0 0 1px var(--linha)}
+.linha .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.linha .acoes{gap:0}
+.linha details summary{font:12px var(--mono);color:var(--suave);cursor:pointer;list-style:none;width:fit-content}
+.linha details summary::before{content:"+ "}
+.linha details[open] summary::before{content:"– "}
+.campo{width:100%;border:1px solid var(--linha);background:rgba(255,255,255,.7);border-radius:var(--r-s);padding:8px 12px;outline:0;resize:vertical}
+.campo:focus{background:#fff;border-color:rgba(20,20,20,.25)}
+select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var(--mono);border-radius:999px}
+.ck{appearance:none;width:20px;height:20px;border-radius:7px;border:1.5px solid rgba(20,20,20,.3);background:#fff;display:grid;place-items:center;cursor:pointer;margin:0}
+.ck:checked{background:var(--tinta);border-color:var(--tinta)}
+.ck:checked::after{content:"";width:9px;height:5px;border:2px solid var(--papel);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+
+/* modo grade */
+.seq.mosaico{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.seq.mosaico .grupo{grid-column:1/-1}
+.seq.mosaico .grupo .linhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.seq.mosaico .linha{grid-template-columns:auto 1fr;grid-template-areas:"chk num" "th th" "info info";gap:8px}
+.seq.mosaico .linha .chk{grid-area:chk}.seq.mosaico .linha .num{grid-area:num;text-align:left;padding-top:3px}
+.seq.mosaico .linha .thumb{grid-area:th}.seq.mosaico .linha .info{grid-area:info}
+.seq.mosaico .linha .t{font-size:16px}
+.seq.mosaico .linha details,.seq.mosaico .linha .tema{display:none}
+
+/* barra de seleção */
+.selbar{position:absolute;left:50%;bottom:20px;transform:translate(-50%,140%);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 20px;border-radius:999px;background:var(--tinta);color:var(--papel);box-shadow:0 20px 40px -12px rgba(20,20,20,.4);transition:transform .45s var(--curva),opacity .3s;z-index:5;opacity:0;pointer-events:none}
+.selbar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.selbar .btn{background:rgba(255,255,255,.1);border-color:transparent;color:var(--papel)}
+.selbar .btn:hover{background:rgba(255,255,255,.2)}
+.selbar .btn.claro{background:var(--rosa);color:var(--tinta)}
+.selbar>span{font:13px var(--mono);margin-right:6px}
+
+/* ---------- modal ---------- */
+.veu{position:fixed;inset:0;background:rgba(27,33,29,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;z-index:20;padding:24px;animation:sobe .3s var(--curva)}
+.modal{width:min(640px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;border-radius:var(--r-xl);background:rgba(251,248,244,.94);border:1px solid #fff;box-shadow:0 40px 80px -24px rgba(20,20,20,.35);overflow:hidden}
+.modal.largo{width:min(1280px,100%)}
+.modal header{display:flex;align-items:center;gap:12px;padding:22px 24px 8px}
+.modal header h2{font:500 26px/1.1 var(--grotesca);letter-spacing:-.025em;margin:0;flex:1}
+.modal .mc{padding:12px 24px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.modal footer{display:flex;gap:8px;justify-content:flex-end;padding:14px 24px 22px}
+.modal label{display:flex;flex-direction:column;gap:6px}
+.modal p{margin:0;color:var(--suave)}
+.modal code{font-family:var(--mono);font-size:13px;background:rgba(20,20,20,.05);padding:1px 6px;border-radius:6px}
+.editor{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;min-height:0}
+.editor textarea{font:13px/1.5 var(--mono);min-height:460px;white-space:pre;tab-size:2}
+.editor .prev{display:flex;flex-direction:column;gap:8px}
+.lista-p{display:flex;flex-direction:column;gap:8px}
+.op{display:grid;grid-template-columns:auto 120px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:var(--r-m);background:rgba(255,255,255,.7);border:1px solid var(--borda)}
+.op .thumb{border-radius:10px}
+.op b{font-weight:500}
+.op.sem-thumb{grid-template-columns:auto 1fr auto}
+.cores{display:flex;gap:6px}
+.cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(20,20,20,.12);background:var(--c)}
+.cores button.on{box-shadow:0 0 0 2px var(--tinta)}
+
+/* ---------- apresentação ---------- */
+.palco{position:fixed;inset:0;background:#0d100e;z-index:40;display:grid;place-items:center;overflow:hidden}
+.palco .tela{position:relative;width:1920px;height:1080px;transform-origin:center;flex:none}
+.palco iframe{width:1920px;height:1080px;border:0;display:block;background:#fff;pointer-events:none}
+.palco .hud{position:fixed;right:20px;bottom:18px;display:flex;gap:8px;align-items:center;opacity:.0;transition:opacity .3s}
+.palco:hover .hud{opacity:1}
+.palco .hud span{font:13px var(--mono);color:var(--papel);padding:0 10px}
+.palco .hud .mi{color:var(--papel)}.palco .hud .mi:hover{background:rgba(255,255,255,.15);border-color:transparent}
+.palco .notas{position:fixed;left:20px;bottom:18px;max-width:520px;padding:16px 18px;border-radius:var(--r-l);background:rgba(251,248,244,.92);font-size:16px;display:none;white-space:pre-wrap}
+.palco.com-notas .notas{display:block}
+
+/* toast */
+.toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-160%);padding:10px 18px;border-radius:999px;background:var(--tinta);color:var(--papel);font:13px var(--mono);z-index:60;transition:transform .4s var(--curva),opacity .3s;max-width:80vw;opacity:0;pointer-events:none}
+.toast.on{transform:translate(-50%,0);opacity:1}
+
+@keyframes sobe{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:8px}.rail{flex-direction:row;padding:8px;overflow:auto}.rail .marca,.rail .sep{display:none}.linha{grid-template-columns:24px 1fr}.linha .num{display:none}.linha .thumb,.linha .info{grid-column:1/-1}.editor{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="lab-nav" aria-label="Navegação">
+<style>
+.lab-nav{position:relative;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));background:#fbf8f4;color:#141414;border-bottom:1px solid #141414;font:12px/1.2 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-sizing:border-box;width:100%}
+.lab-nav a{color:inherit;text-decoration:none;border:0;display:inline-flex;align-items:center;gap:8px}
+.lab-nav a:hover{opacity:.6}
+.lab-nav .lab-nav-trilha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab-nav .lab-nav-sep{opacity:.45}
+.lab-nav .lab-nav-atual{color:#5b5754}
+</style>
+<span class="lab-nav-trilha">
+<a href="/"><svg width="14" height="14" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M53 8L91 72H15Z"/><path fill="currentColor" d="M43 94L9 36H77Z"/></svg>Maia Oazem</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<a href="/lab/">lab aberto</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<span class="lab-nav-atual" aria-current="page">slides</span>
+</span>
+</nav>
+<div class="app">
+  <nav class="rail" id="rail"></nav>
+  <main class="main">
+    <div class="topo">
+      <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="busca" placeholder="Buscar por título ou tag" autocomplete="off"></label>
+      <div class="sep"></div>
+      <span class="salvo" id="salvo">salvo no navegador</span>
+      <button class="btn p" id="btImportar"></button>
+      <button class="btn p" id="btBaixarTudo"></button>
+    </div>
+    <div class="corpo" id="corpo"></div>
+    <div class="selbar" id="selbar"></div>
+  </main>
+</div>
+<input type="file" id="arquivo" hidden multiple accept=".json,.html,.htm,application/json,text/html">
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   Criador de slides · gira-slides v1
+   ========================================================= */
+const LS = 'gira-slides-v1';
+const PASTEIS = ['rosa','ouro','turquesa','violeta','cobalto'];
+const COR = {rosa:'#ffc4e1',ouro:'#ffe78f',turquesa:'#9ff4ef',violeta:'#e0c9ff',cobalto:'#c7d0ff'};
+const W = 1920, H = 1080;
+
+/* ---------- ícones ---------- */
+const I = (d, extra='') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICO = {
+  narrativas: I('<rect x="3" y="4" width="18" height="12" rx="3"/><path d="M7 20h10"/>'),
+  colecoes: I('<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M7 4.5h10M6 6.5h12"/>'),
+  biblioteca: I('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+  publicadas: I('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>'),
+  ajustes: I('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+  mais: I('<path d="M12 5v14M5 12h14"/>'),
+  voltar: I('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  play: I('<path d="M8 5.5v13l10.5-6.5z"/>'),
+  baixar: I('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  subir: I('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
+  codigo: I('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'),
+  duplicar: I('<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+  lixo: I('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+  cima: I('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  baixo: I('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  desvincular: I('<path d="M9 15l-1.5 1.5a3.5 3.5 0 0 1-5-5L4 10M15 9l1.5-1.5a3.5 3.5 0 0 1 5 5L20 14M8 4l1 3M16 20l-1-3M4 8l3 1M20 16l-3-1"/>'),
+  vinculo: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  promover: I('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  lista: I('<rect x="3.5" y="4" width="7" height="5" rx="1.5"/><rect x="3.5" y="15" width="7" height="5" rx="1.5"/><path d="M14 6h6M14 17h6"/>'),
+  mosaico: I('<rect x="3.5" y="5" width="7.5" height="5" rx="1.5"/><rect x="13" y="5" width="7.5" height="5" rx="1.5"/><rect x="3.5" y="14" width="7.5" height="5" rx="1.5"/><rect x="13" y="14" width="7.5" height="5" rx="1.5"/>'),
+  alca: I('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),
+  fechar: I('<path d="M6 6l12 12M18 6 6 18"/>'),
+  abrir: I('<path d="M7 17 17 7M9 7h8v8"/>'),
+  notas: I('<path d="M5 4h14v12l-4 4H5z"/><path d="M9 9h6M9 13h4"/>'),
+  tela: I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  json: I('<path d="M8 4c-2 0-2 2-2 4s-1 4-2 4c1 0 2 2 2 4s0 4 2 4M16 4c2 0 2 2 2 4s1 4 2 4c-1 0-2 2-2 4s0 4-2 4"/>'),
+};
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const uid = p => p + '_' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje = () => new Date().toISOString();
+const dataCurta = iso => { try { return new Date(iso).toLocaleDateString('pt-BR', {day:'2-digit', month:'short', year:'numeric'}).replace('.', ''); } catch(e) { return ''; } };
+const slug = t => (t || 'slide').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'slide';
+const isFull = h => /<html[\s>]|<!doctype/i.test(h || '');
+const isUrl = s => /^(https?:)?\/\//i.test((s || '').trim()) || /^\/[^*]/.test((s || '').trim());
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'html') n.innerHTML = v;
+    else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) n.style.setProperty(sk, sv); else n.style[sk] = sv; }
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c));
+  return n;
+}
+const ib = (icon, title, fn, cls = '') => el('button', {class: 'mi ' + cls, title, 'aria-label': title, html: ICO[icon], onclick: e => { e.stopPropagation(); fn(e); }});
+const bt = (label, fn, cls = '', icon) => el('button', {class: 'btn ' + cls, html: (icon ? ICO[icon] : '') + `<span>${esc(label)}</span>`, onclick: fn});
+
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ---------- estado ---------- */
+let S;
+const novoEstado = () => ({schema: 'gira-slides', version: 1, themes: {}, slides: {}, collections: {}, narratives: {}, settings: {publishedIndex: '', defaultTheme: ''}, ui: {view: 'narrativas', id: null, layout: 'lista'}});
+function carregar() { try { const t = localStorage.getItem(LS); if (t) return JSON.parse(t); } catch (e) {} return null; }
+let saveT;
+function salvar() {
+  try { localStorage.setItem(LS, JSON.stringify(S)); $('#salvo').textContent = 'salvo no navegador'; $('#salvo').classList.remove('erro'); }
+  catch (e) { $('#salvo').textContent = 'não salvou no navegador · baixe o .json'; $('#salvo').classList.add('erro'); }
+}
+function persist() { clearTimeout(saveT); saveT = setTimeout(salvar, 250); }
+function mudou(rerender = true) { persist(); if (rerender) render(); }
+
+/* ---------- HTML dos slides ---------- */
+function sanitize(html) {
+  const full = isFull(html);
+  const doc = new DOMParser().parseFromString(full ? html : `<!doctype html><html><head></head><body>${html}</body></html>`, 'text/html');
+  doc.querySelectorAll('script,iframe,object,embed,noscript,base,frame,frameset').forEach(n => n.remove());
+  doc.querySelectorAll('meta[http-equiv]').forEach(n => n.remove());
+  doc.querySelectorAll('*').forEach(n => {
+    [...n.attributes].forEach(a => {
+      const nm = a.name.toLowerCase();
+      if (nm.startsWith('on')) n.removeAttribute(a.name);
+      else if (/^(href|src|xlink:href|action|formaction|srcdoc)$/.test(nm) && (/^\s*javascript:/i.test(a.value) || nm === 'srcdoc')) n.removeAttribute(a.name);
+    });
+  });
+  if (full) return '<!doctype html>\n' + doc.documentElement.outerHTML;
+  return doc.body.innerHTML.trim();
+}
+// tira o que o sistema injeta ao baixar; devolve {html,id,theme}
+function limparInjetado(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const id = doc.querySelector('meta[name="gira-slide-id"]')?.content || null;
+  const th = doc.querySelector('[data-gira-theme]')?.getAttribute('data-gira-theme') || null;
+  doc.querySelectorAll('meta[name^="gira-slide"],#gira-base,[data-gira-theme],meta[charset]').forEach(n => n.remove());
+  const resto = [...doc.head.children].filter(n => n.tagName !== 'TITLE');
+  const htmlAttrs = [...doc.documentElement.attributes].filter(a => a.name !== 'lang');
+  const bodyAttrs = [...doc.body.attributes];
+  let out;
+  if (!resto.length && !htmlAttrs.length && !bodyAttrs.length) out = doc.body.innerHTML.trim();
+  else { doc.querySelector('title')?.remove(); out = '<!doctype html>\n' + doc.documentElement.outerHTML; }
+  return {html: sanitize(out), id, theme: th, title: doc.title || null};
+}
+function temaTag(s) {
+  const t = s.theme && S.themes[s.theme];
+  if (!t) return '';
+  return isUrl(t.css) ? `<link rel="stylesheet" data-gira-theme="${esc(t.id)}" href="${esc(t.css.trim())}">` : `<style data-gira-theme="${esc(t.id)}">\n${t.css}\n</style>`;
+}
+function compor(s) {
+  const meta = `<meta charset="utf-8"><meta name="gira-slide-id" content="${esc(s.id)}"><meta name="gira-slide-rev" content="${s.rev || 1}">`;
+  const base = `<style id="gira-base">html,body{margin:0;padding:0;width:${W}px;height:${H}px;overflow:hidden}body{position:relative;background:#fff;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}</style>`;
+  const title = `<title>${esc(s.title)}</title>`;
+  if (isFull(s.html)) {
+    const doc = new DOMParser().parseFromString(s.html, 'text/html');
+    doc.head.insertAdjacentHTML('afterbegin', meta + base + temaTag(s));
+    if (!doc.querySelector('title')) doc.head.insertAdjacentHTML('beforeend', title);
+    return '<!doctype html>\n' + doc.documentElement.outerHTML;
+  }
+  return `<!doctype html>\n<html lang="pt-BR">\n<head>\n${meta}\n${title}\n${base}\n${temaTag(s)}\n</head>\n<body>\n${s.html}\n</body>\n</html>`;
+}
+function tituloDe(html, n) {
+  try {
+    const doc = new DOMParser().parseFromString(isFull(html) ? html : `<body>${html}</body>`, 'text/html');
+    const t = doc.title || doc.querySelector('h1,h2,h3')?.textContent || doc.body?.textContent || '';
+    const limpo = t.replace(/\s+/g, ' ').trim().slice(0, 70);
+    return limpo || `Slide ${n || ''}`.trim();
+  } catch (e) { return `Slide ${n || ''}`.trim(); }
+}
+function lote(texto) {
+  const re = /<!--\s*slide\s*(?::\s*([\s\S]*?))?\s*-->/gi;
+  const marcas = [...texto.matchAll(re)];
+  if (!marcas.length) return texto.trim() ? [{title: null, html: texto.trim()}] : [];
+  const out = [];
+  const antes = texto.slice(0, marcas[0].index).trim();
+  if (antes) out.push({title: null, html: antes});
+  marcas.forEach((m, i) => {
+    const fim = i + 1 < marcas.length ? marcas[i + 1].index : texto.length;
+    const html = texto.slice(m.index + m[0].length, fim).trim();
+    if (html) out.push({title: (m[1] || '').trim() || null, html});
+  });
+  return out;
+}
+function novoSlide({title, html, owner = null, theme}) {
+  const id = uid('s');
+  const s = {id, title: (title || '').trim() || tituloDe(html, Object.keys(S.slides).length + 1), html: sanitize(html), notes: '', tags: [], theme: theme === undefined ? (S.settings.defaultTheme || '') : theme, owner, rev: 1, updated: hoje()};
+  S.slides[id] = s;
+  return s;
+}
+function copiarSlide(src, owner) {
+  const s = clone(src); s.id = uid('s'); s.owner = owner; s.rev = 1; s.updated = hoje(); s.title = src.title;
+  S.slides[s.id] = s; return s;
+}
+
+/* ---------- miniaturas ---------- */
+const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--s', e.contentRect.width / W)));
+function thumb(sid) {
+  const s = S.slides[sid];
+  if (!s) return el('div', {class: 'thumb falta'}, 'slide removido');
+  const w = el('div', {class: 'thumb'});
+  const f = document.createElement('iframe');
+  f.setAttribute('sandbox', 'allow-same-origin');
+  f.setAttribute('loading', 'lazy');
+  f.setAttribute('tabindex', '-1');
+  f.setAttribute('title', s.title);
+  f.srcdoc = compor(s);
+  w.append(f); ro.observe(w);
+  return w;
+}
+
+/* ---------- consultas ---------- */
+function slidesDoBloco(b) {
+  if (b.type === 'slide') return [b.ref];
+  const c = S.collections[b.ref]; if (!c) return [];
+  let items = c.items;
+  if (b.range) { const a = items.indexOf(b.range[0]), z = items.indexOf(b.range[1]); if (a > -1 && z > -1) items = items.slice(Math.min(a, z), Math.max(a, z) + 1); }
+  return items;
+}
+const slidesDaNarrativa = n => n.blocks.flatMap(slidesDoBloco);
+const colecoesCom = sid => Object.values(S.collections).filter(c => c.items.includes(sid));
+const narrativasCom = sid => Object.values(S.narratives).filter(n => slidesDaNarrativa(n).includes(sid));
+const narrativasComColecao = cid => Object.values(S.narratives).filter(n => n.blocks.some(b => b.type === 'collection' && b.ref === cid));
+
+function apagarSlide(sid) {
+  delete S.slides[sid];
+  Object.values(S.collections).forEach(c => c.items = c.items.filter(x => x !== sid));
+  Object.values(S.narratives).forEach(n => {
+    n.blocks = n.blocks.filter(b => !(b.type === 'slide' && b.ref === sid));
+    n.blocks.forEach(b => { if (b.range && b.range.includes(sid)) delete b.range; });
+  });
+}
+function tocarNarrativa(n) { if (n) n.updated = hoje(); }
+
+/* ---------- navegação ---------- */
+function ir(view, id = null) { S.ui.view = view; S.ui.id = id; sel.clear(); $('#busca').value = ''; mudou(); $('#corpo').scrollTop = 0; }
+
+function montarRail() {
+  const r = $('#rail'); r.innerHTML = '';
+  r.append(el('div', {class: 'marca', html: 'slides<i>gira.</i>'}));
+  const v = S.ui.view;
+  const ativo = k => v === k || (k === 'narrativas' && v === 'narrativa') || (k === 'colecoes' && v === 'colecao') || (k === 'publicadas' && v === 'publicada');
+  [['narrativas', 'Narrativas'], ['colecoes', 'Coleções'], ['biblioteca', 'Biblioteca'], ['publicadas', 'Publicadas']].forEach(([k, t]) =>
+    r.append(el('button', {class: 'ico' + (ativo(k) ? ' on' : ''), title: t, 'aria-label': t, html: ICO[k], onclick: () => ir(k)})));
+  r.append(el('div', {class: 'sep'}));
+  r.append(el('button', {class: 'ico', title: 'Ajustes e temas', 'aria-label': 'Ajustes e temas', html: ICO.ajustes, onclick: abrirAjustes}));
+}
+
+/* ---------- seleção ---------- */
+const sel = new Map(); // chave -> sid
+function atualizarSelbar() {
+  const b = $('#selbar'); b.innerHTML = '';
+  if (!sel.size) { b.classList.remove('on'); return; }
+  const ids = [...sel.values()];
+  b.append(el('span', {}, `${ids.length} selecionado${ids.length > 1 ? 's' : ''}`),
+    bt('Salvar como coleção', () => salvarComoColecao(ids), 'p claro'),
+    bt('Exportar', () => abrirExportar(ids, 'selecao'), 'p'),
+    bt('Apresentar', () => apresentar(ids, 0), 'p'),
+    bt('Limpar', () => { sel.clear(); render(); }, 'p'));
+  b.classList.add('on');
+}
+
+/* =========================================================
+   VISTAS
+   ========================================================= */
+function render() {
+  montarRail();
+  const c = $('#corpo'); c.innerHTML = '';
+  const v = S.ui.view;
+  const map = {narrativas: vNarrativas, colecoes: vColecoes, biblioteca: vBiblioteca, publicadas: vPublicadas, narrativa: vNarrativa, colecao: vColecao, publicada: vPublicada};
+  (map[v] || vNarrativas)(c);
+  atualizarSelbar();
+  aplicarBusca();
+}
+function aplicarBusca() {
+  const q = $('#busca').value.trim().toLowerCase();
+  document.querySelectorAll('[data-busca]').forEach(n => n.style.display = !q || n.dataset.busca.toLowerCase().includes(q) ? '' : 'none');
+}
+
+function cabecalho(titulo, sub, ...acoes) {
+  return el('div', {class: 'cab'}, el('div', {class: 'txt'}, el('h1', {class: 'titulo'}, titulo), sub ? el('p', {class: 'sub'}, sub) : null), el('div', {class: 'acoes'}, ...acoes));
+}
+
+/* ----- Narrativas ----- */
+function vNarrativas(c) {
+  const ns = Object.values(S.narratives).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+  c.append(cabecalho('Narrativas', 'decks montados em blocos', bt('Nova narrativa', novaNarrativa, 'escuro', 'mais')));
+  const g = el('div', {class: 'grade'});
+  ns.forEach(n => {
+    const ids = slidesDaNarrativa(n);
+    g.append(el('article', {class: 'cartao', style: {'--c': COR[n.color] || COR.rosa}, 'data-busca': n.title, onclick: () => ir('narrativa', n.id)},
+      ids.length ? thumb(ids[0]) : el('div', {class: 'thumb falta'}, 'sem slides'),
+      el('h3', {}, n.title),
+      el('div', {class: 'pe'}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`),
+        el('div', {class: 'acoes'}, ib('play', 'Apresentar', () => apresentar(ids, 0)), ib('duplicar', 'Duplicar', () => duplicarNarrativa(n.id)), ib('lixo', 'Excluir', () => excluirNarrativa(n.id), 'perigo')))));
+  });
+  g.append(el('button', {class: 'cartao novo', onclick: novaNarrativa}, el('span', {class: 'ico', html: ICO.mais}), 'Nova narrativa'));
+  c.append(g);
+}
+function novaNarrativa() {
+  pedirTexto('Nova narrativa', 'Título', '', t => {
+    const id = uid('n');
+    S.narratives[id] = {id, title: t, color: PASTEIS[Object.keys(S.narratives).length % PASTEIS.length], blocks: [], updated: hoje()};
+    ir('narrativa', id);
+  });
+}
+function duplicarNarrativa(id) {
+  const o = S.narratives[id]; const nid = uid('n');
+  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, blocks: [], updated: hoje()};
+  o.blocks.forEach(b => {
+    if (b.type === 'slide' && S.slides[b.ref]?.owner === o.id) n.blocks.push({id: uid('b'), type: 'slide', ref: copiarSlide(S.slides[b.ref], nid).id});
+    else n.blocks.push({...clone(b), id: uid('b')});
+  });
+  S.narratives[nid] = n; toast('narrativa duplicada'); mudou();
+}
+function excluirNarrativa(id) {
+  const n = S.narratives[id];
+  confirmar('Excluir narrativa', `“${n.title}” sai da lista. Slides exclusivos que outras narrativas usam vão para a biblioteca; os demais são apagados.`, 'Excluir', () => {
+    Object.values(S.slides).filter(s => s.owner === id).forEach(s => {
+      const outros = Object.values(S.narratives).some(m => m.id !== id && slidesDaNarrativa(m).includes(s.id)) || colecoesCom(s.id).length;
+      if (outros) s.owner = null; else apagarSlide(s.id);
+    });
+    delete S.narratives[id];
+    if (S.ui.view === 'narrativa') ir('narrativas'); else mudou();
+  });
+}
+
+/* ----- Coleções ----- */
+function vColecoes(c) {
+  const cs = Object.values(S.collections).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+  c.append(cabecalho('Coleções', 'sequências para reutilizar', bt('Nova coleção', () => novaColecao(), 'escuro', 'mais')));
+  const g = el('div', {class: 'grade'});
+  cs.forEach(col => {
+    const usos = narrativasComColecao(col.id).length;
+    g.append(el('article', {class: 'cartao', style: {'--c': COR[col.color] || COR.violeta}, 'data-busca': col.title, onclick: () => ir('colecao', col.id)},
+      col.items.length ? thumb(col.items[0]) : el('div', {class: 'thumb falta'}, 'sem slides'),
+      el('h3', {}, col.title),
+      el('div', {class: 'pe'}, el('span', {class: 'cod'}, `${col.items.length} slides · em ${usos} narrativa${usos === 1 ? '' : 's'}`),
+        el('div', {class: 'acoes'}, ib('play', 'Apresentar', () => apresentar(col.items, 0)), ib('duplicar', 'Duplicar', () => duplicarColecao(col.id)), ib('lixo', 'Excluir', () => excluirColecao(col.id), 'perigo')))));
+  });
+  g.append(el('button', {class: 'cartao novo', onclick: () => novaColecao()}, el('span', {class: 'ico', html: ICO.mais}), 'Nova coleção'));
+  c.append(g);
+}
+function novaColecao(items = [], depois) {
+  pedirTexto('Nova coleção', 'Título', '', t => {
+    const id = uid('c');
+    S.collections[id] = {id, title: t, color: PASTEIS[(Object.keys(S.collections).length + 3) % PASTEIS.length], items: [...items], updated: hoje()};
+    items.forEach(sid => { if (S.slides[sid]) S.slides[sid].owner = null; });
+    if (depois) depois(id); else ir('colecao', id);
+  });
+}
+function duplicarColecao(id) {
+  const o = S.collections[id]; const nid = uid('c');
+  S.collections[nid] = {id: nid, title: o.title + ' (cópia)', color: o.color, items: o.items.filter(x => S.slides[x]).map(x => copiarSlide(S.slides[x], null).id), updated: hoje()};
+  toast('coleção duplicada com slides próprios'); mudou();
+}
+function excluirColecao(id) {
+  const col = S.collections[id]; const usos = narrativasComColecao(id);
+  confirmar('Excluir coleção', `“${col.title}” deixa de existir${usos.length ? ` e o bloco dela sai de ${usos.length} narrativa${usos.length > 1 ? 's' : ''}` : ''}. Os slides continuam na biblioteca.`, 'Excluir', () => {
+    Object.values(S.narratives).forEach(n => n.blocks = n.blocks.filter(b => !(b.type === 'collection' && b.ref === id)));
+    delete S.collections[id];
+    if (S.ui.view === 'colecao') ir('colecoes'); else mudou();
+  });
+}
+function salvarComoColecao(ids) {
+  const unicos = [...new Set(ids)];
+  novaColecao(unicos, cid => { sel.clear(); toast(`coleção criada com ${unicos.length} slides · continuam vinculados aqui`); mudou(); });
+}
+
+/* ----- Biblioteca ----- */
+function vBiblioteca(c) {
+  const filtro = S.ui.bib || 'todos';
+  const todos = Object.values(S.slides).filter(s => !s.owner);
+  const lista = filtro === 'avulsos' ? todos.filter(s => !colecoesCom(s.id).length) : todos;
+  c.append(cabecalho('Biblioteca', 'slides fora das narrativas', bt('Inserir HTML', () => inserirHTML({alvo: 'biblioteca'}), 'escuro', 'codigo')));
+  const p = el('div', {class: 'pilulas', style: {marginBottom: '20px'}});
+  [['todos', `Todos · ${todos.length}`], ['avulsos', 'Fora de coleções']].forEach(([k, t]) => p.append(el('button', {class: filtro === k ? 'on' : '', onclick: () => { S.ui.bib = k; render(); }}, t)));
+  c.append(p);
+  if (!lista.length) { c.append(el('div', {class: 'vazio', html: '<i>nada por aqui ainda</i>Promova slides de uma narrativa ou insira HTML.'})); return; }
+  const g = el('div', {class: 'seq mosaico'});
+  lista.forEach((s, i) => g.append(linhaSlide(s.id, {tipo: 'biblioteca', n: i + 1, key: 'b:' + s.id})));
+  c.append(g);
+}
+
+/* ----- Narrativa ----- */
+function vNarrativa(c) {
+  const n = S.narratives[S.ui.id]; if (!n) return ir('narrativas');
+  const ids = slidesDaNarrativa(n);
+  const tit = el('h1', {class: 'titulo', contenteditable: 'plaintext-only', spellcheck: 'false', onblur: e => { const t = e.target.textContent.trim(); if (t) { n.title = t; tocarNarrativa(n); persist(); } else e.target.textContent = n.title; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }}, n.title);
+  const cores = el('div', {class: 'cores'}, PASTEIS.map(k => el('button', {class: n.color === k ? 'on' : '', style: {'--c': COR[k]}, title: k, onclick: () => { n.color = k; mudou(); }})));
+  c.append(el('div', {class: 'cab'},
+    el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Narrativas</span>', onclick: () => ir('narrativas')}), tit,
+      el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores)),
+    el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0), 'escuro', 'play'), bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
+  c.append(ferramentas({alvo: 'narrativa', id: n.id}));
+  if (!n.blocks.length) { c.append(el('div', {class: 'vazio', html: '<i>uma narrativa vazia</i>Insira HTML, traga coleções da biblioteca ou slides de outras narrativas.'})); return; }
+  const seq = el('div', {class: 'seq' + (S.ui.layout === 'mosaico' ? ' mosaico' : '')});
+  let num = 0;
+  n.blocks.forEach((b, bi) => {
+    if (b.type === 'slide') {
+      num++;
+      const nodo = linhaSlide(b.ref, {tipo: 'narrativa', n: num, narr: n, bi, key: `${b.id}:${b.ref}`});
+      nodo.classList.add('bloco'); arrastavel(nodo, n.blocks, bi);
+      seq.append(nodo);
+    } else {
+      const col = S.collections[b.ref];
+      const g = el('section', {class: 'bloco grupo', style: {'--c': COR[col?.color] || COR.violeta}});
+      const itens = slidesDoBloco(b);
+      g.append(el('div', {class: 'gcab'},
+        el('span', {class: 'alca', html: ICO.alca, title: 'Arrastar bloco', style: {width: '18px', display: 'inline-flex'}}),
+        el('span', {class: 'etq', html: ICO.vinculo.replace('<svg', '<svg width="12" height="12"') + 'coleção vinculada'}),
+        el('b', {}, col ? col.title : 'coleção removida'),
+        b.range ? el('span', {class: 'cod'}, `trecho · ${itens.length} de ${col?.items.length || 0}`) : el('span', {class: 'cod'}, `${itens.length} slides`),
+        el('div', {class: 'sep'}),
+        el('div', {class: 'acoes'},
+          ib('abrir', 'Abrir coleção', () => ir('colecao', b.ref)),
+          ib('desvincular', 'Desvincular bloco (vira cópias exclusivas)', () => desvincularBloco(n, bi)),
+          ib('cima', 'Subir bloco', () => mover(n.blocks, bi, -1, n)), ib('baixo', 'Descer bloco', () => mover(n.blocks, bi, 1, n)),
+          ib('lixo', 'Tirar bloco da narrativa', () => { n.blocks.splice(bi, 1); tocarNarrativa(n); mudou(); }, 'perigo'))));
+      const ls = el('div', {class: 'linhas'});
+      itens.forEach(sid => { num++; ls.append(linhaSlide(sid, {tipo: 'em-colecao', n: num, narr: n, bi, key: `${b.id}:${sid}`, col})); });
+      g.append(ls); arrastavel(g, n.blocks, bi, g.querySelector('.alca'));
+      seq.append(g);
+    }
+  });
+  c.append(seq);
+}
+
+/* ----- Coleção ----- */
+function vColecao(c) {
+  const col = S.collections[S.ui.id]; if (!col) return ir('colecoes');
+  const usos = narrativasComColecao(col.id);
+  const tit = el('h1', {class: 'titulo', contenteditable: 'plaintext-only', spellcheck: 'false', onblur: e => { const t = e.target.textContent.trim(); if (t) { col.title = t; col.updated = hoje(); persist(); } else e.target.textContent = col.title; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }}, col.title);
+  const cores = el('div', {class: 'cores'}, PASTEIS.map(k => el('button', {class: col.color === k ? 'on' : '', style: {'--c': COR[k]}, title: k, onclick: () => { col.color = k; mudou(); }})));
+  c.append(el('div', {class: 'cab'},
+    el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Coleções</span>', onclick: () => ir('colecoes')}), tit,
+      el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', marginTop: '10px'}}, el('span', {class: 'cod'}, `${col.items.length} slides · em ${usos.length} narrativa${usos.length === 1 ? '' : 's'}${usos.length ? ': ' + usos.map(u => u.title).join(', ') : ''}`), cores)),
+    el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(col.items, 0), 'escuro', 'play'), bt('Exportar', () => abrirExportar(col.items, 'colecao', col.id), '', 'baixar'), bt('Duplicar', () => duplicarColecao(col.id), '', 'duplicar'))));
+  c.append(ferramentas({alvo: 'colecao', id: col.id}));
+  if (usos.length) c.append(el('p', {class: 'cod', style: {margin: '-8px 0 16px'}}, 'mudanças aqui aparecem em todas as narrativas que usam esta coleção'));
+  if (!col.items.length) { c.append(el('div', {class: 'vazio', html: '<i>coleção vazia</i>Insira HTML ou traga slides da biblioteca e das narrativas.'})); return; }
+  const seq = el('div', {class: 'seq' + (S.ui.layout === 'mosaico' ? ' mosaico' : '')});
+  col.items.forEach((sid, i) => { const nodo = linhaSlide(sid, {tipo: 'colecao', n: i + 1, col, i, key: `${col.id}:${i}:${sid}`}); nodo.classList.add('bloco'); arrastavel(nodo, col.items, i); seq.append(nodo); });
+  c.append(seq);
+}
+
+function ferramentas(ctx) {
+  const f = el('div', {class: 'ferramentas'});
+  f.append(bt('Inserir HTML', () => inserirHTML(ctx), 'p escuro', 'codigo'));
+  if (ctx.alvo === 'narrativa') {
+    f.append(bt('Da biblioteca', () => pegarDaBiblioteca(ctx), 'p', 'colecoes'), bt('De outra narrativa', () => pegarDeNarrativa(ctx), 'p', 'narrativas'));
+  } else {
+    f.append(bt('Trazer slides', () => pegarSlidesParaColecao(ctx), 'p', 'biblioteca'));
+  }
+  f.append(bt('Importar arquivos', () => abrirArquivo(ctx), 'p', 'subir'));
+  const p = el('div', {class: 'pilulas'});
+  [['lista', 'lista'], ['mosaico', 'mosaico']].forEach(([k, ic]) => p.append(el('button', {class: S.ui.layout === k ? 'on' : '', title: k, html: ICO[ic].replace('<svg', '<svg width="16" height="16"'), onclick: () => { S.ui.layout = k; mudou(); }})));
+  f.append(p);
+  return f;
+}
+
+/* ----- linha de slide ----- */
+function estadoDoSlide(s, ctx) {
+  if (!s) return [];
+  const out = [];
+  if (ctx.tipo === 'narrativa') {
+    if (s.owner === ctx.narr.id) out.push(el('span', {class: 'etq excl'}, 'exclusivo'));
+    else if (s.owner && S.narratives[s.owner]) out.push(el('span', {class: 'etq', style: {'--c': COR[S.narratives[s.owner].color]}, html: `<span class="pt"></span>vinculado · ${esc(S.narratives[s.owner].title)}`}));
+    else out.push(el('span', {class: 'etq', html: '<span class="pt"></span>vinculado · biblioteca'}));
+  }
+  if (ctx.tipo === 'colecao' || ctx.tipo === 'biblioteca') {
+    const ns = narrativasCom(s.id); if (ns.length) out.push(el('span', {class: 'etq'}, `em ${ns.length} narrativa${ns.length > 1 ? 's' : ''}`));
+  }
+  if (ctx.tipo !== 'narrativa' || !s.owner) colecoesCom(s.id).filter(cc => !ctx.col || cc.id !== ctx.col.id).forEach(cc => out.push(el('span', {class: 'etq', style: {'--c': COR[cc.color]}, html: `<span class="pt"></span>${esc(cc.title)}`})));
+  (s.tags || []).forEach(t => out.push(el('span', {class: 'etq', style: {background: 'transparent'}}, '#' + t)));
+  return out;
+}
+function linhaSlide(sid, ctx) {
+  const s = S.slides[sid];
+  const chk = el('input', {type: 'checkbox', class: 'ck', title: 'Selecionar'});
+  chk.checked = sel.has(ctx.key);
+  chk.onchange = () => { chk.checked ? sel.set(ctx.key, sid) : sel.delete(ctx.key); atualizarSelbar(); };
+  const linha = el('div', {class: 'linha', 'data-busca': s ? `${s.title} ${(s.tags || []).join(' ')}` : ''},
+    el('div', {class: 'chk'}, chk),
+    el('div', {class: 'num'}, String(ctx.n).padStart(2, '0')));
+  const th = thumb(sid); th.title = 'Editar código'; if (s) th.onclick = () => editarSlide(sid);
+  linha.append(th);
+  if (!s) { linha.append(el('div', {class: 'info'}, el('span', {class: 'cod'}, 'este slide foi apagado'), el('div', {class: 'acoes'}, ib('lixo', 'Tirar daqui', () => removerDaqui(ctx, sid), 'perigo')))); return linha; }
+
+  const titulo = el('input', {class: 't', value: s.title, 'aria-label': 'Título do slide', onchange: e => { const t = e.target.value.trim(); if (!t) { e.target.value = s.title; return toast('todo slide precisa de título'); } s.title = t; s.updated = hoje(); persist(); }});
+  const temaSel = el('select', {class: 'campo tema', title: 'Tema do slide', onchange: e => { s.theme = e.target.value; s.rev++; s.updated = hoje(); mudou(); }},
+    el('option', {value: ''}, 'sem tema'), Object.values(S.themes).map(t => el('option', {value: t.id, selected: s.theme === t.id}, t.name)));
+  const notas = el('details', {}, el('summary', {}, 'notas e tags'),
+    el('div', {style: {display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px'}},
+      el('textarea', {class: 'campo', rows: 3, placeholder: 'Notas de apresentação', onchange: e => { s.notes = e.target.value; persist(); }}, s.notes || ''),
+      el('input', {class: 'campo', placeholder: 'tags separadas por vírgula', value: (s.tags || []).join(', '), onchange: e => { s.tags = e.target.value.split(',').map(x => x.trim()).filter(Boolean); mudou(); }})));
+
+  const a = el('div', {class: 'acoes'});
+  a.append(ib('codigo', 'Editar código', () => editarSlide(sid)), ib('baixar', 'Baixar .html para editar fora', () => baixarSlideHTML(sid)), ib('subir', 'Substituir por .html editado', () => substituirSlide(sid)));
+  if (ctx.tipo === 'narrativa') {
+    a.append(ib('duplicar', 'Duplicar (cópia exclusiva)', () => { const cp = copiarSlide(s, ctx.narr.id); ctx.narr.blocks.splice(ctx.bi + 1, 0, {id: uid('b'), type: 'slide', ref: cp.id}); tocarNarrativa(ctx.narr); mudou(); }));
+    if (s.owner === ctx.narr.id) a.append(ib('promover', 'Promover para uma coleção', () => promover(sid)));
+    else a.append(ib('desvincular', 'Desvincular (vira cópia exclusiva)', () => { ctx.narr.blocks[ctx.bi].ref = copiarSlide(s, ctx.narr.id).id; tocarNarrativa(ctx.narr); toast('agora é uma cópia exclusiva'); mudou(); }));
+    a.append(ib('cima', 'Subir', () => mover(ctx.narr.blocks, ctx.bi, -1, ctx.narr)), ib('baixo', 'Descer', () => mover(ctx.narr.blocks, ctx.bi, 1, ctx.narr)));
+    a.append(ib('lixo', 'Tirar da narrativa', () => removerDaqui(ctx, sid), 'perigo'));
+  } else if (ctx.tipo === 'em-colecao') {
+    a.append(ib('desvincular', 'Desvincular só este slide', () => desvincularUm(ctx.narr, ctx.bi, sid)));
+    a.append(ib('lixo', 'Tirar só desta narrativa', () => tirarUmDoBloco(ctx.narr, ctx.bi, sid), 'perigo'));
+  } else if (ctx.tipo === 'colecao') {
+    a.append(ib('duplicar', 'Duplicar', () => { const cp = copiarSlide(s, null); ctx.col.items.splice(ctx.i + 1, 0, cp.id); mudou(); }));
+    a.append(ib('cima', 'Subir', () => mover(ctx.col.items, ctx.i, -1)), ib('baixo', 'Descer', () => mover(ctx.col.items, ctx.i, 1)));
+    a.append(ib('lixo', 'Tirar da coleção', () => removerDaqui(ctx, sid), 'perigo'));
+  } else {
+    a.append(ib('duplicar', 'Duplicar', () => { copiarSlide(s, null); mudou(); }), ib('promover', 'Pôr numa coleção', () => promover(sid)), ib('play', 'Ver', () => apresentar([sid], 0)));
+    a.append(ib('lixo', 'Apagar slide', () => confirmar('Apagar slide', `“${s.title}” sai de todas as coleções e narrativas.`, 'Apagar', () => { apagarSlide(sid); mudou(); }), 'perigo'));
+  }
+  linha.append(el('div', {class: 'info'}, titulo, el('div', {class: 'meta'}, estadoDoSlide(s, ctx), temaSel), a, notas));
+  return linha;
+}
+
+function mover(arr, i, d, narr) {
+  const j = i + d; if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  if (narr) tocarNarrativa(narr);
+  mudou();
+}
+let arrasto = null;
+function arrastavel(nodo, arr, i, alca) {
+  nodo.draggable = !alca;
+  if (alca) { alca.addEventListener('mousedown', () => nodo.draggable = true); nodo.addEventListener('dragend', () => nodo.draggable = false); }
+  nodo.addEventListener('dragstart', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; arrasto = {arr, i}; nodo.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+  nodo.addEventListener('dragend', () => { nodo.classList.remove('arrastando'); document.querySelectorAll('.alvo').forEach(x => x.classList.remove('alvo')); });
+  nodo.addEventListener('dragover', e => { if (arrasto && arrasto.arr === arr) { e.preventDefault(); nodo.classList.add('alvo'); } });
+  nodo.addEventListener('dragleave', () => nodo.classList.remove('alvo'));
+  nodo.addEventListener('drop', e => {
+    e.preventDefault(); if (!arrasto || arrasto.arr !== arr) return;
+    const [x] = arr.splice(arrasto.i, 1); arr.splice(i, 0, x); arrasto = null;
+    if (S.ui.view === 'narrativa') tocarNarrativa(S.narratives[S.ui.id]);
+    mudou();
+  });
+}
+function removerDaqui(ctx, sid) {
+  if (ctx.tipo === 'narrativa') {
+    const n = ctx.narr; n.blocks.splice(ctx.bi, 1);
+    const s = S.slides[sid];
+    if (s && s.owner === n.id) {
+      const usado = Object.values(S.narratives).some(m => slidesDaNarrativa(m).includes(sid)) || colecoesCom(sid).length;
+      if (!usado) delete S.slides[sid]; else s.owner = null;
+    }
+    tocarNarrativa(n);
+  } else if (ctx.tipo === 'colecao') ctx.col.items.splice(ctx.i, 1);
+  mudou();
+}
+function expandirBloco(n, bi) {
+  const b = n.blocks[bi]; const ids = slidesDoBloco(b);
+  const novos = ids.map(sid => ({id: uid('b'), type: 'slide', ref: sid}));
+  n.blocks.splice(bi, 1, ...novos); return novos;
+}
+function desvincularBloco(n, bi) {
+  const novos = expandirBloco(n, bi);
+  novos.forEach(b => { if (S.slides[b.ref]) b.ref = copiarSlide(S.slides[b.ref], n.id).id; });
+  tocarNarrativa(n); toast('bloco virou cópias exclusivas'); mudou();
+}
+function desvincularUm(n, bi, sid) {
+  const novos = expandirBloco(n, bi); const b = novos.find(x => x.ref === sid);
+  if (b && S.slides[sid]) b.ref = copiarSlide(S.slides[sid], n.id).id;
+  tocarNarrativa(n); toast('a coleção virou slides vinculados soltos; este agora é exclusivo', 3600); mudou();
+}
+function tirarUmDoBloco(n, bi, sid) {
+  const novos = expandirBloco(n, bi); const k = n.blocks.findIndex(x => novos.includes(x) && x.ref === sid);
+  if (k > -1) n.blocks.splice(k, 1);
+  tocarNarrativa(n); mudou();
+}
+function promover(sid) {
+  const cs = Object.values(S.collections);
+  const lista = el('div', {class: 'lista-p'});
+  const fechar = modal('Pôr numa coleção', [el('p', {}, 'O slide passa a viver na coleção e continua vinculado onde já está.'), lista], [bt('Nova coleção', () => { fechar(); novaColecao([sid], () => { toast('promovido para a nova coleção'); mudou(); }); }, 'escuro', 'mais')]);
+  if (!cs.length) lista.append(el('p', {class: 'cod'}, 'ainda não há coleções'));
+  cs.forEach(c => lista.append(el('div', {class: 'op sem-thumb'}, el('span', {class: 'etq', style: {'--c': COR[c.color]}, html: '<span class="pt"></span>'}), el('b', {}, c.title),
+    bt('Adicionar', () => { if (!c.items.includes(sid)) c.items.push(sid); S.slides[sid].owner = null; c.updated = hoje(); fechar(); toast('promovido para ' + c.title); mudou(); }, 'p'))));
+}
+
+/* ---------- inserir / editar ---------- */
+function editorPreview() {
+  const box = el('div', {class: 'thumb'});
+  const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); box.append(f); ro.observe(box);
+  return {box, set: s => f.srcdoc = compor(s)};
+}
+function editarSlide(sid) {
+  const s = S.slides[sid];
+  const titulo = el('input', {class: 'campo', value: s.title});
+  const ta = el('textarea', {class: 'campo', spellcheck: 'false'}); ta.value = s.html;
+  const temaSel = el('select', {class: 'campo'}, el('option', {value: ''}, 'sem tema'), Object.values(S.themes).map(t => el('option', {value: t.id, selected: s.theme === t.id}, t.name)));
+  const pv = editorPreview();
+  const atual = () => ({...s, html: sanitize(ta.value), theme: temaSel.value});
+  let t; const at = () => { clearTimeout(t); t = setTimeout(() => pv.set(atual()), 300); };
+  ta.oninput = at; temaSel.onchange = at; pv.set(s);
+  const usos = narrativasCom(sid).length + colecoesCom(sid).length;
+  const fechar = modal('Código do slide', [
+    el('label', {}, el('span', {class: 'versal'}, 'Título'), titulo),
+    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, el('label', {}, el('span', {class: 'versal'}, 'Tema'), temaSel),
+      el('p', {class: 'cod'}, `id ${s.id} · rev ${s.rev}${usos > 1 ? ` · usado em ${usos} lugares, a mudança vale para todos` : ''}`),
+      el('p', {class: 'cod'}, 'JavaScript é removido ao salvar; animação só em CSS.')))
+  ], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Salvar', () => {
+    const tt = titulo.value.trim(); if (!tt) return toast('todo slide precisa de título');
+    s.title = tt; s.html = sanitize(ta.value); s.theme = temaSel.value; s.rev++; s.updated = hoje();
+    fechar(); mudou(); toast('slide salvo');
+  }, 'escuro')], 'largo');
+  setTimeout(() => ta.focus(), 50);
+}
+function inserirHTML(ctx) {
+  const ta = el('textarea', {class: 'campo', spellcheck: 'false', placeholder: '<div>…</div>\n\n<!-- slide: Título do próximo -->\n<div>…</div>'});
+  const temaSel = el('select', {class: 'campo'}, el('option', {value: ''}, 'sem tema'), Object.values(S.themes).map(t => el('option', {value: t.id, selected: S.settings.defaultTheme === t.id}, t.name)));
+  const pv = editorPreview(); const info = el('p', {class: 'cod'}, '0 slides');
+  let t; const at = () => { clearTimeout(t); t = setTimeout(() => { const l = lote(ta.value); info.textContent = `${l.length} slide${l.length === 1 ? '' : 's'} detectado${l.length === 1 ? '' : 's'}`; if (l[0]) pv.set({id: 'previa', title: l[0].title || 'prévia', html: sanitize(l[0].html), theme: temaSel.value, rev: 0}); }, 300); };
+  ta.oninput = at; temaSel.onchange = at;
+  const fechar = modal('Inserir HTML', [
+    el('p', {}, el('span', {}, 'Cole um slide ou vários. Para separar, use '), el('code', {}, '<!-- slide: Título -->'), el('span', {}, '. Também aceita o JSON gira-slides.')),
+    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, info, el('label', {}, el('span', {class: 'versal'}, 'Tema para estes slides'), temaSel)))
+  ], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir', () => {
+    const txt = ta.value.trim(); if (!txt) return;
+    if (txt.startsWith('{')) { try { fechar(); return importarJSON(JSON.parse(txt), ctx); } catch (e) { return toast('JSON inválido'); } }
+    const l = lote(txt); fechar();
+    adicionarSlides(l.map(x => ({...x, theme: temaSel.value})), ctx);
+  }, 'escuro')], 'largo');
+  setTimeout(() => ta.focus(), 50);
+}
+function adicionarSlides(lista, ctx) {
+  const criados = [];
+  lista.forEach(x => {
+    const owner = ctx.alvo === 'narrativa' ? ctx.id : null;
+    const s = novoSlide({title: x.title, html: x.html, owner, theme: x.theme});
+    criados.push(s);
+    if (ctx.alvo === 'narrativa') S.narratives[ctx.id].blocks.push({id: uid('b'), type: 'slide', ref: s.id});
+    if (ctx.alvo === 'colecao') S.collections[ctx.id].items.push(s.id);
+  });
+  if (ctx.alvo === 'narrativa') tocarNarrativa(S.narratives[ctx.id]);
+  toast(`${criados.length} slide${criados.length === 1 ? '' : 's'} inserido${criados.length === 1 ? '' : 's'}`);
+  mudou();
+  return criados;
+}
+function baixarSlideHTML(sid) {
+  const s = S.slides[sid];
+  baixar(new Blob([compor(s)], {type: 'text/html'}), `${slug(s.title)}.html`);
+}
+function substituirSlide(sid) {
+  const inp = el('input', {type: 'file', accept: '.html,.htm,text/html'});
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const r = limparInjetado(await f.text());
+    if (r.id && r.id !== sid && S.slides[r.id]) return confirmar('Outro slide', `Este arquivo é do slide “${S.slides[r.id].title}”. Atualizar aquele slide?`, 'Atualizar aquele', () => aplicarRetorno(r.id, r));
+    aplicarRetorno(sid, r);
+  };
+  inp.click();
+}
+function aplicarRetorno(sid, r) {
+  const s = S.slides[sid]; s.html = r.html; if (r.theme && S.themes[r.theme]) s.theme = r.theme; s.rev++; s.updated = hoje();
+  toast(`“${s.title}” atualizado`); mudou();
+}
+
+/* ---------- pegar slides ---------- */
+function opSlide(sid, extra) {
+  const s = S.slides[sid];
+  return el('label', {class: 'op'}, extra, thumb(sid), el('b', {}, s ? s.title : '—'), el('span', {class: 'cod'}, sid));
+}
+function pegarDaBiblioteca(ctx) {
+  const n = S.narratives[ctx.id];
+  const corpo = el('div', {class: 'lista-p'});
+  const aba = {v: 'colecoes'};
+  const marcados = new Set();
+  const tabs = el('div', {class: 'pilulas'});
+  const desenha = () => {
+    tabs.innerHTML = ''; [['colecoes', 'Coleções'], ['slides', 'Slides soltos']].forEach(([k, t]) => tabs.append(el('button', {class: aba.v === k ? 'on' : '', onclick: () => { aba.v = k; desenha(); }}, t)));
+    corpo.innerHTML = '';
+    if (aba.v === 'colecoes') {
+      const cs = Object.values(S.collections);
+      if (!cs.length) corpo.append(el('p', {class: 'cod'}, 'nenhuma coleção ainda'));
+      cs.forEach(c => {
+        const de = el('select', {class: 'campo'}, c.items.map((x, i) => el('option', {value: x}, `${String(i + 1).padStart(2, '0')} · ${S.slides[x]?.title || '—'}`)));
+        const ate = el('select', {class: 'campo'}, c.items.map((x, i) => el('option', {value: x, selected: i === c.items.length - 1}, `${String(i + 1).padStart(2, '0')} · ${S.slides[x]?.title || '—'}`)));
+        const trecho = el('div', {class: 'acoes', style: {display: 'none', gridColumn: '1/-1'}}, el('span', {class: 'cod'}, 'de'), de, el('span', {class: 'cod'}, 'até'), ate,
+          bt('Inserir trecho', () => { n.blocks.push({id: uid('b'), type: 'collection', ref: c.id, range: [de.value, ate.value]}); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro'));
+        corpo.append(el('div', {class: 'op', style: {gridTemplateColumns: '120px 1fr auto'}},
+          c.items[0] ? thumb(c.items[0]) : el('div', {class: 'thumb falta'}, '—'),
+          el('div', {}, el('b', {}, c.title), el('div', {class: 'cod'}, `${c.items.length} slides`)),
+          el('div', {class: 'acoes'}, bt('Trecho…', () => trecho.style.display = trecho.style.display === 'none' ? 'flex' : 'none', 'p'),
+            bt('Inserir inteira', () => { n.blocks.push({id: uid('b'), type: 'collection', ref: c.id}); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro')),
+          trecho));
+      });
+    } else {
+      const ss = Object.values(S.slides).filter(s => !s.owner);
+      if (!ss.length) corpo.append(el('p', {class: 'cod'}, 'nenhum slide na biblioteca'));
+      ss.forEach(s => { const ck = el('input', {type: 'checkbox', class: 'ck'}); ck.checked = marcados.has(s.id); ck.onchange = () => ck.checked ? marcados.add(s.id) : marcados.delete(s.id); corpo.append(opSlide(s.id, ck)); });
+    }
+  };
+  const fechar = modal('Da biblioteca', [el('p', {}, 'Entram vinculados: se o original mudar, muda aqui também.'), tabs, corpo],
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir selecionados', () => { [...marcados].forEach(sid => n.blocks.push({id: uid('b'), type: 'slide', ref: sid})); tocarNarrativa(n); fechar(); mudou(); }, 'escuro')], 'largo');
+  desenha();
+}
+function pegarDeNarrativa(ctx) {
+  const n = S.narratives[ctx.id];
+  const marcados = new Set(); const corpo = el('div', {class: 'lista-p'});
+  const outras = Object.values(S.narratives).filter(m => m.id !== n.id);
+  if (!outras.length) corpo.append(el('p', {class: 'cod'}, 'não há outras narrativas'));
+  outras.forEach(m => {
+    corpo.append(el('div', {class: 'versal', style: {marginTop: '8px'}}, m.title));
+    [...new Set(slidesDaNarrativa(m))].forEach(sid => { if (!S.slides[sid]) return; const ck = el('input', {type: 'checkbox', class: 'ck'}); ck.onchange = () => ck.checked ? marcados.add(sid) : marcados.delete(sid); corpo.append(opSlide(sid, ck)); });
+  });
+  const fechar = modal('De outra narrativa', [el('p', {}, 'Os slides entram vinculados à narrativa de origem.'), corpo],
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir selecionados', () => { [...marcados].forEach(sid => n.blocks.push({id: uid('b'), type: 'slide', ref: sid})); tocarNarrativa(n); fechar(); mudou(); }, 'escuro')], 'largo');
+}
+function pegarSlidesParaColecao(ctx) {
+  const col = S.collections[ctx.id]; const marcados = new Set(); const corpo = el('div', {class: 'lista-p'});
+  const grupo = (titulo, ids) => { if (!ids.length) return; corpo.append(el('div', {class: 'versal', style: {marginTop: '8px'}}, titulo)); ids.forEach(sid => { const ck = el('input', {type: 'checkbox', class: 'ck'}); ck.onchange = () => ck.checked ? marcados.add(sid) : marcados.delete(sid); corpo.append(opSlide(sid, ck)); }); };
+  grupo('Biblioteca', Object.values(S.slides).filter(s => !s.owner && !col.items.includes(s.id)).map(s => s.id));
+  Object.values(S.narratives).forEach(m => grupo(m.title, Object.values(S.slides).filter(s => s.owner === m.id).map(s => s.id)));
+  if (!corpo.children.length) corpo.append(el('p', {class: 'cod'}, 'nenhum slide disponível'));
+  const fechar = modal('Trazer slides', [el('p', {}, 'Slides exclusivos de narrativas são promovidos para esta coleção e continuam vinculados lá.'), corpo],
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Adicionar', () => { [...marcados].forEach(sid => { col.items.push(sid); S.slides[sid].owner = null; }); col.updated = hoje(); fechar(); mudou(); }, 'escuro')], 'largo');
+}
+
+/* ---------- arquivos ---------- */
+let ctxArquivo = null;
+function abrirArquivo(ctx) { ctxArquivo = ctx || null; $('#arquivo').value = ''; $('#arquivo').click(); }
+$('#arquivo').addEventListener('change', async e => {
+  const fs = [...e.target.files]; const ctx = ctxArquivo || {alvo: 'biblioteca'};
+  const novos = []; let atualizados = 0;
+  for (const f of fs) {
+    const txt = await f.text();
+    if (/\.json$/i.test(f.name) || txt.trim().startsWith('{')) { try { importarJSON(JSON.parse(txt), ctx); } catch (err) { toast(`${f.name}: JSON inválido`); } continue; }
+    const r = limparInjetado(txt);
+    if (r.id && S.slides[r.id]) { const s = S.slides[r.id]; s.html = r.html; if (r.theme && S.themes[r.theme]) s.theme = r.theme; s.rev++; s.updated = hoje(); atualizados++; }
+    else novos.push({title: r.title || f.name.replace(/\.html?$/i, ''), html: r.html, theme: r.theme && S.themes[r.theme] ? r.theme : undefined});
+  }
+  if (novos.length) adicionarSlides(novos, ctx);
+  if (atualizados) { toast(`${atualizados} slide${atualizados > 1 ? 's' : ''} atualizado${atualizados > 1 ? 's' : ''} pelo id`); mudou(); }
+});
+
+/* ---------- JSON ---------- */
+function envelope(kind, parte) { return {schema: 'gira-slides', version: 1, kind, exported: hoje(), ...parte}; }
+function temasDe(slides) { const t = {}; slides.forEach(s => { if (s.theme && S.themes[s.theme]) t[s.theme] = S.themes[s.theme]; }); return t; }
+function pacoteBiblioteca() { const {themes, slides, collections, narratives} = clone(S); return envelope('library', {themes, slides, collections, narratives}); }
+function pacoteColecao(cid) {
+  const c = S.collections[cid]; const slides = {}; c.items.forEach(x => { if (S.slides[x]) slides[x] = S.slides[x]; });
+  return envelope('collection', clone({themes: temasDe(Object.values(slides)), slides, collections: {[cid]: c}}));
+}
+function pacoteNarrativa(nid) {
+  const n = S.narratives[nid]; const slides = {}, collections = {};
+  n.blocks.forEach(b => { if (b.type === 'collection' && S.collections[b.ref]) { collections[b.ref] = S.collections[b.ref]; S.collections[b.ref].items.forEach(x => { if (S.slides[x]) slides[x] = S.slides[x]; }); } else if (S.slides[b.ref]) slides[b.ref] = S.slides[b.ref]; });
+  return envelope('narrative', clone({themes: temasDe(Object.values(slides)), slides, collections, narratives: {[nid]: n}}));
+}
+function pacoteSelecao(ids, titulo = 'Seleção') {
+  const slides = {}; ids.forEach(x => { if (S.slides[x]) slides[x] = {...clone(S.slides[x]), owner: null}; });
+  const cid = uid('c');
+  return envelope('collection', {themes: clone(temasDe(Object.values(slides))), slides, collections: {[cid]: {id: cid, title: titulo, color: 'violeta', items: [...new Set(ids)], updated: hoje()}}});
+}
+function importarJSON(obj, ctx = {alvo: 'biblioteca'}) {
+  if (!obj || obj.schema !== 'gira-slides') return toast('arquivo não é gira-slides');
+  const inc = {themes: obj.themes || {}, slides: obj.slides || {}, collections: obj.collections || {}, narratives: obj.narratives || {}};
+  if (obj.slide) inc.slides[obj.slide.id || uid('s')] = obj.slide;
+  // normaliza
+  Object.entries(inc.slides).forEach(([k, s]) => { s.id = s.id || k; s.title = (s.title || '').trim() || tituloDe(s.html || ''); s.html = sanitize(s.html || ''); s.rev = s.rev || 1; s.tags = s.tags || []; s.notes = s.notes || ''; s.owner = s.owner || null; });
+  Object.entries(inc.collections).forEach(([k, c]) => { c.id = c.id || k; c.items = c.items || []; c.color = c.color || 'violeta'; });
+  Object.entries(inc.narratives).forEach(([k, n]) => { n.id = n.id || k; n.blocks = (n.blocks || []).map(b => ({id: b.id || uid('b'), ...b})); n.color = n.color || 'rosa'; });
+  const conflitos = [...Object.keys(inc.slides).filter(k => S.slides[k]), ...Object.keys(inc.collections).filter(k => S.collections[k]), ...Object.keys(inc.narratives).filter(k => S.narratives[k])];
+  const aplicar = modo => {
+    if (modo === 'copia') {
+      const mapa = {};
+      conflitos.forEach(k => mapa[k] = uid(k.split('_')[0] || 'x'));
+      const m = k => mapa[k] || k;
+      const re = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [m(k), {...v, id: m(k)}]));
+      inc.slides = re(inc.slides); inc.collections = re(inc.collections); inc.narratives = re(inc.narratives);
+      Object.values(inc.slides).forEach(s => s.owner = s.owner ? m(s.owner) : null);
+      Object.values(inc.collections).forEach(c => c.items = c.items.map(m));
+      Object.values(inc.narratives).forEach(n => n.blocks.forEach(b => { b.ref = m(b.ref); if (b.range) b.range = b.range.map(m); }));
+    }
+    Object.assign(S.themes, inc.themes); Object.assign(S.slides, inc.slides); Object.assign(S.collections, inc.collections); Object.assign(S.narratives, inc.narratives);
+    // dentro de uma narrativa: slides e coleções importados entram nela
+    if (ctx.alvo === 'narrativa' && S.narratives[ctx.id] && !Object.keys(inc.narratives).length) {
+      const n = S.narratives[ctx.id];
+      const cols = Object.values(inc.collections);
+      if (cols.length) cols.forEach(c => n.blocks.push({id: uid('b'), type: 'collection', ref: c.id}));
+      else Object.values(inc.slides).forEach(s => { s.owner = n.id; n.blocks.push({id: uid('b'), type: 'slide', ref: s.id}); });
+      tocarNarrativa(n);
+    } else if (ctx.alvo === 'colecao' && S.collections[ctx.id] && !Object.keys(inc.collections).length) {
+      Object.values(inc.slides).forEach(s => { s.owner = null; S.collections[ctx.id].items.push(s.id); });
+    }
+    const q = Object.keys(inc.slides).length;
+    toast(`importado: ${q} slides · ${Object.keys(inc.collections).length} coleções · ${Object.keys(inc.narratives).length} narrativas`, 3400);
+    mudou();
+  };
+  if (!conflitos.length) return aplicar('novo');
+  const fechar = modal('Já existe', [el('p', {}, `${conflitos.length} item${conflitos.length > 1 ? 's' : ''} deste arquivo já existe${conflitos.length > 1 ? 'm' : ''} aqui (mesmo id). Substituir atualiza onde estiver vinculado; importar como cópia cria itens novos.`)],
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Importar como cópia', () => { fechar(); aplicar('copia'); }), bt('Substituir', () => { fechar(); aplicar('substituir'); }, 'escuro')]);
+}
+
+/* ---------- exportar ---------- */
+let dlNs;
+async function baixar(blob, nome) {
+  // no artifact do Claude, downloads passam pela capacidade 'downloads'; fora dele, link comum
+  if (window.claude && window.claude.use) {
+    try { dlNs ??= await window.claude.use('downloads'); } catch (e) { dlNs = null; }
+    if (dlNs) { try { await dlNs.save({filename: nome, data: blob}); return; } catch (e) { if (e && e.code === 'declined') return; if (e && e.code !== 'unavailable') { toast('não deu para baixar: ' + (e.message || e.code)); return; } } }
+  }
+  const a = el('a', {href: URL.createObjectURL(blob), download: nome}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const libs = {};
+function lib(src) { return libs[src] ||= new Promise((ok, erro) => { const s = el('script', {src}); s.onload = ok; s.onerror = () => { delete libs[src]; erro(new Error('não carregou ' + src)); }; document.head.append(s); }); }
+const LIB = {h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'};
+
+async function capturar(sid, escala = 1) {
+  await lib(LIB.h2c);
+  const s = S.slides[sid];
+  const f = el('iframe', {style: {position: 'fixed', left: '-30000px', top: '0', width: W + 'px', height: H + 'px', border: '0'}});
+  document.body.append(f);
+  await new Promise(ok => { f.onload = ok; f.srcdoc = compor(s); });
+  const d = f.contentDocument;
+  try { await Promise.race([d.fonts.ready, new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
+  await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 5000); })));
+  await new Promise(r => setTimeout(r, 120));
+  const canvas = await html2canvas(d.documentElement, {width: W, height: H, windowWidth: W, windowHeight: H, scale: escala, useCORS: true, backgroundColor: '#ffffff', logging: false});
+  f.remove();
+  return canvas;
+}
+function abrirExportar(ids, tipo, id) {
+  ids = ids.filter(x => S.slides[x]);
+  const nome = tipo === 'narrativa' ? S.narratives[id].title : tipo === 'colecao' ? S.collections[id].title : 'selecao';
+  const escala = el('select', {class: 'campo'}, el('option', {value: '1'}, 'HD · 1920×1080'), el('option', {value: '2'}, '4K · 3840×2160'));
+  const prog = el('p', {class: 'cod'}, `${ids.length} slides`);
+  const rodar = async (fn) => { try { await fn(); } catch (e) { console.error(e); toast('não deu para exportar: ' + e.message, 4000); } };
+  const fechar = modal('Exportar', [
+    el('p', {}, `“${nome}”`),
+    el('label', {}, el('span', {class: 'versal'}, 'Resolução do PDF e das imagens'), escala),
+    el('div', {class: 'lista-p'},
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.baixar}), el('div', {}, el('b', {}, 'PDF'), el('div', {class: 'cod'}, 'uma página por slide, em imagem')), bt('Baixar', () => rodar(() => exportarPDF(ids, nome, +escala.value, prog)), 'p escuro')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.mosaico}), el('div', {}, el('b', {}, 'Imagens PNG'), el('div', {class: 'cod'}, '.zip, uma por slide · para levar ao Google Slides')), bt('Baixar', () => rodar(() => exportarPNG(ids, nome, +escala.value, prog)), 'p')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.codigo}), el('div', {}, el('b', {}, 'Sequência de HTML'), el('div', {class: 'cod'}, '.zip com um arquivo por slide e index.html para apresentar')), bt('Baixar', () => rodar(() => exportarHTML(ids, nome, tipo, id)), 'p')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.json}), el('div', {}, el('b', {}, 'Estrutura .json'), el('div', {class: 'cod'}, 'gira-slides, para importar aqui ou guardar')), bt('Baixar', () => {
+        const p = tipo === 'narrativa' ? pacoteNarrativa(id) : tipo === 'colecao' ? pacoteColecao(id) : pacoteSelecao(ids);
+        baixar(new Blob([JSON.stringify(p, null, 2)], {type: 'application/json'}), `${slug(nome)}.json`);
+      }, 'p'))),
+    prog
+  ], [bt('Fechar', () => fechar(), 'fantasma')]);
+}
+async function exportarPDF(ids, nome, escala, prog) {
+  await lib(LIB.pdf);
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF({orientation: 'landscape', unit: 'px', format: [W, H], hotfixes: ['px_scaling'], compress: true});
+  for (let i = 0; i < ids.length; i++) {
+    prog.textContent = `capturando ${i + 1} de ${ids.length}…`;
+    const c = await capturar(ids[i], escala);
+    if (i) pdf.addPage([W, H], 'landscape');
+    pdf.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, W, H, undefined, 'FAST');
+  }
+  await baixar(pdf.output('blob'), `${slug(nome)}.pdf`); prog.textContent = 'PDF pronto'; toast('PDF baixado');
+}
+async function exportarPNG(ids, nome, escala, prog) {
+  await lib(LIB.zip);
+  const z = new JSZip();
+  for (let i = 0; i < ids.length; i++) {
+    prog.textContent = `capturando ${i + 1} de ${ids.length}…`;
+    const c = await capturar(ids[i], escala);
+    const b = await new Promise(r => c.toBlob(r, 'image/png'));
+    z.file(`${String(i + 1).padStart(2, '0')}-${slug(S.slides[ids[i]].title)}.png`, b);
+  }
+  await baixar(await z.generateAsync({type: 'blob'}), `${slug(nome)}-png.zip`); prog.textContent = 'imagens prontas'; toast('imagens baixadas');
+}
+async function exportarHTML(ids, nome, tipo, id) {
+  await lib(LIB.zip);
+  const z = new JSZip(); const arquivos = [];
+  ids.forEach((sid, i) => { const s = S.slides[sid]; const f = `${String(i + 1).padStart(2, '0')}-${slug(s.title)}.html`; arquivos.push({f, t: s.title, n: s.notes || ''}); z.file(f, compor(s)); });
+  z.file('index.html', apresentadorHTML(nome, arquivos));
+  const p = tipo === 'narrativa' ? pacoteNarrativa(id) : tipo === 'colecao' ? pacoteColecao(id) : pacoteSelecao(ids);
+  z.file(`${slug(nome)}.json`, JSON.stringify(p, null, 2));
+  await baixar(await z.generateAsync({type: 'blob'}), `${slug(nome)}-html.zip`); toast('HTML baixado');
+}
+function apresentadorHTML(nome, arquivos) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title>
+<style>html,body{margin:0;height:100%;background:#0d100e;overflow:hidden}#t{position:absolute;left:50%;top:50%;width:1920px;height:1080px;border:0;background:#fff;transform-origin:center}#c{position:fixed;right:18px;bottom:14px;font:13px "Courier New",monospace;color:#fbf8f4;opacity:.6}</style></head>
+<body><iframe id="t" title="slide"></iframe><div id="c"></div>
+<script>
+const A=${JSON.stringify(arquivos.map(a => a.f))};let i=0;const t=document.getElementById('t'),c=document.getElementById('c');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);t.style.transform='translate(-50%,-50%) scale('+s+')'}
+function go(n){i=Math.max(0,Math.min(A.length-1,n));t.src=A[i];c.textContent=(i+1)+' / '+A.length;location.hash=i+1}
+addEventListener('resize',fit);addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))go(i+1);if(['ArrowLeft','PageUp'].includes(e.key))go(i-1);if(e.key==='f')document.documentElement.requestFullscreen?.()});
+addEventListener('click',e=>go(e.clientX>innerWidth/2?i+1:i-1));fit();go((parseInt(location.hash.slice(1))||1)-1);
+<\/script></body></html>`;
+}
+
+/* ---------- apresentar ---------- */
+function apresentar(ids, ini = 0) {
+  ids = ids.filter(x => S.slides[x]); if (!ids.length) return toast('nada para apresentar');
+  let i = ini;
+  const f = el('iframe', {sandbox: 'allow-same-origin', title: 'slide'});
+  const tela = el('div', {class: 'tela'}, f);
+  const cont = el('span', {});
+  const notas = el('div', {class: 'notas'});
+  const palco = el('div', {class: 'palco', tabindex: '0'}, tela, notas,
+    el('div', {class: 'hud'}, cont, ib('notas', 'Notas (N)', () => palco.classList.toggle('com-notas')), ib('tela', 'Tela cheia (F)', () => palco.requestFullscreen?.()), ib('fechar', 'Sair (Esc)', sair)));
+  const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); tela.style.transform = `scale(${s})`; };
+  const ir2 = n => { i = Math.max(0, Math.min(ids.length - 1, n)); const s = S.slides[ids[i]]; f.srcdoc = compor(s); cont.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ids.length).padStart(2, '0')}`; notas.textContent = s.notes || 'sem notas'; };
+  const tecla = e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir2(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ir2(i - 1); }
+    else if (e.key === 'Escape' && !document.fullscreenElement) sair();
+    else if (e.key.toLowerCase() === 'n') palco.classList.toggle('com-notas');
+    else if (e.key.toLowerCase() === 'f') palco.requestFullscreen?.();
+    else if (e.key === 'Home') ir2(0); else if (e.key === 'End') ir2(ids.length - 1);
+  };
+  function sair() { removeEventListener('keydown', tecla, true); removeEventListener('resize', fit); if (document.fullscreenElement) document.exitFullscreen?.(); palco.remove(); }
+  palco.addEventListener('click', e => { if (e.target.closest('.hud')) return; ir2(e.clientX > innerWidth / 2 ? i + 1 : i - 1); });
+  addEventListener('keydown', tecla, true); addEventListener('resize', fit);
+  document.body.append(palco); fit(); ir2(i); palco.focus();
+}
+
+/* ---------- publicadas ---------- */
+let pubCache = {lista: null, aberta: null};
+function vPublicadas(c) {
+  c.append(cabecalho('Publicadas', 'narrativas que você sobe no site', bt('Endereço da lista', abrirAjustes, '', 'ajustes')));
+  const url = S.settings.publishedIndex;
+  if (!url) { c.append(el('div', {class: 'vazio', html: '<i>nenhum endereço ainda</i>Em Ajustes, coloque o endereço do <code>index.json</code> das narrativas publicadas no GitHub. Elas aparecem aqui só para leitura.'})); return; }
+  const g = el('div', {class: 'grade'}, el('p', {class: 'cod'}, 'carregando…'));
+  c.append(g);
+  const mostrar = lista => {
+    g.innerHTML = '';
+    if (!lista.length) g.append(el('div', {class: 'vazio'}, 'a lista está vazia'));
+    lista.forEach((p, k) => g.append(el('article', {class: 'cartao', style: {'--c': COR[PASTEIS[k % 5]]}, 'data-busca': p.title || '', onclick: () => abrirPublicada(p)},
+      el('h3', {}, p.title || p.url), p.description ? el('p', {style: {margin: '0 4px', color: 'var(--suave)'}}, p.description) : null,
+      el('div', {class: 'pe'}, el('span', {class: 'cod'}, 'só leitura'), el('span', {class: 'mi', html: ICO.abrir})))));
+  };
+  if (pubCache.lista && pubCache.url === url) return mostrar(pubCache.lista);
+  fetch(url, {cache: 'no-cache'}).then(r => r.json()).then(j => {
+    const lista = Array.isArray(j) ? j : j.narratives && Array.isArray(j.narratives) ? j.narratives : j.schema === 'gira-slides' ? [{title: 'Biblioteca publicada', url, inline: j}] : [];
+    pubCache = {lista, url}; mostrar(lista);
+  }).catch(() => { g.innerHTML = ''; g.append(el('div', {class: 'vazio', html: '<i>não deu para ler a lista</i>Confira o endereço em Ajustes.'})); });
+}
+async function abrirPublicada(p) {
+  try {
+    const base = new URL(S.settings.publishedIndex, location.href);
+    const j = p.inline || await (await fetch(new URL(p.url, base), {cache: 'no-cache'})).json();
+    pubCache.aberta = {meta: p, dados: j}; S.ui.view = 'publicada'; render();
+  } catch (e) { toast('não deu para abrir esta narrativa'); }
+}
+function vPublicada(c) {
+  const a = pubCache.aberta; if (!a) return ir('publicadas');
+  const d = a.dados; const ns = Object.values(d.narratives || {});
+  const slidesPub = d.slides || {};
+  let ids = [];
+  if (ns[0]) ns[0].blocks.forEach(b => { if (b.type === 'slide') ids.push(b.ref); else { const col = (d.collections || {})[b.ref]; if (col) ids.push(...col.items); } });
+  else Object.values(d.collections || {}).forEach(col => ids.push(...col.items));
+  if (!ids.length) ids = Object.keys(slidesPub);
+  const temp = id => ({...slidesPub[id], theme: slidesPub[id]?.theme});
+  const temasAntes = S.themes;
+  c.append(el('div', {class: 'cab'}, el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Publicadas</span>', onclick: () => ir('publicadas')}), el('h1', {class: 'titulo'}, ns[0]?.title || a.meta.title || 'Publicada'), el('p', {class: 'sub'}, 'só leitura · atualiza quando o arquivo muda no site')),
+    el('div', {class: 'acoes'}, bt('Apresentar', () => { trazerTemporario(d); apresentar(ids, 0); }, 'escuro', 'play'), bt('Importar para editar', () => importarJSON(clone(d)), '', 'baixar'))));
+  trazerTemporario(d);
+  const seq = el('div', {class: 'seq mosaico'});
+  ids.forEach((sid, i) => { if (!S.slides[sid]) return; seq.append(el('div', {class: 'linha'}, el('div', {class: 'chk'}), el('div', {class: 'num'}, String(i + 1).padStart(2, '0')), thumb(sid), el('div', {class: 'info'}, el('b', {style: {fontWeight: 500}}, S.slides[sid].title)))); });
+  c.append(seq);
+}
+// slides publicados entram em memória (não salvos) para miniatura e apresentação
+function trazerTemporario(d) {
+  Object.entries(d.themes || {}).forEach(([k, t]) => { if (!S.themes[k]) S.themes[k] = t; });
+  Object.entries(d.slides || {}).forEach(([k, s]) => { if (!S.slides[k]) { const x = {...s, id: k, html: sanitize(s.html || ''), _pub: true}; Object.defineProperty(S.slides, k, {value: x, enumerable: false, configurable: true, writable: true}); } });
+}
+
+/* ---------- ajustes ---------- */
+function abrirAjustes() {
+  const lista = el('div', {class: 'lista-p'});
+  const desenha = () => {
+    lista.innerHTML = '';
+    const ts = Object.values(S.themes);
+    if (!ts.length) lista.append(el('p', {class: 'cod'}, 'nenhum tema'));
+    ts.forEach(t => lista.append(el('div', {class: 'op sem-thumb'}, el('span', {class: 'cod'}, t.id), el('div', {}, el('b', {}, t.name), el('div', {class: 'cod'}, isUrl(t.css) ? t.css : 'CSS próprio')),
+      el('div', {class: 'acoes'}, ib('codigo', 'Editar tema', () => editarTema(t, desenha)), ib('lixo', 'Remover tema', () => { delete S.themes[t.id]; Object.values(S.slides).forEach(s => { if (s.theme === t.id) s.theme = ''; }); if (S.settings.defaultTheme === t.id) S.settings.defaultTheme = ''; persist(); desenha(); }, 'perigo')))));
+    padrao.innerHTML = ''; padrao.append(el('option', {value: ''}, 'sem tema'), ...Object.values(S.themes).map(t => el('option', {value: t.id, selected: S.settings.defaultTheme === t.id}, t.name)));
+  };
+  const padrao = el('select', {class: 'campo', onchange: e => { S.settings.defaultTheme = e.target.value; persist(); }});
+  const pub = el('input', {class: 'campo', placeholder: 'https://gira.guru/…/publicadas/index.json', value: S.settings.publishedIndex || '', onchange: e => { S.settings.publishedIndex = e.target.value.trim(); pubCache = {}; persist(); }});
+  const fechar = modal('Ajustes', [
+    el('div', {class: 'versal'}, 'Temas'), el('p', {}, 'Um tema é um conjunto de variáveis CSS e fontes: um endereço de .css no site ou CSS colado aqui. Cada slide escolhe o seu, ou nenhum.'),
+    lista, el('div', {class: 'acoes'}, bt('Novo tema', () => editarTema(null, desenha), 'p', 'mais')),
+    el('label', {}, el('span', {class: 'versal'}, 'Tema padrão para slides novos'), padrao),
+    el('label', {}, el('span', {class: 'versal'}, 'Lista de narrativas publicadas'), pub),
+    el('p', {class: 'cod'}, 'tudo fica salvo neste navegador · baixe o .json como backup'),
+    el('div', {class: 'acoes'}, bt('Baixar tudo (.json)', () => baixarTudo(), 'p', 'json'), bt('Apagar tudo deste navegador', () => confirmar('Apagar tudo', 'Remove narrativas, coleções, slides e temas deste navegador. Baixe o .json antes se quiser guardar.', 'Apagar tudo', () => { S = novoEstado(); fechar(); mudou(); }), 'p perigo'))
+  ], [bt('Pronto', () => { fechar(); render(); }, 'escuro')]);
+  desenha();
+}
+function editarTema(t, depois) {
+  const nome = el('input', {class: 'campo', value: t?.name || '', placeholder: 'Nome'});
+  const id = el('input', {class: 'campo', value: t?.id || '', placeholder: 'id-curto', disabled: !!t});
+  const css = el('textarea', {class: 'campo', rows: 12, style: {fontFamily: 'var(--mono)', fontSize: '13px'}, placeholder: 'https://…/tema.css  ou  :root{--cor:#…} @import url(…);'}); css.value = t?.css || '';
+  const fechar = modal(t ? 'Editar tema' : 'Novo tema', [el('label', {}, el('span', {class: 'versal'}, 'Nome'), nome), el('label', {}, el('span', {class: 'versal'}, 'id'), id), el('label', {}, el('span', {class: 'versal'}, 'Endereço do .css ou CSS'), css)],
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Salvar', () => {
+      const k = t?.id || slug(id.value || nome.value); if (!nome.value.trim() || !k) return toast('dê um nome ao tema');
+      S.themes[k] = {id: k, name: nome.value.trim(), css: css.value};
+      Object.values(S.slides).forEach(s => { if (s.theme === k) s.rev++; });
+      persist(); fechar(); depois && depois(); render();
+    }, 'escuro')]);
+}
+function baixarTudo() { baixar(new Blob([JSON.stringify(pacoteBiblioteca(), null, 2)], {type: 'application/json'}), `gira-slides-${new Date().toISOString().slice(0, 10)}.json`); }
+
+/* ---------- modais ---------- */
+function modal(titulo, conteudo, botoes = [], cls = '') {
+  const v = el('div', {class: 'veu'});
+  const m = el('div', {class: 'modal ' + cls, role: 'dialog', 'aria-modal': 'true'},
+    el('header', {}, el('h2', {}, titulo), ib('fechar', 'Fechar', () => fechar())),
+    el('div', {class: 'mc'}, conteudo), el('footer', {}, botoes));
+  v.append(m);
+  const esc2 = e => { if (e.key === 'Escape') fechar(); };
+  function fechar() { v.remove(); removeEventListener('keydown', esc2); }
+  v.addEventListener('mousedown', e => { if (e.target === v) fechar(); });
+  addEventListener('keydown', esc2);
+  document.body.append(v);
+  return fechar;
+}
+function pedirTexto(titulo, rotulo, valor, ok) {
+  const inp = el('input', {class: 'campo', value: valor, onkeydown: e => { if (e.key === 'Enter') feito(); }});
+  const feito = () => { const t = inp.value.trim(); if (!t) return toast('precisa de um título'); fechar(); ok(t); };
+  const fechar = modal(titulo, [el('label', {}, el('span', {class: 'versal'}, rotulo), inp)], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Criar', feito, 'escuro')]);
+  setTimeout(() => inp.focus(), 30);
+}
+function confirmar(titulo, texto, acao, ok) {
+  const fechar = modal(titulo, [el('p', {}, texto)], [bt('Cancelar', () => fechar(), 'fantasma'), bt(acao, () => { fechar(); ok(); }, 'escuro')]);
+}
+
+/* ---------- semente ---------- */
+const TEMA_OCP = `@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5/index.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/cormorant-garamond@5/wght-italic.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css");
+:root{
+  --papel:#fbf8f4;--tinta:#141414;--mata:#1b211d;
+  --rosa:#ffc4e1;--rosa-vivo:#ff3d9a;--rosa-tipo:#b0105f;
+  --ouro:#ffe78f;--ouro-vivo:#ffc414;--ouro-tipo:#7a5800;
+  --turquesa:#9ff4ef;--turquesa-vivo:#00d2d3;--turquesa-tipo:#00626a;
+  --violeta:#e0c9ff;--violeta-vivo:#a855ff;--violeta-tipo:#6420c8;
+  --cobalto:#c7d0ff;--cobalto-vivo:#2a3cff;--cobalto-tipo:#1a2ad6;
+  --grotesca:"Instrument Sans Variable","Instrument Sans",Arial,sans-serif;
+  --serifa:"Cormorant Garamond Variable","Cormorant Garamond",Georgia,serif;
+  --mono:"Courier Prime","Courier New",monospace;
+}
+body{font-family:var(--grotesca);color:var(--tinta);background:var(--papel)}
+.codigo{font:400 22px/1.3 var(--mono)}
+.alt{font-family:var(--serifa);font-style:italic;font-weight:300}`;
+function semear() {
+  S = novoEstado();
+  S.themes['outra-coisa'] = {id: 'outra-coisa', name: 'Outra Coisa é Possível', css: TEMA_OCP};
+  S.settings.defaultTheme = 'outra-coisa';
+  const capa = `<div style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="display:flex;flex-direction:column">${['rosa-vivo','ouro-vivo','turquesa-vivo','violeta-vivo','cobalto-vivo','rosa'].map(c => `<i style="height:8px;background:var(--${c})"></i>`).join('')}</div>
+  <section style="flex:1;background:var(--ouro);padding:56px 96px;display:flex;flex-direction:column;justify-content:space-between">
+    <span class="codigo">T0 · 01</span>
+    <h1 style="margin:0;font:500 200px/.86 var(--grotesca);letter-spacing:-.05em">Outra Coisa</h1>
+  </section>
+  <section style="height:330px;background:var(--rosa);padding:0 96px 64px;display:flex;align-items:flex-end;justify-content:space-between">
+    <h2 class="alt" style="margin:0;font-size:150px;line-height:.9">é Possível</h2>
+    <span style="font:500 18px/1.3 var(--grotesca);letter-spacing:.12em;text-transform:uppercase">Alternate Timelines<br>for Business Ventures</span>
+  </section>
+</div>`;
+  const tese = `<div style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <section style="height:420px;background:var(--turquesa);padding:56px 96px;display:flex;flex-direction:column;justify-content:space-between">
+    <span class="codigo">T0 · linha atual</span>
+    <h2 style="margin:0;font:500 96px/.95 var(--grotesca);letter-spacing:-.04em">O modelo de negócio de hoje</h2>
+  </section>
+  <div style="height:64px;background:linear-gradient(180deg,var(--turquesa),#c6e0f8 50%,var(--violeta))"></div>
+  <section style="flex:1;background:var(--violeta);padding:56px 96px;display:flex;flex-direction:column;justify-content:space-between">
+    <span class="codigo">T+1 · linha alternativa</span>
+    <h2 class="alt" style="margin:0;font-size:120px;line-height:.92">é só uma das suas linhas do tempo</h2>
+  </section>
+</div>`;
+  const fecho = `<div style="position:absolute;inset:0;background:var(--mata);color:var(--papel);padding:72px 96px;display:flex;flex-direction:column;justify-content:space-between">
+  <span class="codigo" style="color:var(--ouro-vivo)">T+∞ · fecho</span>
+  <div>
+    <h2 style="margin:0;font:500 160px/.9 var(--grotesca);letter-spacing:-.05em;color:var(--ouro-vivo)">Outra coisa</h2>
+    <h2 class="alt" style="margin:0;font-size:160px;line-height:.9;color:var(--rosa-vivo)">é possível</h2>
+  </div>
+</div>`;
+  const nid = 'n_exemplo';
+  const a = novoSlide({title: 'Capa · Outra Coisa é Possível', html: capa, owner: null});
+  const b = novoSlide({title: 'A tese', html: tese, owner: null});
+  const f = novoSlide({title: 'Fecho em neon', html: fecho, owner: nid});
+  S.collections['c_aberturas'] = {id: 'c_aberturas', title: 'Aberturas', color: 'ouro', items: [a.id, b.id], updated: hoje()};
+  S.narratives[nid] = {id: nid, title: 'Narrativa de exemplo', color: 'rosa', updated: hoje(), blocks: [{id: uid('b'), type: 'collection', ref: 'c_aberturas'}, {id: uid('b'), type: 'slide', ref: f.id}]};
+  salvar();
+}
+
+/* ---------- início ---------- */
+S = carregar();
+if (!S || S.schema !== 'gira-slides') semear();
+S.ui ||= {view: 'narrativas', id: null, layout: 'lista'};
+S.settings ||= {publishedIndex: '', defaultTheme: ''};
+$('#btImportar').innerHTML = ICO.subir + '<span>Importar</span>';
+$('#btImportar').onclick = () => abrirArquivo(S.ui.view === 'narrativa' ? {alvo: 'narrativa', id: S.ui.id} : S.ui.view === 'colecao' ? {alvo: 'colecao', id: S.ui.id} : {alvo: 'biblioteca'});
+$('#btBaixarTudo').innerHTML = ICO.json + '<span>Baixar .json</span>';
+$('#btBaixarTudo').onclick = baixarTudo;
+$('#busca').addEventListener('input', aplicarBusca);
+if (S.ui.view === 'publicada') S.ui.view = 'publicadas';
+render();
+</script>
+</body>
+</html>
