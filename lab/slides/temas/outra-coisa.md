@@ -7,7 +7,7 @@ Base: o DS Outra Coisa é Possível (momentos de cor chapada, passagens, pares, 
 
 ## Formato de entrega
 - Lote para "Inserir HTML": cada slide começa com `<!-- slide: Título do slide -->`.
-- Cada slide é um fragmento HTML para uma tela fixa de 1920×1080: `<div class="s" data-formula="…" style="position:absolute;inset:0;background:…">…</div>`.
+- Cada slide é um fragmento HTML para uma tela fixa de 1920×1080. Começa com `<link rel="stylesheet" href="https://gira.guru/lab/slides/temas/outra-coisa.css">` (o slide carrega o tema sozinho, mesmo se o tema do criador estiver desatualizado) e segue com `<div class="s" data-formula="…" style="position:absolute;inset:0;background:…">…</div>`.
 - Todo slide tem título. Um título grande por slide.
 - Sem JavaScript; animação só em CSS.
 - Sem `oklch()`, `color-mix()` ou `in oklch` (quebram o PDF): gradientes comuns com paradas intermediárias em hex.
