@@ -7,7 +7,7 @@ description: Cria slides 1920×1080 em HTML no design system Outra Coisa é Poss
 
 Você monta slides para o criador de slides da gira (gira.guru/lab/slides/). Cada slide é um fragmento HTML numa tela fixa de 1920×1080, que puxa o tema `outra-coisa` por link. O criador mostra o slide num iframe isolado e exporta PDF/PNG por captura com html2canvas: tudo que está aqui existe para o slide sair igual na tela e no PDF.
 
-Exemplos testados (31 slides, tela e PDF): `references/exemplos.html` (também em https://gira.guru/lab/slides/skills/outra-coisa/exemplos.html). Leia os que se parecem com o pedido antes de escrever.
+Exemplos testados (33 slides, tela e PDF): `references/exemplos.html` (também em https://gira.guru/lab/slides/skills/outra-coisa/exemplos.html). Leia os que se parecem com o pedido antes de escrever.
 
 ## 1. Formato de entrega
 
@@ -21,7 +21,7 @@ Um bloco de texto para colar em "Inserir HTML". Cada slide:
 </div>
 ```
 
-- Todo slide tem título no comentário `<!-- slide: … -->`.
+- Todo slide começa com o comentário exatamente assim: `<!-- slide: Título do slide -->`. Sem a palavra `slide:` o criador não separa os slides nem lê o título (`<!-- Por que pós-IA? -->` está errado).
 - O `<link>` vai em todo slide: ele traz fontes, cores e classes, mesmo que o tema salvo no criador esteja velho.
 - Sem `<html>`, `<head>`, `<body>`, sem JavaScript.
 - Entregue como arquivo `.txt`, um slide depois do outro, separados por uma linha em branco.
@@ -31,7 +31,7 @@ Um bloco de texto para colar em "Inserir HTML". Cada slide:
 
 - 1920×1080. **Área de segurança de 64px em todas as bordas**: todo texto, código, logo e informação fica dentro do retângulo de 1792×952 que começa em (64, 64). Só campos de cor, imagens, passagens e feixes sangram até a borda.
 - O logo do laborateliê é aplicado pela narrativa no canto inferior esquerdo, dentro da margem. Nunca ponha a fagulha no slide.
-- Margem de conteúdo: 96px de cada lado de toda célula (também a partir de um corte interno).
+- Margem de conteúdo: 96px de cada lado de toda célula (também a partir de um corte interno). Fios, cabeço e pé começam em x=96, não em 64: 64 é só o limite de segurança.
 - **Cabeço**: fio em y=72, linha versal 18px em até 3 colunas em y≈87, fio em y=124.
 - **Pé**: fio em y=960; "outra coisa é *possível*" (serifa 300, 30px, só *possível* em itálico) à esquerda em y≈978; fólio ou código em mono à direita. Nada abaixo de y=1016.
 - Posicione tudo com `position:absolute` (classe `.a`) e números em px. É o que garante o mesmo resultado na captura.
@@ -84,6 +84,7 @@ Erros que já aconteceram: âncora pequena demais, metade da tela vazia sem fun�
 - **Use o corte.** A linha em serifa pode descer até o próximo campo, que corta só as hastes de baixo (q, p, g). Posicione para a linha de base ficar 10–20px acima do corte: a letra continua legível e o corte aparece. Nunca corte o corpo das letras.
 - **Acentos e cedilhas em caixa-alta.** Com duas linhas de caixa-alta, use entrelinha ≥ 1 quando houver Ç, É, Ã, Ê: com entrelinha menor, a cedilha da linha de cima encosta no acento da de baixo.
 - **Respiro em todo slide.** Maia quer slides com respiro: menos elementos, espaços largos entre os blocos, nada empilhado só para caber. Antes de acrescentar um bloco, pergunte se ele é necessário; um slide de destaque leva no máximo a âncora, uma virada em serifa, uma imagem e dois ou três dados. Não repita num slide o que outro da sequência já mostrou (uma régua ou corrente que já apareceu não volta inteira). Deixe pelo menos 96px entre um bloco de texto e um corte de imagem.
+- **A forma pode dizer a ideia.** Quando o texto fala de um gesto (corte, ruptura, passagem, convergência, volta), desenhe esse gesto com os recursos do DS em vez de só escrever. Ex.: "Porque tem um corte." partido entre dois momentos, com a metade de baixo deslocada (dois blocos com `overflow:hidden` e a mesma frase, a de baixo 28px para a direita e na cor do campo de baixo). Corte a frase perto da linha de base, para ela continuar legível.
 - **Notícia ou matéria como prova.** Quando o slide se apoia numa notícia, traga a imagem da notícia (print ou foto hospedada em gira.guru) grande e sangrada, sem tingir: ela dá peso de evidência. O texto do slide comenta; a imagem prova.
 - **Vazio com função.** Um terço vazio é desejado, mas ele precisa ser respiro de uma âncora grande. Se a âncora ocupa só metade da largura, aumente-a ou mude a divisão.
 
@@ -123,6 +124,7 @@ Modelos de referência (todos em `references/exemplos.html`):
 | — | Foresight com IA | momento violeta com título em 3 linhas (grotesca 128 / serifa 60 / grotesca 128) e recorte de matéria + papel com duas afirmações em duas vozes + nota de rodapé 21px |
 | PRC-01…05 | processo (do sinal fraco à ação) | série com cabeço comum e régua de 5 etapas (círculos crescentes, o atual cheio); uma cor por etapa pelo sentido no DS; termo display + definição curta + exemplo do signals-hub |
 | SIS-02 | prova de mercado | tema Portal: âncora em 2 linhas + virada em serifa com respiro à esquerda; print da notícia sangrado no alto à direita; 2 fatos abaixo |
+| COR-01 | corte | momento turquesa (antes) e cobalto-vivo (depois); âncora condensada; frase em serifa partida e deslocada no corte; duas falas em duas vozes no depois |
 | — | Linha do tempo | régua de 100 anos com marcos na posição real ligados por linhas a 4 colunas: rótulo numerado, desenho em fio, ano em cobalto-tipo, autor em serifa, subtítulo curto, texto de 2–3 linhas |
 
 ## 7. Medidas de tipo
@@ -160,13 +162,15 @@ Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto receb
 
 - Não invente frases, dados ou citações em nome de Maia Oazem ou de outras pessoas. Use o texto recebido; quando faltar, deixe um espaço reservado explícito que descreve o próprio modelo ("Título em duas linhas", "[dado]").
 - Ao resumir, avise o que mudou.
+- Não acrescente textos que ninguém pediu: nem frases de apoio inventadas, nem rótulos de cabeço com nomes de método ou área que não vieram no pedido. O cabeço usa palavras do próprio conteúdo. Se faltar algo, use menos, não invente.
+- Erro de digitação evidente no texto recebido ("com construção" por "em construção"): corrija e avise.
 - Maia Oazem: sempre no feminino (artista temporal, consultora, criadora). Mateus Oazem: como o texto vier.
 - **Nenhuma viúva**: a última linha de todo bloco com duas palavras ou mais tem pelo menos duas palavras. Use `&nbsp;` entre as duas últimas palavras; em títulos com quebra manual, a última linha também precisa de duas palavras.
 - Datas e números brasileiros: 3.000, £300 mi, 01.02.2024.
 
 ## 12. Antes de entregar
 
-- [ ] Todo slide com `<!-- slide: … -->`, `<link>` do tema, `<div class="s">` e `data-formula`.
+- [ ] Todo slide com `<!-- slide: … -->` (com a palavra slide:), `<link>` do tema, `<div class="s">` e `data-formula`.
 - [ ] Todo texto dentro de (64, 64)–(1856, 1016); pé com fio em 960.
 - [ ] Um título grande por slide, de ponta a ponta em capa e abertura; assunto e apoio com tamanhos bem diferentes da âncora; duas vozes em linhas separadas.
 - [ ] Nenhum acento ou cedilha encostando na linha de cima ou de baixo.
