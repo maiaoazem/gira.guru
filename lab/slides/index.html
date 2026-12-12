@@ -432,13 +432,25 @@ function thumb(sid, o = {}) {
 /* ---------- consultas ---------- */
 const optsNarr = n => ({logo: !!(n && n.logo)});
 const optsAqui = () => S.ui.view === 'narrativa' ? optsNarr(S.narratives[S.ui.id]) : {};
-function slidesDoBloco(b) {
+// bloco de coleção guarda exatamente os slides que entraram (b.items), mesmo quando foi 'inserir inteira':
+// slides novos na coleção não entram; só esses slides vêm e se atualizam. b.visto fica para a futura opção de acompanhar a coleção
+function idsDoBloco(b, cols) {
   if (b.type === 'slide') return [b.ref];
-  const c = S.collections[b.ref]; if (!c) return [];
+  const c = cols[b.ref]; if (!c) return [];
+  if (Array.isArray(b.items)) return c.items.filter(x => b.items.includes(x));
   let items = c.items;
   if (b.range) { const a = items.indexOf(b.range[0]), z = items.indexOf(b.range[1]); if (a > -1 && z > -1) items = items.slice(Math.min(a, z), Math.max(a, z) + 1); }
   return items;
 }
+const slidesDoBloco = b => idsDoBloco(b, S.collections);
+function fixarBloco(b, cols = S.collections) {
+  if (b.type !== 'collection' || Array.isArray(b.items)) return b;
+  const c = cols[b.ref]; if (!c) return b;
+  b.items = idsDoBloco(b, cols); b.visto = [...c.items]; delete b.range;
+  return b;
+}
+const fixarTudo = () => Object.values(S.narratives).forEach(n => n.blocks.forEach(b => fixarBloco(b)));
+const novosNaColecao = b => { const c = S.collections[b.ref]; return c && Array.isArray(b.visto) ? c.items.filter(x => !b.visto.includes(x)) : []; };
 const slidesDaNarrativa = n => n.blocks.flatMap(slidesDoBloco);
 const colecoesCom = sid => Object.values(S.collections).filter(c => c.items.includes(sid));
 const narrativasCom = sid => Object.values(S.narratives).filter(n => slidesDaNarrativa(n).includes(sid));
@@ -449,7 +461,7 @@ function apagarSlide(sid) {
   Object.values(S.collections).forEach(c => c.items = c.items.filter(x => x !== sid));
   Object.values(S.narratives).forEach(n => {
     n.blocks = n.blocks.filter(b => !(b.type === 'slide' && b.ref === sid));
-    n.blocks.forEach(b => { if (b.range && b.range.includes(sid)) delete b.range; });
+    n.blocks.forEach(b => { if (b.range && b.range.includes(sid)) delete b.range; if (b.items) b.items = b.items.filter(x => x !== sid); if (b.visto) b.visto = b.visto.filter(x => x !== sid); });
   });
 }
 function tocarNarrativa(n) { if (n) n.updated = hoje(); }
@@ -632,7 +644,7 @@ function vNarrativa(c) {
         el('span', {class: 'alca', html: ICO.alca, title: 'Arrastar bloco', style: {width: '18px', display: 'inline-flex'}}),
         el('span', {class: 'etq', html: ICO.vinculo.replace('<svg', '<svg width="12" height="12"') + 'coleção vinculada'}),
         el('b', {}, col ? col.title : 'coleção removida'),
-        b.range ? el('span', {class: 'cod'}, `trecho · ${itens.length} de ${col?.items.length || 0}`) : el('span', {class: 'cod'}, `${itens.length} slides`),
+        el('span', {class: 'cod'}, col && itens.length < col.items.length ? `${itens.length} de ${col.items.length} slides` : `${itens.length} slides`),
         el('div', {class: 'sep'}),
         el('div', {class: 'acoes'},
           ib('abrir', 'Abrir coleção', () => ir('colecao', b.ref)),
@@ -908,12 +920,12 @@ function pegarDaBiblioteca(ctx) {
         const de = el('select', {class: 'campo'}, c.items.map((x, i) => el('option', {value: x}, `${String(i + 1).padStart(2, '0')} · ${S.slides[x]?.title || '—'}`)));
         const ate = el('select', {class: 'campo'}, c.items.map((x, i) => el('option', {value: x, selected: i === c.items.length - 1}, `${String(i + 1).padStart(2, '0')} · ${S.slides[x]?.title || '—'}`)));
         const trecho = el('div', {class: 'acoes', style: {display: 'none', gridColumn: '1/-1'}}, el('span', {class: 'cod'}, 'de'), de, el('span', {class: 'cod'}, 'até'), ate,
-          bt('Inserir trecho', () => { n.blocks.push({id: uid('b'), type: 'collection', ref: c.id, range: [de.value, ate.value]}); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro'));
+          bt('Inserir trecho', () => { n.blocks.push(fixarBloco({id: uid('b'), type: 'collection', ref: c.id, range: [de.value, ate.value]})); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro'));
         corpo.append(el('div', {class: 'op', style: {gridTemplateColumns: '120px 1fr auto'}},
           c.items[0] ? thumb(c.items[0]) : el('div', {class: 'thumb falta'}, '—'),
           el('div', {}, el('b', {}, c.title), el('div', {class: 'cod'}, `${c.items.length} slides`)),
           el('div', {class: 'acoes'}, bt('Trecho…', () => trecho.style.display = trecho.style.display === 'none' ? 'flex' : 'none', 'p'),
-            bt('Inserir inteira', () => { n.blocks.push({id: uid('b'), type: 'collection', ref: c.id}); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro')),
+            bt('Inserir inteira', () => { n.blocks.push(fixarBloco({id: uid('b'), type: 'collection', ref: c.id})); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro')),
           trecho));
       });
     } else {
@@ -1001,14 +1013,15 @@ function importarJSON(obj, ctx = {alvo: 'biblioteca'}) {
       inc.slides = re(inc.slides); inc.collections = re(inc.collections); inc.narratives = re(inc.narratives);
       Object.values(inc.slides).forEach(s => s.owner = s.owner ? m(s.owner) : null);
       Object.values(inc.collections).forEach(c => c.items = c.items.map(m));
-      Object.values(inc.narratives).forEach(n => n.blocks.forEach(b => { b.ref = m(b.ref); if (b.range) b.range = b.range.map(m); }));
+      Object.values(inc.narratives).forEach(n => n.blocks.forEach(b => { b.ref = m(b.ref); if (b.range) b.range = b.range.map(m); if (b.items) b.items = b.items.map(m); if (b.visto) b.visto = b.visto.map(m); }));
     }
     Object.assign(S.themes, inc.themes); Object.assign(S.slides, inc.slides); Object.assign(S.collections, inc.collections); Object.assign(S.narratives, inc.narratives);
+    fixarTudo();
     // dentro de uma narrativa: slides e coleções importados entram nela
     if (ctx.alvo === 'narrativa' && S.narratives[ctx.id] && !Object.keys(inc.narratives).length) {
       const n = S.narratives[ctx.id];
       const cols = Object.values(inc.collections);
-      if (cols.length) cols.forEach(c => n.blocks.push({id: uid('b'), type: 'collection', ref: c.id}));
+      if (cols.length) cols.forEach(c => n.blocks.push(fixarBloco({id: uid('b'), type: 'collection', ref: c.id})));
       else Object.values(inc.slides).forEach(s => { s.owner = n.id; n.blocks.push({id: uid('b'), type: 'slide', ref: s.id}); });
       tocarNarrativa(n);
     } else if (ctx.alvo === 'colecao' && S.collections[ctx.id] && !Object.keys(inc.collections).length) {
@@ -1201,7 +1214,7 @@ function vPublicada(c) {
   const d = a.dados; const ns = Object.values(d.narratives || {});
   const slidesPub = d.slides || {};
   let ids = [];
-  if (ns[0]) ns[0].blocks.forEach(b => { if (b.type === 'slide') ids.push(b.ref); else { const col = (d.collections || {})[b.ref]; if (col) ids.push(...col.items); } });
+  if (ns[0]) ns[0].blocks.forEach(b => { if (b.type === 'slide') ids.push(b.ref); else ids.push(...idsDoBloco(b, d.collections || {})); });
   else Object.values(d.collections || {}).forEach(col => ids.push(...col.items));
   if (!ids.length) ids = Object.keys(slidesPub);
   const temp = id => ({...slidesPub[id], theme: slidesPub[id]?.theme});
@@ -1330,6 +1343,7 @@ S = carregar();
 if (!S || S.schema !== 'gira-slides') semear();
 S.ui ||= {view: 'narrativas', id: null, layout: 'lista'};
 S.settings ||= {publishedIndex: '', defaultTheme: ''};
+fixarTudo(); // blocos antigos de coleção passam a guardar os slides que já tinham
 // tema outra-coisa: troca a versão embutida antiga pelo arquivo do site
 if (S.themes?.['outra-coisa'] && TEMA_OCP_ANTIGO.test(S.themes['outra-coisa'].css || '')) { S.themes['outra-coisa'].css = TEMA_OCP; Object.values(S.slides).forEach(sl => { if (sl.theme === 'outra-coisa') sl.rev++; }); persist(); }
 $('#btImportar').innerHTML = ICO.subir + '<span>Importar</span>';
