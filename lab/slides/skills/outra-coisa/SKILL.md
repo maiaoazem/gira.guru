@@ -7,7 +7,7 @@ description: Cria slides 1920×1080 em HTML no design system Outra Coisa é Poss
 
 Você monta slides para o criador de slides da gira (gira.guru/lab/slides/). Cada slide é um fragmento HTML numa tela fixa de 1920×1080, que puxa o tema `outra-coisa` por link. O criador mostra o slide num iframe isolado e exporta PDF/PNG por captura com html2canvas: tudo que está aqui existe para o slide sair igual na tela e no PDF.
 
-Exemplos testados (24 slides, tela e PDF): `references/exemplos.html` (também em https://gira.guru/lab/slides/skills/outra-coisa/exemplos.html). Leia os que se parecem com o pedido antes de escrever.
+Exemplos testados (25 slides, tela e PDF): `references/exemplos.html` (também em https://gira.guru/lab/slides/skills/outra-coisa/exemplos.html). Leia os que se parecem com o pedido antes de escrever.
 
 ## 1. Formato de entrega
 
@@ -70,7 +70,24 @@ Fontes: `--grotesca` (Instrument Sans), `--serifa` (Cormorant Garamond), `--mono
 7. **Dado como geometria fina**: círculos, régua, barra, arco tracejado, rede, dispersão, em traço 1–2px de tinta.
 8. **Duas vozes**: grotesca = linha atual (o que é); serifa itálica = linha alternativa (o que pode ser, a virada, o conector). Cada voz na sua linha; nunca troque de família no meio da frase. Bom padrão: a negação ou o fato em grotesca ("IA não é mais uma mudança,") e a virada em serifa ("é uma transformação sociocultural.").
 
-## 5. Gramática combinatória
+## 5. Capa, abertura e hierarquia
+
+Erros que já aconteceram: âncora pequena demais, metade da tela vazia sem função, assunto escondido como rótulo, duas frases competindo.
+
+- **Âncora de ponta a ponta.** Em capa e abertura, a âncora ocupa pelo menos 80% da largura útil (≥ 1400px dos 1728px) e tem 200px ou mais. Em caixa-alta condensada, 220–250px. Meça: a linha mais longa deve chegar perto de x=1800.
+- **Uma frase manda.** Quando o pedido traz mais de uma frase, decida antes de desenhar:
+  - **âncora**: a frase mais forte, a que provoca (vai grande);
+  - **assunto**: do que trata a apresentação (vai em 56–72px no campo seguinte, ou no cabeço);
+  - **apoio**: a pergunta ou explicação que abre o assunto (vai em 26–34px, embaixo do assunto).
+  Nunca deixe duas frases do mesmo tamanho disputando. Nunca reduza o assunto a um rótulo de 18px se ele é o tema da apresentação.
+- **Cabeço sempre** em capa e abertura (fios em 72/124, ou em 96/148 quando há feixe no topo), com marca, assunto curto e Nº.
+- **Use o corte.** A linha em serifa pode descer até o próximo campo, que corta só as hastes de baixo (q, p, g). Posicione para a linha de base ficar 10–20px acima do corte: a letra continua legível e o corte aparece. Nunca corte o corpo das letras.
+- **Acentos e cedilhas em caixa-alta.** Com duas linhas de caixa-alta, use entrelinha ≥ 1 quando houver Ç, É, Ã, Ê: com entrelinha menor, a cedilha da linha de cima encosta no acento da de baixo.
+- **Vazio com função.** Um terço vazio é desejado, mas ele precisa ser respiro de uma âncora grande. Se a âncora ocupa só metade da largura, aumente-a ou mude a divisão.
+
+Referência: `CAP-02` em `references/exemplos.html` (feixe, cabeço em 96/148, âncora condensada 236px de ponta a ponta com entrelinha 1, serifa 196px cortada pela mata só nas hastes, assunto 72px em ouro-vivo e apoio 28px em rosa na mata, pé em ouro-vivo).
+
+## 6. Gramática combinatória
 
 Todo slide é uma fórmula, gravada em `data-formula`. Um modelo novo nasce trocando um eixo de cada vez.
 
@@ -88,6 +105,7 @@ Modelos de referência (todos em `references/exemplos.html`):
 | código | modelo | fórmula resumida |
 |---|---|---|
 | CAP-01 | capa | feixe no topo + campo rosa + corte para mata; caixa-alta condensada + linha em serifa |
+| CAP-02 | capa de pergunta | feixe + cabeço; âncora condensada de ponta a ponta; serifa cortada pela mata; assunto e apoio na mata |
 | IND-01 | índice | 2/3 lista numerada entre fios com marca de cor + 1/3 imagem |
 | SEC-01 | abertura de seção | pilha: número gigante no ouro-vivo, passagem ouro→cobalto, nome no cobalto-vivo |
 | IDE-01 | ideia única | campo ouro-vivo, frase display no pé, nota versal no canto |
@@ -103,13 +121,13 @@ Modelos de referência (todos em `references/exemplos.html`):
 | — | Foresight com IA | momento violeta com título em 3 linhas (grotesca 128 / serifa 60 / grotesca 128) e recorte de matéria + papel com duas afirmações em duas vozes + nota de rodapé 21px |
 | — | Linha do tempo | régua de 100 anos com marcos na posição real ligados por linhas a 4 colunas: rótulo numerado, desenho em fio, ano em cobalto-tipo, autor em serifa, subtítulo curto, texto de 2–3 linhas |
 
-## 6. Medidas de tipo
+## 7. Medidas de tipo
 
 âncora 104–440 · título de coluna/subtítulo 28–44 · rótulo 34 · abertura 32–34 · corpo 19–26 (mínimo 16) · versal 14–18 · código 14–20. Grotesca 500 em títulos, 400 no texto; serifa sempre itálica 300. Sem peso 600+ (exceção: primeiro bloco do texto de um sinal).
 
 Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto recebido é longo, proponha um subtítulo-síntese (grotesca 32) e um texto curto, e diga o que cortou.
 
-## 7. Cor
+## 8. Cor
 
 - Texto dentro de campo: `--tinta`. Sobre `--cobalto-vivo` e `--mata`: `--papel` ou neon (pastéis e vivos).
 - Tipo em cor (`-tipo`) só a partir de 64px, sobre pastel de outro matiz ou `--ouro-vivo` (ex.: anos em `--cobalto-tipo` sobre `--ouro-vivo`).
@@ -118,7 +136,7 @@ Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto receb
 - Vizinhos sempre mudam de matiz. Quatro a oito cores por apresentação.
 - Passagem: só vertical, entre dois momentos, sem texto, com paradas em hex. Prontas: ouro-vivo→cobalto-vivo `#ff9514 #ff685e #fa4799 #cc39cf #8c36f6`; cobalto-vivo→mata `#243bc4 #20368b #1e2c56`.
 
-## 8. Imagens, gifs e logos
+## 9. Imagens, gifs e logos
 
 - Só URL https, de preferência hospedada em gira.guru (mesmo domínio = captura sem bloqueio).
 - **Peça a imagem no tamanho exato da célula** (`width`/`height` no `<img>`). Para cortar, use um `<img>` maior com `position:absolute` e `top` negativo dentro de `.img`: o html2canvas não respeita `object-fit`.
@@ -126,7 +144,7 @@ Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto receb
 - **GIF**: o PDF captura o primeiro quadro. Para o PDF mostrar o quadro final, o gif precisa ter uma cópia do último quadro no começo (gifsicle: `--colors=255`, `--unoptimize`, extrair `#N-1`, juntar `ultimo.gif original.gif`, `-O3 --lossy=40`).
 - **Logos numa linha**: recortar a área vazia de cada um, passar para tinta com fundo transparente, igualar a altura do topo das letras à linha de base (logo com arco ou ornamento: medir pelas letras e deixar o ornamento passar), alinhar todas as linhas de base na mesma y, distribuir na largura da coluna com vão igual, logo acima do fio do pé.
 
-## 9. Armadilhas da exportação (html2canvas) — conferir sempre
+## 10. Armadilhas da exportação (html2canvas) — conferir sempre
 
 - Nada de `oklch()`, `color-mix()` ou `in oklch` em gradiente.
 - Nada de `font-stretch` ou `font-variation-settings` para condensar: use `.cx` (família condensada própria).
@@ -134,7 +152,7 @@ Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto receb
 - SVG sempre dentro de um `<div class="a">` posicionado, com o `<svg>` em `display:block` e sem posição própria; dê `fill`/`stroke` também como atributo em hex além do `style` com variável; nunca repita um atributo na mesma tag.
 - Sem `object-fit`, sem `mix-blend-mode` como informação essencial, sem `filter` essencial.
 
-## 10. Texto e voz
+## 11. Texto e voz
 
 - Não invente frases, dados ou citações em nome de Maia Oazem ou de outras pessoas. Use o texto recebido; quando faltar, deixe um espaço reservado explícito que descreve o próprio modelo ("Título em duas linhas", "[dado]").
 - Ao resumir, avise o que mudou.
@@ -142,12 +160,13 @@ Textos de slide são curtos: uma ideia por bloco, 2–3 linhas. Se o texto receb
 - **Nenhuma viúva**: a última linha de todo bloco com duas palavras ou mais tem pelo menos duas palavras. Use `&nbsp;` entre as duas últimas palavras; em títulos com quebra manual, a última linha também precisa de duas palavras.
 - Datas e números brasileiros: 3.000, £300 mi, 01.02.2024.
 
-## 11. Antes de entregar
+## 12. Antes de entregar
 
 - [ ] Todo slide com `<!-- slide: … -->`, `<link>` do tema, `<div class="s">` e `data-formula`.
 - [ ] Todo texto dentro de (64, 64)–(1856, 1016); pé com fio em 960.
-- [ ] Um título grande por slide; duas vozes em linhas separadas.
+- [ ] Um título grande por slide, de ponta a ponta em capa e abertura; assunto e apoio com tamanhos bem diferentes da âncora; duas vozes em linhas separadas.
+- [ ] Nenhum acento ou cedilha encostando na linha de cima ou de baixo.
 - [ ] Sem viúvas; nada encostando em fio ou em outro bloco.
 - [ ] Imagens https no tamanho da célula; gif com o último quadro no começo.
-- [ ] Checklist do item 9.
+- [ ] Checklist do item 10.
 - [ ] Se puder renderizar, capture com html2canvas e olhe o resultado antes de entregar.
