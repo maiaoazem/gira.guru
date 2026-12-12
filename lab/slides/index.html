@@ -496,7 +496,7 @@ function vNarrativas(c) {
     g.append(el('article', {class: 'cartao', style: {'--c': COR[n.color] || COR.rosa}, 'data-busca': n.title, onclick: () => ir('narrativa', n.id)},
       ids.length ? thumb(ids[0]) : el('div', {class: 'thumb falta'}, 'sem slides'),
       el('h3', {}, n.title),
-      el('div', {class: 'pe'}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`),
+      el('div', {class: 'pe'}, el('span', {class: 'cod'}, `${ids.length} slides · ${dataCurta(n.updated)}`),
         el('div', {class: 'acoes'}, ib('play', 'Apresentar', () => apresentar(ids, 0)), ib('duplicar', 'Duplicar', () => duplicarNarrativa(n.id)), ib('lixo', 'Excluir', () => excluirNarrativa(n.id), 'perigo')))));
   });
   g.append(el('button', {class: 'cartao novo', onclick: novaNarrativa}, el('span', {class: 'ico', html: ICO.mais}), 'Nova narrativa'));
