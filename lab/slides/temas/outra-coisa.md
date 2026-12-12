@@ -12,6 +12,7 @@ Base: o DS Outra Coisa é Possível (momentos de cor chapada, passagens, pares, 
 - Sem JavaScript; animação só em CSS.
 - Sem `oklch()`, `color-mix()` ou `in oklch` (quebram o PDF): gradientes comuns com paradas intermediárias em hex.
 - Imagens só por URL https, pedidas no tamanho exato da célula.
+- SVG (gráficos, desenhos em fio) sempre dentro de um `<div class="a">` posicionado, com o `<svg>` sem posição própria: SVG solto com `position:absolute` some na exportação para PDF. Dê `fill`/`stroke` também como atributo em hex, além do `style` com variável.
 - Nenhuma viúva: a última linha de um bloco de texto tem pelo menos duas palavras (`&nbsp;` entre as duas últimas).
 
 ## Área de segurança
