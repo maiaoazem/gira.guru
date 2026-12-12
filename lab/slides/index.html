@@ -1044,6 +1044,8 @@ async function capturar(sid, escala = 1, o = {}) {
   document.body.append(f);
   await new Promise(ok => { f.onload = ok; f.srcdoc = compor(s, o); });
   const d = f.contentDocument;
+  // exportação: o slide final é o exportado, sem animação nem transição
+  d.head.insertAdjacentHTML('beforeend', '<style id="gira-sem-animacao">*,*::before,*::after{animation:none!important;transition:none!important}</style>');
   try { await Promise.race([d.fonts.ready, new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 5000); })));
   await new Promise(r => setTimeout(r, 120));
