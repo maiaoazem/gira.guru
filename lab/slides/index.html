@@ -103,6 +103,9 @@ h1.titulo{font:500 56px/1 var(--grotesca);letter-spacing:-.04em;margin:0;text-wr
 /* ---------- miniaturas ---------- */
 .thumb{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:var(--r-m);background:#fff;box-shadow:0 0 0 1px rgba(20,20,20,.06)}
 .thumb iframe{position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;transform:scale(var(--s,.2));transform-origin:0 0;pointer-events:none}
+.thumb .guia{position:absolute;inset:calc(64px * var(--s,.2));border:1px dashed var(--rosa-vivo);pointer-events:none;display:none}
+.thumb .guia::after{content:"";position:absolute;left:calc(-64px * var(--s,.2) + 12px * var(--s,.2));bottom:calc(-64px * var(--s,.2) + 12px * var(--s,.2));width:calc(34px * var(--s,.2));height:calc(34px * var(--s,.2));outline:1px solid var(--rosa-vivo)}
+.thumb.com-guia .guia{display:block}
 .thumb.falta{display:grid;place-items:center;font:13px var(--mono);color:var(--suave);background:rgba(255,255,255,.5)}
 
 /* ---------- sequência ---------- */
@@ -168,6 +171,7 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
 .modal .mc{padding:12px 24px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .modal footer{display:flex;gap:8px;justify-content:flex-end;padding:14px 24px 22px}
 .modal label{display:flex;flex-direction:column;gap:6px}
+.modal label.chave{flex-direction:row;align-self:flex-start}
 .modal p{margin:0;color:var(--suave)}
 .modal code{font-family:var(--mono);font-size:13px;background:rgba(20,20,20,.05);padding:1px 6px;border-radius:6px}
 .editor{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;min-height:0}
@@ -360,8 +364,8 @@ function temaTag(s) {
   if (!t) return '';
   return isUrl(t.css) ? `<link rel="stylesheet" data-gira-theme="${esc(t.id)}" href="${esc(t.css.trim())}">` : `<style data-gira-theme="${esc(t.id)}">\n${t.css}\n</style>`;
 }
-const FAGULHA = '<svg viewBox="0 0 100 100" width="64" height="64" aria-label="laborateliê"><path d="M53 8L91 72H15Z" fill="#141414"/><path d="M43 94L9 36H77Z" fill="#141414"/></svg>';
-const LOGO = `<div id="gira-logo" style="position:absolute;left:40px;bottom:40px;width:112px;height:112px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:2147483647">${FAGULHA}</div>`;
+const FAGULHA = '<svg viewBox="0 0 100 100" width="20" height="20" aria-label="laborateliê"><path d="M53 8L91 72H15Z" fill="#141414"/><path d="M43 94L9 36H77Z" fill="#141414"/></svg>';
+const LOGO = `<div id="gira-logo" style="position:absolute;left:12px;bottom:12px;width:34px;height:34px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:2147483647">${FAGULHA}</div>`;
 function compor(s, o = {}) {
   const meta = `<meta charset="utf-8"><meta name="gira-slide-id" content="${esc(s.id)}"><meta name="gira-slide-rev" content="${s.rev || 1}">`;
   const base = `<style id="gira-base">html,body{margin:0;padding:0;width:${W}px;height:${H}px;overflow:hidden}body{position:relative;background:#fff;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}</style>`;
@@ -409,6 +413,7 @@ function copiarSlide(src, owner) {
 }
 
 /* ---------- miniaturas ---------- */
+const SEG = 64; // área de segurança, em px na tela de 1920×1080
 const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--s', e.contentRect.width / W)));
 function thumb(sid, o = {}) {
   const s = S.slides[sid];
@@ -805,8 +810,10 @@ function promover(sid) {
 /* ---------- inserir / editar ---------- */
 function editorPreview() {
   const box = el('div', {class: 'thumb'});
-  const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); box.append(f); ro.observe(box);
-  return {box, set: s => f.srcdoc = compor(s)};
+  const guia = el('div', {class: 'guia'}); const ck = el('input', {type: 'checkbox', role: 'switch', onchange: e => box.classList.toggle('com-guia', e.target.checked)});
+  const chave = el('label', {class: 'chave'}, ck, el('span', {class: 'trilho'}), el('span', {}, `área de segurança · ${SEG}px`));
+  const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); box.append(f, guia); ro.observe(box);
+  return {box, chave, set: s => f.srcdoc = compor(s)};
 }
 function editarSlide(sid) {
   const s = S.slides[sid];
@@ -820,7 +827,7 @@ function editarSlide(sid) {
   const usos = narrativasCom(sid).length + colecoesCom(sid).length;
   const fechar = modal('Código do slide', [
     el('label', {}, el('span', {class: 'versal'}, 'Título'), titulo),
-    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, el('label', {}, el('span', {class: 'versal'}, 'Tema'), temaSel),
+    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, pv.chave, el('label', {}, el('span', {class: 'versal'}, 'Tema'), temaSel),
       el('p', {class: 'cod'}, `id ${s.id} · rev ${s.rev}${usos > 1 ? ` · usado em ${usos} lugares, a mudança vale para todos` : ''}`),
       el('p', {class: 'cod'}, 'JavaScript é removido ao salvar; animação só em CSS.')))
   ], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Salvar', () => {
@@ -838,7 +845,7 @@ function inserirHTML(ctx) {
   ta.oninput = at; temaSel.onchange = at;
   const fechar = modal('Inserir HTML', [
     el('p', {}, el('span', {}, 'Cole um slide ou vários. Para separar, use '), el('code', {}, '<!-- slide: Título -->'), el('span', {}, '. Também aceita o JSON gira-slides.')),
-    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, info, el('label', {}, el('span', {class: 'versal'}, 'Tema para estes slides'), temaSel)))
+    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, pv.chave, info, el('label', {}, el('span', {class: 'versal'}, 'Tema para estes slides'), temaSel)))
   ], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir', () => {
     const txt = ta.value.trim(); if (!txt) return;
     if (txt.startsWith('{')) { try { fechar(); return importarJSON(JSON.parse(txt), ctx); } catch (e) { return toast('JSON inválido'); } }
@@ -1272,22 +1279,22 @@ function semear() {
   S.settings.defaultTheme = 'outra-coisa';
   const capa = `<div style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="display:flex;flex-direction:column">${['rosa-vivo','ouro-vivo','turquesa-vivo','violeta-vivo','cobalto-vivo','rosa'].map(c => `<i style="height:8px;background:var(--${c})"></i>`).join('')}</div>
-  <section style="flex:1;background:var(--ouro);padding:56px 96px;display:flex;flex-direction:column;justify-content:space-between">
+  <section style="flex:1;background:var(--ouro);padding:72px 96px;display:flex;flex-direction:column;justify-content:space-between">
     <span class="codigo">T0 · 01</span>
     <h1 style="margin:0;font:500 200px/.86 var(--grotesca);letter-spacing:-.05em">Outra Coisa</h1>
   </section>
-  <section style="height:330px;background:var(--rosa);padding:0 96px 64px;display:flex;align-items:flex-end;justify-content:space-between">
+  <section style="height:330px;background:var(--rosa);padding:0 96px 72px;display:flex;align-items:flex-end;justify-content:space-between">
     <h2 class="alt" style="margin:0;font-size:150px;line-height:.9">é Possível</h2>
     <span style="font:500 18px/1.3 var(--grotesca);letter-spacing:.12em;text-transform:uppercase">Alternate Timelines<br>for Business Ventures</span>
   </section>
 </div>`;
   const tese = `<div style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <section style="height:420px;background:var(--turquesa);padding:56px 96px;display:flex;flex-direction:column;justify-content:space-between">
+  <section style="height:420px;background:var(--turquesa);padding:72px 96px;display:flex;flex-direction:column;justify-content:space-between">
     <span class="codigo">T0 · linha atual</span>
     <h2 style="margin:0;font:500 96px/.95 var(--grotesca);letter-spacing:-.04em">O modelo de negócio de hoje</h2>
   </section>
   <div style="height:64px;background:linear-gradient(180deg,var(--turquesa),#c6e0f8 50%,var(--violeta))"></div>
-  <section style="flex:1;background:var(--violeta);padding:56px 96px;display:flex;flex-direction:column;justify-content:space-between">
+  <section style="flex:1;background:var(--violeta);padding:72px 96px;display:flex;flex-direction:column;justify-content:space-between">
     <span class="codigo">T+1 · linha alternativa</span>
     <h2 class="alt" style="margin:0;font-size:120px;line-height:.92">é só uma das suas linhas do tempo</h2>
   </section>
