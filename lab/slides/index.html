@@ -1037,6 +1037,28 @@ const libs = {};
 function lib(src) { return libs[src] ||= new Promise((ok, erro) => { const s = el('script', {src}); s.onload = ok; s.onerror = () => { delete libs[src]; erro(new Error('não carregou ' + src)); }; document.head.append(s); }); }
 const LIB = {h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'};
 
+// o html2canvas desenha num canvas da página do criador: as fontes do slide precisam existir aqui também
+const fontesCopiadas = new Set();
+async function fontesParaCaptura(d) {
+  const regras = [];
+  const varrer = (sheet) => {
+    let rs; try { rs = sheet.cssRules; } catch (e) { return; }
+    for (const r of rs) {
+      if (r.type === CSSRule.IMPORT_RULE && r.styleSheet) varrer(r.styleSheet);
+      else if (r.type === CSSRule.FONT_FACE_RULE) regras.push({r, base: sheet.href || d.baseURI});
+    }
+  };
+  [...d.styleSheets].forEach(varrer);
+  await Promise.all(regras.map(async ({r, base}) => {
+    const st = r.style, fam = st.getPropertyValue('font-family').trim().replace(/^["']|["']$/g, '');
+    const src = st.getPropertyValue('src').replace(/url\((["']?)([^"')]+)\1\)/g, (m, q, u) => `url("${new URL(u, base).href}")`);
+    const desc = {weight: st.getPropertyValue('font-weight') || 'normal', style: st.getPropertyValue('font-style') || 'normal', stretch: st.getPropertyValue('font-stretch') || 'normal'};
+    const chave = fam + '|' + src + '|' + desc.weight + '|' + desc.style;
+    if (!fam || !src || fontesCopiadas.has(chave)) return;
+    fontesCopiadas.add(chave);
+    try { const f = new FontFace(fam, src, desc); await f.load(); document.fonts.add(f); } catch (e) { fontesCopiadas.delete(chave); }
+  }));
+}
 async function capturar(sid, escala = 1, o = {}) {
   await lib(LIB.h2c);
   const s = S.slides[sid];
@@ -1049,6 +1071,7 @@ async function capturar(sid, escala = 1, o = {}) {
   try { await Promise.race([d.fonts.ready, new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 5000); })));
   await new Promise(r => setTimeout(r, 120));
+  await fontesParaCaptura(d);
   const canvas = await html2canvas(d.documentElement, {width: W, height: H, windowWidth: W, windowHeight: H, scale: escala, useCORS: true, backgroundColor: '#ffffff', logging: false});
   f.remove();
   return canvas;
