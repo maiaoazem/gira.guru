@@ -1,0 +1,11 @@
+{
+ "schema": "gira-slides-publicadas",
+ "version": 1,
+ "narratives": [
+  {
+   "title": "Pós-IA | Comunicação | Completo",
+   "url": "pos-ia-comunicacao.json",
+   "description": "108 slides · Outra Coisa é Possível"
+  }
+ ]
+}

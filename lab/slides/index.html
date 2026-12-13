@@ -106,6 +106,15 @@ h1.titulo{font:500 56px/1 var(--grotesca);letter-spacing:-.04em;margin:0;text-wr
 .thumb .guia{position:absolute;inset:calc(64px * var(--s,.2));border:1px dashed var(--rosa-vivo);pointer-events:none;display:none}
 .thumb .guia::after{content:"";position:absolute;left:calc(-64px * var(--s,.2) + 12px * var(--s,.2));bottom:calc(-64px * var(--s,.2) + 12px * var(--s,.2));width:calc(34px * var(--s,.2));height:calc(34px * var(--s,.2));outline:1px solid var(--rosa-vivo)}
 .thumb.com-guia .guia{display:block}
+.thumb img.mini{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.thumb .espera{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:10px 12px;font:11px/1.3 var(--mono);color:var(--suave);background:linear-gradient(110deg,rgba(255,255,255,.55) 30%,rgba(255,255,255,.9) 50%,rgba(255,255,255,.55) 70%) 0 0/300% 100%;animation:brilho 1.6s linear infinite}
+.thumb .espera b{font:500 13px/1.2 var(--grotesca);color:var(--tinta);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@keyframes brilho{to{background-position:-300% 0}}
+.palco .carregando{position:fixed;inset:0;display:grid;place-items:center;color:var(--papel);font:13px var(--mono);z-index:2}
+.palco .carregando div{display:flex;flex-direction:column;align-items:center;gap:14px}
+.palco .carregando i{display:block;width:240px;height:3px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+.palco .carregando i b{display:block;height:100%;width:0;background:var(--rosa);transition:width .2s}
+.palco iframe.oculto{position:absolute;left:0;top:0;visibility:hidden}
 .thumb.falta{display:grid;place-items:center;font:13px var(--mono);color:var(--suave);background:rgba(255,255,255,.5)}
 
 /* ---------- sequência ---------- */
@@ -440,17 +449,70 @@ function copiarSlide(src, owner) {
 /* ---------- miniaturas ---------- */
 const SEG = 64; // área de segurança, em px na tela de 1920×1080
 const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--s', e.contentRect.width / W)));
+// miniaturas estáticas: cada slide vira uma imagem uma vez (guardada neste navegador) e só o editor e a apresentação carregam o HTML ao vivo
+const MINI_V = 'm1', MINI_ESCALA = 0.3;
+const miniURL = new Map(); // chave -> objectURL
+const chaveMini = (s, o = {}) => [MINI_V, s.id, s.rev || 1, s.theme || '', o.theme || '', o.logo ? 1 : 0].join('|');
+let idbP;
+function idb() {
+  return idbP ||= new Promise(ok => {
+    try { const r = indexedDB.open('gira-slides-miniaturas', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }
+    catch (e) { ok(null); }
+  });
+}
+async function idbOp(modo, fn) { const db = await idb(); if (!db) return null; return new Promise(ok => { try { const t = db.transaction('m', modo); const q = fn(t.objectStore('m')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); }
+const idbGet = k => idbOp('readonly', st => st.get(k));
+const idbPut = (k, v) => idbOp('readwrite', st => st.put(v, k));
+async function limparMiniaturas(tudo) {
+  const vivas = new Set(Object.values(S.slides).map(s => s.id + '|' + (s.rev || 1)));
+  const chaves = await idbOp('readonly', st => st.getAllKeys()) || [];
+  const fora = chaves.filter(k => tudo || !k.startsWith(MINI_V + '|') || !vivas.has(k.split('|').slice(1, 3).join('|')));
+  if (fora.length) await idbOp('readwrite', st => { fora.forEach(k => st.delete(k)); });
+  if (tudo) { miniURL.forEach(u => URL.revokeObjectURL(u)); miniURL.clear(); }
+}
+const filaMini = new Map(); // chave -> {sid, o, caixas:Set}
+let miniRodando = false;
+const visiveis = new WeakSet();
+const ioMini = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? visiveis.add(e.target) : visiveis.delete(e.target)), {rootMargin: '400px'});
+function pintarMini(caixa, url) {
+  caixa.querySelector('.espera')?.remove();
+  let im = caixa.querySelector('img.mini');
+  if (!im) { im = el('img', {class: 'mini', alt: ''}); caixa.append(im); }
+  im.src = url;
+}
+async function rodarFilaMini() {
+  if (miniRodando) return; miniRodando = true;
+  try {
+    while (filaMini.size) {
+      let [chave, job] = [...filaMini].find(([, j]) => [...j.caixas].some(c => visiveis.has(c))) || [...filaMini][0];
+      filaMini.delete(chave);
+      if (![...job.caixas].some(c => c.isConnected)) continue; // ninguém mais olhando
+      const s = S.slides[job.sid]; if (!s) continue;
+      let blob = await idbGet(chave);
+      if (!blob) {
+        try {
+          const cv = await capturar(job.sid, MINI_ESCALA, job.o);
+          blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+          if (blob) idbPut(chave, blob);
+        } catch (e) { console.warn('miniatura', e); }
+      }
+      if (blob) { const u = URL.createObjectURL(blob); miniURL.set(chave, u); job.caixas.forEach(c => pintarMini(c, u)); }
+      else job.caixas.forEach(c => { if (c.isConnected) { c.querySelector('.espera')?.remove(); const f = el('iframe', {sandbox: 'allow-same-origin', tabindex: '-1'}); f.srcdoc = compor(s, job.o); c.append(f); ro.observe(c); } });
+    }
+  } finally { miniRodando = false; }
+}
 function thumb(sid, o = {}) {
   const s = S.slides[sid];
   if (!s) return el('div', {class: 'thumb falta'}, 'slide removido');
-  const w = el('div', {class: 'thumb'});
-  const f = document.createElement('iframe');
-  f.setAttribute('sandbox', 'allow-same-origin');
-  f.setAttribute('loading', 'lazy');
-  f.setAttribute('tabindex', '-1');
-  f.setAttribute('title', s.title);
-  f.srcdoc = compor(s, o);
-  w.append(f); ro.observe(w);
+  const w = el('div', {class: 'thumb', title: s.title});
+  const chave = chaveMini(s, o);
+  const pronta = miniURL.get(chave);
+  if (pronta) { w.append(el('img', {class: 'mini', alt: '', src: pronta})); return w; }
+  w.append(el('div', {class: 'espera'}, el('b', {}, s.title), el('span', {}, 'preparando miniatura')));
+  ioMini.observe(w);
+  const job = filaMini.get(chave) || {sid, o, caixas: new Set()};
+  job.caixas.add(w); filaMini.set(chave, job);
+  setTimeout(rodarFilaMini, 0);
   return w;
 }
 
@@ -1353,15 +1415,26 @@ addEventListener('click',e=>go(e.clientX>innerWidth/2?i+1:i-1));fit();go((parseI
 function apresentar(ids, ini = 0, o = {}) {
   ids = ids.filter(x => S.slides[x]); if (!ids.length) return toast('nada para apresentar');
   let i = ini;
-  const f = el('iframe', {sandbox: 'allow-same-origin', title: 'slide'});
-  const tela = el('div', {class: 'tela'}, f);
+  // dois quadros: um mostra o slide, o outro já carrega o próximo
+  let f = el('iframe', {sandbox: 'allow-same-origin', title: 'slide'});
+  let g = el('iframe', {sandbox: 'allow-same-origin', title: 'próximo slide', class: 'oculto', tabindex: '-1'});
+  let gIdx = -1;
+  const tela = el('div', {class: 'tela'}, f, g);
+  const barra = el('b'); const rotulo = el('span', {}, 'carregando a apresentação');
+  const carregando = el('div', {class: 'carregando'}, el('div', {}, rotulo, el('i', {}, barra)));
   const cont = el('span', {});
   const notas = el('div', {class: 'notas'});
-  const palco = el('div', {class: 'palco', tabindex: '0'}, tela, notas,
+  const palco = el('div', {class: 'palco', tabindex: '0'}, tela, carregando, notas,
     el('div', {class: 'hud'}, cont, ib('notas', 'Notas (N)', () => palco.classList.toggle('com-notas')), ib('tela', 'Tela cheia (F)', () => palco.requestFullscreen?.()), ib('fechar', 'Sair (Esc)', sair)));
   const fit = () => { const w = palco.clientWidth || innerWidth, h = palco.clientHeight || innerHeight; const s = Math.min(w / W, h / H); tela.style.transform = `translate(-50%, -50%) scale(${s})`; };
   const aoTelaCheia = () => requestAnimationFrame(fit);
-  const ir2 = n => { i = Math.max(0, Math.min(ids.length - 1, n)); const s = S.slides[ids[i]]; f.srcdoc = compor(s, o); cont.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ids.length).padStart(2, '0')}`; notas.textContent = s.notes || 'sem notas'; };
+  const preparar = k => { if (k < 0 || k >= ids.length || gIdx === k) return; gIdx = k; g.srcdoc = compor(S.slides[ids[k]], o); };
+  const ir2 = n => {
+    i = Math.max(0, Math.min(ids.length - 1, n)); const s = S.slides[ids[i]];
+    if (gIdx === i) { [f, g] = [g, f]; f.classList.remove('oculto'); f.title = 'slide'; g.classList.add('oculto'); g.title = 'próximo slide'; gIdx = -1; }
+    else f.srcdoc = compor(s, o);
+    setTimeout(() => preparar(i + 1), 150);
+    cont.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ids.length).padStart(2, '0')}`; notas.textContent = s.notes || 'sem notas'; };
   const tecla = e => {
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir2(i + 1); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ir2(i - 1); }
@@ -1373,7 +1446,17 @@ function apresentar(ids, ini = 0, o = {}) {
   function sair() { removeEventListener('keydown', tecla, true); removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', aoTelaCheia); if (document.fullscreenElement) document.exitFullscreen?.(); palco.remove(); }
   palco.addEventListener('click', e => { if (e.target.closest('.hud')) return; ir2(e.clientX > innerWidth / 2 ? i + 1 : i - 1); });
   addEventListener('keydown', tecla, true); addEventListener('resize', fit); document.addEventListener('fullscreenchange', aoTelaCheia);
-  document.body.append(palco); fit(); ir2(i); palco.focus();
+  document.body.append(palco); fit(); palco.focus();
+  // antes de começar: baixa as imagens e o CSS dos temas de todos os slides, para a apresentação não travar no meio
+  const urls = new Set();
+  ids.forEach(id => { const h = compor(S.slides[id], o); for (const m of h.matchAll(/(?:src|href)="(https?:[^"]+)"|url\((?:'|")?(https?:[^'")]+)/g)) urls.add(m[1] || m[2]); });
+  const lista = [...urls]; let feitos = 0;
+  const um = u => new Promise(r => { const fim = () => { feitos++; barra.style.width = (feitos / Math.max(1, lista.length) * 100) + '%'; rotulo.textContent = `carregando ${feitos} de ${lista.length}`; r(); }; setTimeout(fim, 8000);
+    if (/\.css(\?|$)/i.test(u)) fetch(u).then(fim, fim); else { const im = new Image(); im.onload = im.onerror = fim; im.src = u; } });
+  (async () => {
+    for (let k = 0; k < lista.length; k += 6) await Promise.all(lista.slice(k, k + 6).map(um));
+    carregando.remove(); ir2(i);
+  })();
 }
 
 /* ---------- publicadas ---------- */
@@ -1415,10 +1498,10 @@ function vPublicada(c) {
   const temp = id => ({...slidesPub[id], theme: slidesPub[id]?.theme});
   const temasAntes = S.themes;
   c.append(el('div', {class: 'cab'}, el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Publicadas</span>', onclick: () => ir('publicadas')}), el('h1', {class: 'titulo'}, ns[0]?.title || a.meta.title || 'Publicada'), el('p', {class: 'sub'}, 'só leitura · atualiza quando o arquivo muda no site')),
-    el('div', {class: 'acoes'}, bt('Apresentar', () => { trazerTemporario(d); apresentar(ids, 0); }, 'escuro', 'play'), bt('Importar para editar', () => importarJSON(clone(d)), '', 'baixar'))));
+    el('div', {class: 'acoes'}, bt('Apresentar', () => { trazerTemporario(d); apresentar(ids, 0, ns[0] ? optsNarr(ns[0]) : {}); }, 'escuro', 'play'), bt('Importar para editar', () => importarJSON(clone(d)), '', 'baixar'))));
   trazerTemporario(d);
   const seq = el('div', {class: 'seq mosaico'});
-  ids.forEach((sid, i) => { if (!S.slides[sid]) return; seq.append(el('div', {class: 'linha'}, el('div', {class: 'chk'}), el('div', {class: 'num'}, String(i + 1).padStart(2, '0')), thumb(sid), el('div', {class: 'info'}, el('b', {style: {fontWeight: 500}}, S.slides[sid].title)))); });
+  ids.forEach((sid, i) => { if (!S.slides[sid]) return; seq.append(el('div', {class: 'linha'}, el('div', {class: 'chk'}), el('div', {class: 'num'}, String(i + 1).padStart(2, '0')), thumb(sid, ns[0] ? optsNarr(ns[0]) : {}), el('div', {class: 'info'}, el('b', {style: {fontWeight: 500}}, S.slides[sid].title)))); });
   c.append(seq);
 }
 // slides publicados entram em memória (não salvos) para miniatura e apresentação
@@ -1446,7 +1529,7 @@ function abrirAjustes() {
     el('label', {}, el('span', {class: 'versal'}, 'Tema padrão para slides novos'), padrao),
     el('label', {}, el('span', {class: 'versal'}, 'Lista de narrativas publicadas'), pub),
     el('p', {class: 'cod'}, 'tudo fica salvo neste navegador · baixe o .json como backup'),
-    el('div', {class: 'acoes'}, bt('Baixar tudo (.json)', () => baixarTudo(), 'p', 'json'), bt('Apagar tudo deste navegador', () => confirmar('Apagar tudo', 'Remove narrativas, coleções, slides e temas deste navegador. Baixe o .json antes se quiser guardar.', 'Apagar tudo', () => { S = novoEstado(); fechar(); mudou(); }), 'p perigo'))
+    el('div', {class: 'acoes'}, bt('Refazer miniaturas', async () => { await limparMiniaturas(true); toast('miniaturas serão refeitas'); render(); }, 'p', 'mosaico'), bt('Baixar tudo (.json)', () => baixarTudo(), 'p', 'json'), bt('Apagar tudo deste navegador', () => confirmar('Apagar tudo', 'Remove narrativas, coleções, slides e temas deste navegador. Baixe o .json antes se quiser guardar.', 'Apagar tudo', () => { S = novoEstado(); fechar(); mudou(); }), 'p perigo'))
   ], [bt('Pronto', () => { fechar(); render(); }, 'escuro')]);
   desenha();
 }
@@ -1538,6 +1621,8 @@ S = carregar();
 if (!S || S.schema !== 'gira-slides') semear();
 S.ui ||= {view: 'narrativas', id: null, layout: 'lista'};
 S.settings ||= {publishedIndex: '', defaultTheme: ''};
+// narrativas publicadas no site: lista padrão, sempre disponível
+if (!S.settings.publishedIndex) S.settings.publishedIndex = 'https://gira.guru/lab/slides/publicadas/index.json';
 fixarTudo(); // blocos antigos de coleção passam a guardar os slides que já tinham
 // tema outra-coisa: troca a versão embutida antiga pelo arquivo do site
 // temas do site sempre disponíveis
@@ -1551,6 +1636,7 @@ $('#btBaixarTudo').onclick = baixarTudo;
 $('#busca').addEventListener('input', aplicarBusca);
 if (S.ui.view === 'publicada') S.ui.view = 'publicadas';
 render();
+setTimeout(() => limparMiniaturas(false), 4000); // apaga do navegador miniaturas de versões antigas
 </script>
 </body>
 </html>
