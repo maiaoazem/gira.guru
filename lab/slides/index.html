@@ -177,6 +177,25 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
 .editor{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;min-height:0}
 .editor textarea{font:13px/1.5 var(--mono);min-height:460px;white-space:pre;tab-size:2}
 .editor .prev{display:flex;flex-direction:column;gap:8px}
+.editor .cod-ed{min-width:0}
+.cod-ed{position:relative;min-height:460px;max-height:66vh;overflow:auto;border-radius:var(--r-m);background:rgba(255,255,255,.86);border:1px solid var(--borda)}
+.cod-ed:focus-within{border-color:var(--tinta)}
+.cod-in{position:relative;min-height:460px}
+.cod-ed pre,.cod-ed textarea{margin:0;padding:16px 18px;font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:2;letter-spacing:0;border:0;box-sizing:border-box;width:100%}
+.cod-ed pre{color:var(--tinta);pointer-events:none;min-height:460px}
+.editor .cod-ed textarea{position:absolute;inset:0;height:100%;min-height:0;resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--tinta);outline:0;overflow:hidden;white-space:pre-wrap}
+.cod-ed textarea::placeholder{color:var(--suave);-webkit-text-fill-color:var(--suave)}
+.cod-ed textarea::selection{background:rgba(255,61,154,.28)}
+.cod-ed .c-com{color:#8a847c;font-style:italic}
+.cod-ed .c-slide{color:#b0105f;background:rgba(255,196,225,.7);border-radius:4px}
+.cod-ed .c-atr,.cod-ed .c-prop{color:#6f6a63}
+.cod-ed .c-q{color:#a8a29a}
+.cod-ed .c-val{color:#141414}
+.cod-ed .c-txt{background:rgba(255,231,143,.55);border-radius:3px}
+.cod-ed .c-ent{color:#b0105f}
+.cod-legenda{display:flex;flex-wrap:wrap;gap:6px 12px;font:12px var(--mono);color:var(--suave);align-items:center}
+.cod-legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
 .lista-p{display:flex;flex-direction:column;gap:8px}
 .op{display:grid;grid-template-columns:auto 120px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:var(--r-m);background:rgba(255,255,255,.7);border:1px solid var(--borda)}
 .op .thumb{border-radius:10px}
@@ -194,8 +213,8 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
 .chave input:focus-visible+.trilho{outline:2px solid var(--violeta-vivo);outline-offset:2px}
 
 /* ---------- apresentação ---------- */
-.palco{position:fixed;inset:0;background:#0d100e;z-index:40;display:grid;place-items:center;overflow:hidden}
-.palco .tela{position:relative;width:1920px;height:1080px;transform-origin:center;flex:none}
+.palco{position:fixed;inset:0;background:#0d100e;z-index:3000;overflow:hidden;outline:0}
+.palco .tela{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
 .palco iframe{width:1920px;height:1080px;border:0;display:block;background:#fff;pointer-events:none}
 .palco .hud{position:fixed;right:20px;bottom:18px;display:flex;gap:8px;align-items:center;opacity:.0;transition:opacity .3s}
 .palco:hover .hud{opacity:1}
@@ -746,7 +765,7 @@ function linhaSlide(sid, ctx) {
       el('input', {class: 'campo', placeholder: 'tags separadas por vírgula', value: (s.tags || []).join(', '), onchange: e => { s.tags = e.target.value.split(',').map(x => x.trim()).filter(Boolean); mudou(); }})));
 
   const a = el('div', {class: 'acoes'});
-  a.append(ib('codigo', 'Editar código', () => editarSlide(sid)), ib('baixar', 'Baixar .html para editar fora', () => baixarSlideHTML(sid)), ib('subir', 'Substituir por .html editado', () => substituirSlide(sid)));
+  a.append(ib('codigo', 'Editar código', () => editarSlide(sid)));
   if (ctx.tipo === 'narrativa') {
     a.append(ib('duplicar', 'Duplicar (cópia exclusiva)', () => { const cp = copiarSlide(s, ctx.narr.id); ctx.narr.blocks.splice(ctx.bi + 1, 0, {id: uid('b'), type: 'slide', ref: cp.id}); tocarNarrativa(ctx.narr); mudou(); }));
     if (s.owner === ctx.narr.id) a.append(ib('promover', 'Promover para uma coleção', () => promover(sid)));
@@ -830,7 +849,148 @@ function promover(sid) {
     bt('Adicionar', () => { if (!c.items.includes(sid)) c.items.push(sid); S.slides[sid].owner = null; c.updated = hoje(); fechar(); toast('promovido para ' + c.title); mudou(); }, 'p'))));
 }
 
+/* ---------- código: organizar e colorir ---------- */
+// organiza o HTML em linhas curtas sem mudar o que aparece no slide:
+// só quebra entre tags de bloco (div, svg e seus desenhos, style, link…), nunca dentro de texto
+const COD_BLOCO = new Set('div section article header footer main aside nav figure figcaption p h1 h2 h3 h4 h5 h6 ul ol li table thead tbody tr td th blockquote pre style link meta svg g defs clippath lineargradient radialgradient stop mask pattern symbol use line circle rect path polyline polygon ellipse foreignobject video audio iframe canvas'.split(' '));
+const COD_VAZIA = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
+function codTag(t) {
+  const m = /^<(\/?)([a-zA-Z][\w:-]*)/.exec(t); if (!m) return null;
+  const nome = m[2].toLowerCase();
+  return {nome, fecha: !!m[1], bloco: COD_BLOCO.has(nome), vazia: COD_VAZIA.has(nome) || /\/\s*>$/.test(t)};
+}
+function codDecl(v) { // separa declarações CSS por ; fora de parênteses e aspas
+  const out = []; let cur = '', par = 0, q = '';
+  for (const c of v) {
+    if (q) { cur += c; if (c === q) q = ''; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === '(') par++; else if (c === ')') par = Math.max(0, par - 1);
+    if (c === ';' && !par) { if (cur.trim()) out.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function codAbre(t, ind) { // uma tag de abertura: atributos e estilo quebrados quando a linha fica longa
+  const m = /^<([a-zA-Z][\w:-]*)([\s\S]*?)(\/?)>$/.exec(t); if (!m) return t;
+  const attrs = []; const re = /([^\s=\/>]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g; let a;
+  while ((a = re.exec(m[2]))) {
+    let v = a[2];
+    if (v && a[1].toLowerCase() === 'style') { const q = v[0] === '"' || v[0] === "'" ? v[0] : ''; const d = codDecl(q ? v.slice(1, -1) : v); v = {q: q || '"', d}; }
+    attrs.push({n: a[1], v});
+  }
+  const fim = m[3] ? ' />' : '>';
+  const linha = '<' + m[1] + attrs.map(x => ' ' + x.n + (x.v == null ? '' : '=' + (typeof x.v === 'string' ? x.v : x.v.q + x.v.d.join(';') + x.v.q))).join('') + fim;
+  if (linha.length + ind.length <= 76) return linha;
+  const i2 = ind + '  ', i3 = ind + '    ';
+  return '<' + m[1] + attrs.map(x => '\n' + i2 + x.n + (x.v == null ? '' : '=' + (typeof x.v === 'string' ? x.v
+    : (x.v.d.join(';').length <= 60 ? x.v.q + x.v.d.join(';') + x.v.q : x.v.q + x.v.d.map(d => '\n' + i3 + d + ';').join('') + '\n' + i2 + x.v.q)))).join('') + (m[3] ? '\n' + ind + '/>' : '\n' + ind + '>');
+}
+function organizarHTML(src) {
+  src = src.replace(/\r\n?/g, '\n');
+  const toks = src.match(/<!--[\s\S]*?-->|<\/?[a-zA-Z][^>]*>|[^<]+|</g) || [];
+  const raiz = {kids: []}; const pilha = [raiz];
+  for (const t of toks) {
+    const topo = pilha[pilha.length - 1];
+    if (t.startsWith('<!--')) { topo.kids.push({com: t}); continue; }
+    const i = t[0] === '<' ? codTag(t) : null;
+    if (!i) { topo.kids.push({txt: t}); continue; }
+    if (i.fecha) {
+      const k = pilha.map(n => n.nome).lastIndexOf(i.nome);
+      if (k < 1) return src; // HTML que não fecha certo: deixa como está
+      while (pilha.length > k + 1) { const n = pilha.pop(); n.fim = ''; }
+      const n = pilha.pop(); n.fim = t; continue;
+    }
+    const n = {nome: i.nome, bloco: i.bloco, abre: t, kids: [], fim: ''};
+    topo.kids.push(n);
+    if (!i.vazia) pilha.push(n);
+  }
+  if (pilha.length > 1) return src;
+  const orig = n => n.txt != null ? n.txt : n.com != null ? n.com : n.abre + n.kids.map(orig).join('') + (n.fim || '');
+  const blocoso = n => n.com != null || (n.nome && n.bloco);
+  const ind = d => '  '.repeat(d);
+  const css = (txt, d) => { // uma regra por linha
+    const out = []; let cur = '', prof = 0;
+    for (const c of txt.replace(/\s*\n\s*/g, ' ')) { cur += c; if (c === '{') prof++; else if (c === '}') { prof--; if (prof <= 0) { prof = 0; out.push(cur.trim()); cur = ''; } } }
+    if (cur.trim()) out.push(cur.trim());
+    return out.filter(Boolean).map(r => ind(d) + r).join('\n');
+  };
+  const filhos = (kids, d) => {
+    const linhas = []; let corrida = '';
+    const solta = () => { if (corrida.trim()) linhas.push(ind(d) + corrida.trim()); corrida = ''; };
+    for (const k of kids) { if (blocoso(k)) { solta(); linhas.push(no(k, d)); } else corrida += orig(k); }
+    solta(); return linhas.join('\n');
+  };
+  const no = (n, d) => {
+    if (n.com != null) return ind(d) + n.com.trim();
+    const abre = codAbre(n.abre, ind(d));
+    if (n.nome === 'style') { const c = css(n.kids.map(orig).join(''), d + 1); return ind(d) + abre + (c ? '\n' + c + '\n' + ind(d) : '') + n.fim; }
+    if (!n.kids.some(blocoso)) {
+      const dentro = n.kids.map(orig).join('');
+      const umaLinha = ind(d) + abre + dentro.replace(/^\s+$/, '') + n.fim;
+      const pre = /white-space\s*:\s*(pre|break-spaces)/i.test(n.abre) || ['pre', 'textarea', 'svg'].includes(n.nome);
+      if (pre || !dentro.trim() || umaLinha.split("\n").pop().length <= 76) return umaLinha;
+      // conteúdo longo: vai para a linha de baixo (o espaço no começo e no fim da linha some no slide)
+      const so = n.kids.filter(k => k.txt == null || k.txt.trim());
+      const meio = so.length === 1 && so[0].nome && !so[0].kids.length && !so[0].fim ? codAbre(so[0].abre, ind(d + 1)) : dentro.trim();
+      return ind(d) + abre + '\n' + ind(d + 1) + meio + '\n' + ind(d) + n.fim;
+    }
+    return ind(d) + abre + '\n' + filhos(n.kids, d + 1) + '\n' + ind(d) + n.fim;
+  };
+  return filhos(raiz.kids, 0) + '\n';
+}
+
+// cores: cada nível de tag numa cor, atributos, valores, propriedades de estilo, comentários
+const COD_NIVEIS = ['#1a2ad6', '#b0105f', '#00626a', '#6420c8', '#7a5800'];
+function colorirHTML(src) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const toks = src.match(/<!--[\s\S]*?-->|<\/?[a-zA-Z][^>]*>|[^<]+|</g) || [];
+  let nivel = 0, css = false, out = '';
+  for (const t of toks) {
+    if (t.startsWith('<!--')) { out += `<span class="${/^<!--\s*slide:/.test(t) ? 'c-slide' : 'c-com'}">${esc(t)}</span>`; continue; }
+    const i = t[0] === '<' ? codTag(t) : null;
+    if (!i) {
+      if (css) out += esc(t).replace(/([\w-]+)(\s*:\s*)([^;{}]+)/g, '<span class="c-prop">$1</span>$2<span class="c-val">$3</span>');
+      else out += esc(t).replace(/\S[\s\S]*\S|\S/, x => `<span class="c-txt">${x}</span>`).replace(/&amp;(\w+|#\d+);/g, '<span class="c-ent">&amp;$1;</span>');
+      continue;
+    }
+    if (i.fecha && i.bloco) nivel--;
+    const cor = COD_NIVEIS[((nivel % COD_NIVEIS.length) + COD_NIVEIS.length) % COD_NIVEIS.length];
+    const m = /^(<\/?)([\w:-]+)([\s\S]*?)(\/?>)$/.exec(t);
+    if (!m) { out += esc(t); continue; }
+    const attrs = esc(m[3]).replace(/([^\s=\/]+)(\s*=\s*)(&quot;|"|')([\s\S]*?)\3/g, (x, n, eq, q, v) => {
+      const vv = n.toLowerCase() === 'style' ? v.replace(/([\w-]+)(\s*:\s*)([^;]+)/g, '<span class="c-prop">$1</span>$2<span class="c-val">$3</span>') : `<span class="c-val">${v}</span>`;
+      return `<span class="c-atr">${n}</span>${eq}<span class="c-q">${q}</span>${vv}<span class="c-q">${q}</span>`;
+    });
+    out += `<span class="c-tag" style="color:${cor}">${esc(m[1])}${m[2]}</span>${attrs}<span class="c-tag" style="color:${cor}">${esc(m[4])}</span>`;
+    if (!i.fecha && i.bloco && !i.vazia) nivel++;
+    if (i.nome === 'style') css = !i.fecha;
+  }
+  return out + '\n';
+}
+// editor: textarea transparente sobre o código colorido
+function editorCodigo(valor = '', placeholder = '') {
+  const pre = el('pre', {class: 'cod-cores', 'aria-hidden': 'true'});
+  const ta = el('textarea', {class: 'cod-texto', spellcheck: 'false', placeholder, autocapitalize: 'off', autocomplete: 'off'});
+  const box = el('div', {class: 'cod-ed'}, el('div', {class: 'cod-in'}, pre, ta));
+  const pintar = () => { pre.innerHTML = colorirHTML(ta.value); };
+  ta.value = valor; pintar();
+  ta.addEventListener('input', pintar);
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+  });
+  const organizar = () => { const v = organizarHTML(ta.value); if (v !== ta.value) { ta.select(); document.execCommand('insertText', false, v); if (ta.value !== v) ta.value = v; pintar(); ta.dispatchEvent(new Event('input')); } ta.setSelectionRange(0, 0); box.scrollTop = 0; };
+  return {box, ta, organizar, pintar};
+}
+
 /* ---------- inserir / editar ---------- */
+function legendaCodigo(ed) {
+  return el('div', {class: 'cod-legenda'},
+    ...COD_NIVEIS.map((c, k) => el('span', {}, el('i', {style: {background: c}}), k === 0 ? 'nível 1' : String(k + 1))),
+    el('span', {}, el('i', {style: {background: 'rgba(255,231,143,1)'}}), 'texto'),
+    bt('Organizar código', () => ed.organizar(), 'p'));
+}
+
 function editorPreview() {
   const box = el('div', {class: 'thumb'});
   const guia = el('div', {class: 'guia'}); const ck = el('input', {type: 'checkbox', role: 'switch', onchange: e => box.classList.toggle('com-guia', e.target.checked)});
@@ -841,7 +1001,7 @@ function editorPreview() {
 function editarSlide(sid) {
   const s = S.slides[sid];
   const titulo = el('input', {class: 'campo', value: s.title});
-  const ta = el('textarea', {class: 'campo', spellcheck: 'false'}); ta.value = s.html;
+  const ed = editorCodigo(organizarHTML(s.html)); const ta = ed.ta;
   const temaSel = el('select', {class: 'campo'}, el('option', {value: ''}, 'sem tema'), Object.values(S.themes).map(t => el('option', {value: t.id, selected: s.theme === t.id}, t.name)));
   const pv = editorPreview();
   const atual = () => ({...s, html: sanitize(ta.value), theme: temaSel.value});
@@ -850,7 +1010,7 @@ function editarSlide(sid) {
   const usos = narrativasCom(sid).length + colecoesCom(sid).length;
   const fechar = modal('Código do slide', [
     el('label', {}, el('span', {class: 'versal'}, 'Título'), titulo),
-    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, pv.chave, el('label', {}, el('span', {class: 'versal'}, 'Tema'), temaSel),
+    el('div', {class: 'editor'}, ed.box, el('div', {class: 'prev'}, pv.box, pv.chave, legendaCodigo(ed), el('label', {}, el('span', {class: 'versal'}, 'Tema'), temaSel),
       el('p', {class: 'cod'}, `id ${s.id} · rev ${s.rev}${usos > 1 ? ` · usado em ${usos} lugares, a mudança vale para todos` : ''}`),
       el('p', {class: 'cod'}, 'JavaScript é removido ao salvar; animação só em CSS.')))
   ], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Salvar', () => {
@@ -861,14 +1021,15 @@ function editarSlide(sid) {
   setTimeout(() => ta.focus(), 50);
 }
 function inserirHTML(ctx) {
-  const ta = el('textarea', {class: 'campo', spellcheck: 'false', placeholder: '<div>…</div>\n\n<!-- slide: Título do próximo -->\n<div>…</div>'});
+  const ed = editorCodigo('', '<div>…</div>\n\n<!-- slide: Título do próximo -->\n<div>…</div>'); const ta = ed.ta;
   const temaSel = el('select', {class: 'campo'}, el('option', {value: ''}, 'sem tema'), Object.values(S.themes).map(t => el('option', {value: t.id, selected: S.settings.defaultTheme === t.id}, t.name)));
   const pv = editorPreview(); const info = el('p', {class: 'cod'}, '0 slides');
   let t; const at = () => { clearTimeout(t); t = setTimeout(() => { const l = lote(ta.value); info.textContent = `${l.length} slide${l.length === 1 ? '' : 's'} detectado${l.length === 1 ? '' : 's'}`; if (l[0]) pv.set({id: 'previa', title: l[0].title || 'prévia', html: sanitize(l[0].html), theme: temaSel.value, rev: 0}); }, 300); };
   ta.oninput = at; temaSel.onchange = at;
+  ta.addEventListener('paste', () => setTimeout(() => { if (!ta.value.trim().startsWith('{')) ed.organizar(); }, 0));
   const fechar = modal('Inserir HTML', [
     el('p', {}, el('span', {}, 'Cole um slide ou vários. Para separar, use '), el('code', {}, '<!-- slide: Título -->'), el('span', {}, '. Também aceita o JSON gira-slides.')),
-    el('div', {class: 'editor'}, ta, el('div', {class: 'prev'}, pv.box, pv.chave, info, el('label', {}, el('span', {class: 'versal'}, 'Tema para estes slides'), temaSel)))
+    el('div', {class: 'editor'}, ed.box, el('div', {class: 'prev'}, pv.box, pv.chave, legendaCodigo(ed), info, el('label', {}, el('span', {class: 'versal'}, 'Tema para estes slides'), temaSel)))
   ], [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir', () => {
     const txt = ta.value.trim(); if (!txt) return;
     if (txt.startsWith('{')) { try { fechar(); return importarJSON(JSON.parse(txt), ctx); } catch (e) { return toast('JSON inválido'); } }
@@ -890,20 +1051,6 @@ function adicionarSlides(lista, ctx) {
   toast(`${criados.length} slide${criados.length === 1 ? '' : 's'} inserido${criados.length === 1 ? '' : 's'}`);
   mudou();
   return criados;
-}
-function baixarSlideHTML(sid) {
-  const s = S.slides[sid];
-  baixar(new Blob([compor(s)], {type: 'text/html'}), `${slug(s.title)}.html`);
-}
-function substituirSlide(sid) {
-  const inp = el('input', {type: 'file', accept: '.html,.htm,text/html'});
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    const r = limparInjetado(await f.text());
-    if (r.id && r.id !== sid && S.slides[r.id]) return confirmar('Outro slide', `Este arquivo é do slide “${S.slides[r.id].title}”. Atualizar aquele slide?`, 'Atualizar aquele', () => aplicarRetorno(r.id, r));
-    aplicarRetorno(sid, r);
-  };
-  inp.click();
 }
 function aplicarRetorno(sid, r) {
   const s = S.slides[sid]; s.html = r.html; if (r.theme && S.themes[r.theme]) s.theme = r.theme; s.rev++; s.updated = hoje();
@@ -1212,7 +1359,8 @@ function apresentar(ids, ini = 0, o = {}) {
   const notas = el('div', {class: 'notas'});
   const palco = el('div', {class: 'palco', tabindex: '0'}, tela, notas,
     el('div', {class: 'hud'}, cont, ib('notas', 'Notas (N)', () => palco.classList.toggle('com-notas')), ib('tela', 'Tela cheia (F)', () => palco.requestFullscreen?.()), ib('fechar', 'Sair (Esc)', sair)));
-  const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); tela.style.transform = `scale(${s})`; };
+  const fit = () => { const w = palco.clientWidth || innerWidth, h = palco.clientHeight || innerHeight; const s = Math.min(w / W, h / H); tela.style.transform = `translate(-50%, -50%) scale(${s})`; };
+  const aoTelaCheia = () => requestAnimationFrame(fit);
   const ir2 = n => { i = Math.max(0, Math.min(ids.length - 1, n)); const s = S.slides[ids[i]]; f.srcdoc = compor(s, o); cont.textContent = `${String(i + 1).padStart(2, '0')} / ${String(ids.length).padStart(2, '0')}`; notas.textContent = s.notes || 'sem notas'; };
   const tecla = e => {
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir2(i + 1); }
@@ -1222,9 +1370,9 @@ function apresentar(ids, ini = 0, o = {}) {
     else if (e.key.toLowerCase() === 'f') palco.requestFullscreen?.();
     else if (e.key === 'Home') ir2(0); else if (e.key === 'End') ir2(ids.length - 1);
   };
-  function sair() { removeEventListener('keydown', tecla, true); removeEventListener('resize', fit); if (document.fullscreenElement) document.exitFullscreen?.(); palco.remove(); }
+  function sair() { removeEventListener('keydown', tecla, true); removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', aoTelaCheia); if (document.fullscreenElement) document.exitFullscreen?.(); palco.remove(); }
   palco.addEventListener('click', e => { if (e.target.closest('.hud')) return; ir2(e.clientX > innerWidth / 2 ? i + 1 : i - 1); });
-  addEventListener('keydown', tecla, true); addEventListener('resize', fit);
+  addEventListener('keydown', tecla, true); addEventListener('resize', fit); document.addEventListener('fullscreenchange', aoTelaCheia);
   document.body.append(palco); fit(); ir2(i); palco.focus();
 }
 
