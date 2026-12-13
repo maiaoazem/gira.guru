@@ -1083,6 +1083,38 @@ async function fontesParaCaptura(d) {
     try { const f = new FontFace(fam, src, desc); await f.load(); document.fonts.add(f); } catch (e) { fontesCopiadas.delete(chave); }
   }));
 }
+// imagens de outros sites somem no PDF (o canvas só aceita o mesmo domínio):
+// na exportação, passam por gira.guru/api/imagem, que entrega a mesma imagem daqui
+const PROXY_IMG = '/api/imagem?url=';
+function imgExterna(u) {
+  try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) && x.origin !== location.origin ? x.href : null; } catch (e) { return null; }
+}
+const viaProxy = (u) => location.origin + PROXY_IMG + encodeURIComponent(u);
+async function imagensPeloSite(d) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const novas = [];
+  d.querySelectorAll('img').forEach(im => {
+    const u = imgExterna(im.getAttribute('src') || '');
+    if (!u) return;
+    im.removeAttribute('srcset');
+    im.src = viaProxy(u); novas.push(im);
+  });
+  const fundos = [];
+  d.querySelectorAll('[style*="url("]').forEach(n => {
+    const st = n.getAttribute('style');
+    const novo = st.replace(/url\(\s*(["'])(.*?)\1\s*\)|url\(\s*([^"')\s]+)\s*\)/g, (m, q, u1, u2) => {
+      const x = imgExterna(u1 || u2);
+      if (!x) return m;
+      const p = viaProxy(x); fundos.push(p); return `url("${p}")`;
+    });
+    if (novo !== st) n.setAttribute('style', novo);
+  });
+  const espera = (im) => new Promise(r => { if (im.complete && im.naturalWidth) return r(); im.onload = im.onerror = r; setTimeout(r, 15000); });
+  await Promise.all([
+    ...novas.map(espera),
+    ...fundos.map(u => { const im = new Image(); im.src = u; return espera(im); }),
+  ]);
+}
 async function capturar(sid, escala = 1, o = {}) {
   await lib(LIB.h2c);
   const s = S.slides[sid];
@@ -1096,6 +1128,7 @@ async function capturar(sid, escala = 1, o = {}) {
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 5000); })));
   await new Promise(r => setTimeout(r, 120));
   await fontesParaCaptura(d);
+  await imagensPeloSite(d);
   // o html2canvas recalcula o estilo numa cópia e às vezes perde regras de tema (ex.: display:none por seletor de atributo):
   // fixa no próprio elemento o que já está escondido
   d.querySelectorAll('body *').forEach(n => { if (n.ownerDocument.defaultView.getComputedStyle(n).display === 'none') n.style.setProperty('display', 'none', 'important'); });

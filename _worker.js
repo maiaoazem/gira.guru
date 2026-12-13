@@ -10,6 +10,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/lab/outlines/' && !SUBDOMINIOS[url.hostname]) return outlines(request, env, url);
     if (url.pathname === '/api/link' && !SUBDOMINIOS[url.hostname]) return lerLink(request, url);
+    if (url.pathname === '/api/imagem' && !SUBDOMINIOS[url.hostname]) return imagemExterna(request, url);
     const pasta = SUBDOMINIOS[url.hostname];
     if (!pasta) return env.ASSETS.fetch(request);
 
@@ -164,6 +165,60 @@ async function lerLink(request, url) {
     site: limpa(m['og:site_name']) || new URL(final).hostname,
   };
   const r = json(dados, 200, { 'Cache-Control': 'public, max-age=86400' });
+  try { await cache.put(chave, r.clone()); } catch (e) {}
+  return r;
+}
+
+// Imagem externa pelo próprio domínio, para a exportação do criador de slides (/lab/slides/).
+// GET /api/imagem?url=https://...  ->  os bytes da imagem, servidos de gira.guru.
+// O PDF é desenhado num canvas, que só aceita imagens do mesmo domínio: sem isso, imagens
+// de outros sites aparecem na tela e somem no PDF. Só serve imagens, só para páginas do
+// próprio site (Referer), e não guarda nada além do cache do Cloudflare.
+const IMAGEM_MAX = 25 * 1024 * 1024;
+
+async function imagemExterna(request, url) {
+  const texto = (msg, status) => new Response(msg, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (request.method !== 'GET' && request.method !== 'HEAD') return texto('só GET', 405);
+  let deCasa = false;
+  try { const h = new URL(request.headers.get('Referer') || '').hostname; deCasa = h === 'gira.guru' || h === 'www.gira.guru'; } catch (e) {}
+  if (!deCasa) return texto('origem não permitida', 403);
+
+  let alvo;
+  try { alvo = new URL(url.searchParams.get('url') || ''); } catch (e) { return texto('link inválido', 400); }
+  if (!/^https?:$/.test(alvo.protocol)) return texto('só http e https', 400);
+  const host = alvo.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') || /^\[?[0-9a-f:.]+\]?$/.test(host) || host === 'gira.guru' || host.endsWith('.gira.guru')) return texto('endereço não permitido', 400);
+
+  const cache = caches.default;
+  const chave = new Request('https://gira.guru/api/imagem?url=' + encodeURIComponent(alvo.href));
+  const guardado = await cache.match(chave);
+  if (guardado) return guardado;
+
+  let resp;
+  try {
+    resp = await fetch(alvo.href, {
+      redirect: 'follow',
+      headers: {
+        'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+        'accept': 'image/avif,image/webp,image/png,image/gif,image/jpeg,image/*;q=0.8',
+        'referer': alvo.origin + '/',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (e) { return texto('não foi possível abrir a imagem', 502); }
+  if (!resp.ok) return texto('a imagem respondeu ' + resp.status, 502);
+  const tipo = (resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!tipo.startsWith('image/') || tipo.includes('svg')) return texto('não é uma imagem', 415);
+  if (+(resp.headers.get('content-length') || 0) > IMAGEM_MAX) return texto('imagem grande demais', 413);
+  const corpo = await resp.arrayBuffer();
+  if (corpo.byteLength > IMAGEM_MAX) return texto('imagem grande demais', 413);
+
+  const r = new Response(corpo, { headers: {
+    'content-type': tipo,
+    'cache-control': 'public, max-age=604800',
+    'access-control-allow-origin': '*',
+    'x-content-type-options': 'nosniff',
+  } });
   try { await cache.put(chave, r.clone()); } catch (e) {}
   return r;
 }
