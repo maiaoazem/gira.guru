@@ -42,6 +42,7 @@ button{cursor:pointer}
 .rail{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 0;border-radius:var(--r-xl);background:var(--vidro);border:1px solid var(--borda);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--sombra)}
 .rail .marca{font:500 13px/1 var(--grotesca);letter-spacing:-.01em;text-align:center;margin-bottom:12px}
 .rail .marca i{display:block;font:italic 300 17px/1 var(--serifa);margin-top:2px}
+.rail .marca .versao{display:block;margin-top:8px;font:11px/1 var(--mono);color:var(--suave);letter-spacing:.02em}
 .rail .sep{flex:1}
 .ico{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--borda);background:var(--vidro-forte);transition:background .25s var(--curva),color .25s,transform .25s var(--curva)}
 .ico:hover{transform:translateY(-1px)}
@@ -283,6 +284,8 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
 /* =========================================================
    Criador de slides · gira-slides v1
    ========================================================= */
+// versão do criador: sobe a cada atualização publicada (aparece no canto, embaixo de "slides gira.")
+const VERSAO = '0.8';
 const LS = 'gira-slides-v1';
 const PASTEIS = ['rosa','ouro','turquesa','violeta','cobalto'];
 const COR = {rosa:'#ffc4e1',ouro:'#ffe78f',turquesa:'#9ff4ef',violeta:'#e0c9ff',cobalto:'#c7d0ff'};
@@ -709,7 +712,7 @@ function ir(view, id = null) {
 
 function montarRail() {
   const r = $('#rail'); r.innerHTML = '';
-  r.append(el('div', {class: 'marca', html: 'slides<i>gira.</i>'}));
+  r.append(el('div', {class: 'marca', html: 'slides<i>gira.</i>'}, el('span', {class: 'versao', title: 'versão do criador'}, 'v' + VERSAO)));
   const v = S.ui.view;
   const ativo = k => v === k || (k === 'narrativas' && v === 'narrativa') || (k === 'colecoes' && v === 'colecao') || (k === 'publicadas' && v === 'publicada');
   [['narrativas', 'Narrativas'], ['colecoes', 'Coleções'], ['biblioteca', 'Biblioteca'], ['publicadas', 'Publicadas']].forEach(([k, t]) =>
