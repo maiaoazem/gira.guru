@@ -1192,7 +1192,8 @@ function editorCodigo(valor = '', placeholder = '') {
   ta.addEventListener('keydown', e => {
     if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
   });
-  const organizar = () => { const v = organizarHTML(ta.value); if (v !== ta.value) { ta.select(); document.execCommand('insertText', false, v); if (ta.value !== v) ta.value = v; pintar(); ta.dispatchEvent(new Event('input')); } ta.setSelectionRange(0, 0); box.scrollTop = 0; };
+  // troca o texto direto (execCommand('insertText') com dezenas de KB travava a página por quase um minuto)
+  const organizar = () => { const v = organizarHTML(ta.value); if (v !== ta.value) { ta.value = v; pintar(); ta.dispatchEvent(new Event('input')); } ta.setSelectionRange(0, 0); box.scrollTop = 0; };
   return {box, ta, organizar, pintar};
 }
 
