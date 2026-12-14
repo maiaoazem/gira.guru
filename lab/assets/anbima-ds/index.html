@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ANBIMA · Futuros da Cibersegurança — design system de slides</title>
-<meta name="description" content="Design system de slides do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS): guia, skills para IA e 24 layouts replicáveis no Google Slides.">
+<meta name="description" content="Design system de slides do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS): modelo .pptx com 24 layouts para o Google Slides, guia e skill para IA.">
 <link rel="stylesheet" href="anbima.css">
 <style>
 body{margin:0;background:#ffffff;color:#111214;font-family:"Space Grotesk",Arial,sans-serif}
@@ -34,14 +34,14 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .k{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:8px;border:1px solid #111214}
 .grupo{display:flex;justify-content:space-between;align-items:center;border-top:6px solid #111214;padding-top:12px;margin:56px 0 20px}.grupo .cnt{font-family:"JetBrains Mono",monospace;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:28px}
-.card .frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:2px solid #111214;background:#fff}
-.card iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.card .frame{display:block;position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:2px solid #111214;background:#fff}
+.card .frame img{width:100%;height:100%;display:block}
 .meta-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
 .nome{font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:600;background:#111214;color:#fff;padding:3px 8px}
 .card p{font-size:15px;line-height:1.4;margin:8px 0 10px;color:#5c5e63}
 .links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-family:"JetBrains Mono",monospace;font-size:12px;color:#111214;text-transform:uppercase;letter-spacing:.04em}
 .reg{display:grid;grid-template-columns:1fr 1fr;gap:24px}.reg div{padding:24px;border:2px solid #111214}.reg .am{background:#f6b400;border-color:#f6b400}
-.reg b{font-size:24px;display:block;margin:8px 0}
+.reg>div>b{font-size:24px;display:block;margin:8px 0}
 footer{padding:40px 0 64px}
 @media(max-width:700px){.reg{grid-template-columns:1fr}.hero .xx{display:none}}
 </style></head>
@@ -65,28 +65,33 @@ footer{padding:40px 0 64px}
 </nav>
 
 <header class="hero"><div class="xx" aria-hidden="true"><i class="v"></i><i class="y"></i></div><div class="wrap">
-<span class="lab">Design system de slides · dez 2026</span>
+<span class="lab">Design system de slides · Google Slides e PowerPoint · dez 2026</span>
 <h1>Futuros da Ciber&shy;segurança</h1>
-<p>O sistema visual do deck final da Frente de Futuros da Cibersegurança: brutalismo de sistema, com respiro. Tudo aqui pode ser refeito no Google Slides, com formas nativas e fontes do Google.</p>
+<p>O sistema visual do deck final da Frente de Futuros da Cibersegurança: brutalismo de sistema, com respiro. Tudo é feito com formas nativas e fontes do Google, e abre editável no Google Slides.</p>
 <div class="logos-h"><img src="assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="assets/echos-logo.png" alt="ECHOS"></div>
 </div></header>
 <main>
-<section><div class="wrap"><span class="lab">01 · Baixar</span><h2>Para qualquer IA (ou pessoa)</h2>
+<section><div class="wrap"><span class="lab">01 · Baixar</span><h2>Comece por aqui</h2>
 <div class="dl">
-<a class="p" href="anbima-google-slides.skill" download><span class="lab">Skill principal</span><b>anbima-google-slides</b><span>Faz slides que viram Google Slides editável: a IA escreve a especificação de cada slide e o script monta o deck no seu Drive. Traz os 24 layouts por nome.</span></a>
-<a href="anbima-ds.md" download><span class="lab">Guia completo · .md</span><b>anbima-ds.md</b><span>Princípios, lógica de cor, tokens, receita no Google Slides e HTML de cada layout. Anexe em qualquer IA.</span></a>
-<a href="google-slides/construir-deck.gs" download><span class="lab">Apps Script</span><b>construir-deck.gs</b><span>Monta o Google Slides a partir das especificações. Instruções no topo do arquivo.</span></a>
-<a class="g" href="anbima-slides-html.skill" download><span class="lab">Skill secundária</span><b>anbima-slides-html</b><span>Os mesmos layouts em HTML 1920×1080 para o criador de slides do gira.</span></a>
-<a href="anbima.css" download><span class="lab">Tema CSS</span><b>anbima.css</b><span>Tokens e classes do HTML, com as fontes servidas desta pasta.</span></a>
-<a href="google-slides/exemplos.json" download><span class="lab">Especificações</span><b>exemplos.json</b><span>Os 24 layouts em formas do Google Slides (pt, hex, fontes).</span></a>
+<a class="p" href="anbima-modelo-24-layouts.pptx" download><span class="lab">Modelo · .pptx</span><b>24 layouts prontos</b><span>Abra no Google Slides, duplique o layout que precisa e troque os textos. Também abre no PowerPoint.</span></a>
+<a class="g" href="anbima-slides.zip" download><span class="lab">Skill para IA · .zip</span><b>anbima-slides</b><span>Para ChatGPT, Gemini ou Claude: peça os slides pelo nome do layout e receba o .pptx pronto para o Google Slides.</span></a>
+<a href="anbima-ds.md" download><span class="lab">Guia completo · .md</span><b>anbima-ds.md</b><span>Princípios, lógica de cor, cores, tipografia e a receita de cada layout no Google Slides.</span></a>
+<a href="https://fonts.google.com/share?selection.family=JetBrains+Mono:wght@400;500;600|Space+Grotesk:wght@300;400;500;600;700" target="_blank" rel="noopener"><span class="lab">Fontes · Google Fonts</span><b>Space Grotesk + JetBrains Mono</b><span>Já estão no Google Slides. Para o PowerPoint, instale as duas no computador.</span></a>
 </div></div></section>
-<section><div class="wrap"><span class="lab">02 · Google Slides</span><h2>Do pedido ao deck editável</h2>
-<ol class="passos">
-<li>Na sua IA, carregue a skill <b>anbima-google-slides</b> (ou anexe o anbima-ds.md) e peça pelo nome: “quero um capitulobloco para o capítulo 03 · Leituras”.</li>
-<li>A IA devolve a lista de slides em JSON.</li>
-<li>Abra script.google.com → Novo projeto → cole o construir-deck.gs e cole a lista no lugar de <code>[]</code> em <code>const DECK</code>.</li>
-<li>Execute <code>montarMeuDeck</code> e autorize. O link do deck aparece no registro; o arquivo fica no seu Drive, todo editável.</li>
-</ol></div></section>
+<section><div class="wrap"><span class="lab">02 · Como usar</span><h2>Do modelo ao deck no Google Slides</h2>
+<div class="reg"><div><span class="lab">Sem IA</span><b>Pelo modelo</b>
+<ol class="passos" style="grid-template-columns:1fr;margin-top:16px">
+<li>Baixe o modelo com os 24 layouts.</li>
+<li>No Google Drive: Novo › Upload do arquivo › clique no arquivo › Abrir com Google Slides.</li>
+<li>Duplique o slide do layout que precisa (Ctrl+D), troque os textos e apague os que sobrarem.</li>
+<li>Siga a lógica de cor (abaixo) e as regras de cada layout no guia .md.</li></ol></div>
+<div class="am"><span class="lab">Com IA</span><b>Pela skill</b>
+<ol class="passos" style="grid-template-columns:1fr;margin-top:16px">
+<li><b>Claude:</b> adicione o anbima-slides.zip como skill. <b>ChatGPT</b> ou <b>Gemini:</b> anexe o .zip na conversa e peça para seguir o SKILL.md de dentro dele.</li>
+<li>Peça pelo nome do layout: “quero um <b>capitulobloco</b> para o capítulo 03 · Leituras e um <b>numeroescala</b> com 81%”.</li>
+<li>A IA monta os slides com o script da skill e devolve um arquivo .pptx.</li>
+<li>Abra no Google Slides como no passo 2 ao lado. Tudo fica editável.</li></ol></div></div>
+</div></section>
 <section><div class="wrap"><span class="lab">03 · Dois registros</span><h2>Abrir com cor, explicar no branco</h2>
 <div class="reg"><div class="am"><span class="lab">Abertura e destaque</span><b>Cor em bloco</b>Amarelo cheio = capítulo. Verde cheio = recorte. Preto cheio = dado em destaque. Em séries de blocos, preto → verde → amarelo = 1º → 2º → 3º.</div>
 <div><span class="lab">Explanação</span><b>Fundo branco</b>Cartões com contorno preto, um amarelo forte e um verde forte por slide no máximo. Quando a cor codifica algo (horizonte, perfil), o slide traz a legenda.</div></div>
@@ -104,133 +109,138 @@ footer{padding:40px 0 64px}
 <p style="margin-top:20px;font-size:15px;color:#5c5e63">Canvas 1920 × 1080 px → Google Slides 720 × 405 pt: pt = px × 0,375. Manchete 90 pt · display 54 pt · título 33 pt · corpo 13,5 e 10,5 pt · rótulo 7,5 pt.</p>
 </div></section>
 <section><div class="wrap"><span class="lab">05 · Layouts</span><h2>24 layouts, chamados pelo nome</h2>
-<p style="font-size:17px;max-width:760px;margin:0">Peça pelo código em preto (“quero um <b>numeroescala</b> com 81%”). Cada layout tem a prévia em HTML, a especificação para o Google Slides e o HTML para o criador do gira.</p>
+<p style="font-size:17px;max-width:760px;margin:0">Para pedir a uma IA, use o código em preto (“quero um <b>numeroescala</b> com 81%”). Cada layout pode ser baixado sozinho, em .pptx.</p>
 <h3 class="grupo"><span class="lab">Abertura e destaque</span><span class="cnt">8</span></h3><div class="grid"><article class="card">
-<div class="frame"><iframe src="exemplos/capadividida.html" loading="lazy" tabindex="-1" title="CapaDividida"></iframe></div>
-<div class="meta-row"><code class="nome">capadividida</code><span class="lab">CapaDividida</span></div>
-<p>Entrada de recorte: metade verde, metade diagrama.</p>
-<div class="links"><a href="exemplos/capadividida.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/capadividida.json" download>JSON · Google Slides</a><a href="exemplos/capadividida.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/capitulobloco.html" loading="lazy" tabindex="-1" title="CapituloBloco"></iframe></div>
+<a class="frame" href="previews/capitulobloco.jpg" target="_blank"><img src="previews/capitulobloco.jpg" alt="Layout CapituloBloco" loading="lazy"></a>
 <div class="meta-row"><code class="nome">capitulobloco</code><span class="lab">CapituloBloco</span></div>
 <p>Entrada de capítulo em amarelo.</p>
-<div class="links"><a href="exemplos/capitulobloco.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/capitulobloco.json" download>JSON · Google Slides</a><a href="exemplos/capitulobloco.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/capitulobloco.pptx" download>baixar slide (.pptx)</a></div>
 </article><article class="card">
-<div class="frame"><iframe src="exemplos/colunasbloco.html" loading="lazy" tabindex="-1" title="ColunasBloco"></iframe></div>
-<div class="meta-row"><code class="nome">colunasbloco</code><span class="lab">ColunasBloco</span></div>
-<p>Série em colunas cheias.</p>
-<div class="links"><a href="exemplos/colunasbloco.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/colunasbloco.json" download>JSON · Google Slides</a><a href="exemplos/colunasbloco.txt" download>HTML</a></div>
+<a class="frame" href="previews/capadividida.jpg" target="_blank"><img src="previews/capadividida.jpg" alt="Layout CapaDividida" loading="lazy"></a>
+<div class="meta-row"><code class="nome">capadividida</code><span class="lab">CapaDividida</span></div>
+<p>Entrada de recorte: metade verde, metade diagrama.</p>
+<div class="links"><a href="modelos/capadividida.pptx" download>baixar slide (.pptx)</a></div>
 </article><article class="card">
-<div class="frame"><iframe src="exemplos/jornada.html" loading="lazy" tabindex="-1" title="Jornada"></iframe></div>
-<div class="meta-row"><code class="nome">jornada</code><span class="lab">Jornada</span></div>
-<p>Jornada em raias (atores × etapas).</p>
-<div class="links"><a href="exemplos/jornada.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/jornada.json" download>JSON · Google Slides</a><a href="exemplos/jornada.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/numeroescala.html" loading="lazy" tabindex="-1" title="NumeroEscala"></iframe></div>
-<div class="meta-row"><code class="nome">numeroescala</code><span class="lab">NumeroEscala</span></div>
-<p>Dado em destaque sobre escala, fundo preto.</p>
-<div class="links"><a href="exemplos/numeroescala.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/numeroescala.json" download>JSON · Google Slides</a><a href="exemplos/numeroescala.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/numerosescada.html" loading="lazy" tabindex="-1" title="NumerosEscada"></iframe></div>
-<div class="meta-row"><code class="nome">numerosescada</code><span class="lab">NumerosEscada</span></div>
-<p>Ranking em blocos descendentes.</p>
-<div class="links"><a href="exemplos/numerosescada.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/numerosescada.json" download>JSON · Google Slides</a><a href="exemplos/numerosescada.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/numerosfaixas.html" loading="lazy" tabindex="-1" title="NumerosFaixas"></iframe></div>
-<div class="meta-row"><code class="nome">numerosfaixas</code><span class="lab">NumerosFaixas</span></div>
-<p>Três números em faixas inteiras.</p>
-<div class="links"><a href="exemplos/numerosfaixas.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/numerosfaixas.json" download>JSON · Google Slides</a><a href="exemplos/numerosfaixas.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/transicao.html" loading="lazy" tabindex="-1" title="Transicao"></iframe></div>
+<a class="frame" href="previews/transicao.jpg" target="_blank"><img src="previews/transicao.jpg" alt="Layout Transicao" loading="lazy"></a>
 <div class="meta-row"><code class="nome">transicao</code><span class="lab">Transicao</span></div>
 <p>Fecho de capítulo com seta para o próximo.</p>
-<div class="links"><a href="exemplos/transicao.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/transicao.json" download>JSON · Google Slides</a><a href="exemplos/transicao.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/transicao.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/numeroescala.jpg" target="_blank"><img src="previews/numeroescala.jpg" alt="Layout NumeroEscala" loading="lazy"></a>
+<div class="meta-row"><code class="nome">numeroescala</code><span class="lab">NumeroEscala</span></div>
+<p>Dado em destaque sobre escala, fundo preto.</p>
+<div class="links"><a href="modelos/numeroescala.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/numerosescada.jpg" target="_blank"><img src="previews/numerosescada.jpg" alt="Layout NumerosEscada" loading="lazy"></a>
+<div class="meta-row"><code class="nome">numerosescada</code><span class="lab">NumerosEscada</span></div>
+<p>Ranking em blocos descendentes.</p>
+<div class="links"><a href="modelos/numerosescada.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/numerosfaixas.jpg" target="_blank"><img src="previews/numerosfaixas.jpg" alt="Layout NumerosFaixas" loading="lazy"></a>
+<div class="meta-row"><code class="nome">numerosfaixas</code><span class="lab">NumerosFaixas</span></div>
+<p>Três números em faixas inteiras.</p>
+<div class="links"><a href="modelos/numerosfaixas.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/colunasbloco.jpg" target="_blank"><img src="previews/colunasbloco.jpg" alt="Layout ColunasBloco" loading="lazy"></a>
+<div class="meta-row"><code class="nome">colunasbloco</code><span class="lab">ColunasBloco</span></div>
+<p>Série em colunas cheias.</p>
+<div class="links"><a href="modelos/colunasbloco.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/jornada.jpg" target="_blank"><img src="previews/jornada.jpg" alt="Layout Jornada" loading="lazy"></a>
+<div class="meta-row"><code class="nome">jornada</code><span class="lab">Jornada</span></div>
+<p>Jornada em raias (atores × etapas).</p>
+<div class="links"><a href="modelos/jornada.pptx" download>baixar slide (.pptx)</a></div>
 </article></div><h3 class="grupo"><span class="lab">Estrutura</span><span class="cnt">5</span></h3><div class="grid"><article class="card">
-<div class="frame"><iframe src="exemplos/capa.html" loading="lazy" tabindex="-1" title="Capa"></iframe></div>
+<a class="frame" href="previews/capa.jpg" target="_blank"><img src="previews/capa.jpg" alt="Layout Capa" loading="lazy"></a>
 <div class="meta-row"><code class="nome">capa</code><span class="lab">Capa</span></div>
 <p>Capa do deck.</p>
-<div class="links"><a href="exemplos/capa.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/capa.json" download>JSON · Google Slides</a><a href="exemplos/capa.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/capa.pptx" download>baixar slide (.pptx)</a></div>
 </article><article class="card">
-<div class="frame"><iframe src="exemplos/capitulo.html" loading="lazy" tabindex="-1" title="Capitulo"></iframe></div>
+<a class="frame" href="previews/capitulo.jpg" target="_blank"><img src="previews/capitulo.jpg" alt="Layout Capitulo" loading="lazy"></a>
 <div class="meta-row"><code class="nome">capitulo</code><span class="lab">Capitulo</span></div>
 <p>Capa de capítulo (tema terminal).</p>
-<div class="links"><a href="exemplos/capitulo.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/capitulo.json" download>JSON · Google Slides</a><a href="exemplos/capitulo.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/capitulo.pptx" download>baixar slide (.pptx)</a></div>
 </article><article class="card">
-<div class="frame"><iframe src="exemplos/grade.html" loading="lazy" tabindex="-1" title="Grade"></iframe></div>
-<div class="meta-row"><code class="nome">grade</code><span class="lab">Grade</span></div>
-<p>Grade 12 colunas e margens.</p>
-<div class="links"><a href="exemplos/grade.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/grade.json" download>JSON · Google Slides</a><a href="exemplos/grade.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/sistema.html" loading="lazy" tabindex="-1" title="Sistema"></iframe></div>
-<div class="meta-row"><code class="nome">sistema</code><span class="lab">Sistema</span></div>
-<p>Etiquetas, códigos e ornamentos.</p>
-<div class="links"><a href="exemplos/sistema.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/sistema.json" download>JSON · Google Slides</a><a href="exemplos/sistema.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/texto.html" loading="lazy" tabindex="-1" title="Texto"></iframe></div>
+<a class="frame" href="previews/texto.jpg" target="_blank"><img src="previews/texto.jpg" alt="Layout Texto" loading="lazy"></a>
 <div class="meta-row"><code class="nome">texto</code><span class="lab">Texto</span></div>
 <p>Slide de texto.</p>
-<div class="links"><a href="exemplos/texto.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/texto.json" download>JSON · Google Slides</a><a href="exemplos/texto.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/texto.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/grade.jpg" target="_blank"><img src="previews/grade.jpg" alt="Layout Grade" loading="lazy"></a>
+<div class="meta-row"><code class="nome">grade</code><span class="lab">Grade</span></div>
+<p>Grade 12 colunas e margens.</p>
+<div class="links"><a href="modelos/grade.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/sistema.jpg" target="_blank"><img src="previews/sistema.jpg" alt="Layout Sistema" loading="lazy"></a>
+<div class="meta-row"><code class="nome">sistema</code><span class="lab">Sistema</span></div>
+<p>Etiquetas, códigos e ornamentos.</p>
+<div class="links"><a href="modelos/sistema.pptx" download>baixar slide (.pptx)</a></div>
 </article></div><h3 class="grupo"><span class="lab">Números</span><span class="cnt">4</span></h3><div class="grid"><article class="card">
-<div class="frame"><iframe src="exemplos/gradenumeros.html" loading="lazy" tabindex="-1" title="GradeNumeros"></iframe></div>
-<div class="meta-row"><code class="nome">gradenumeros</code><span class="lab">GradeNumeros</span></div>
-<p>Dois a quatro números.</p>
-<div class="links"><a href="exemplos/gradenumeros.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/gradenumeros.json" download>JSON · Google Slides</a><a href="exemplos/gradenumeros.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/graficobarras.html" loading="lazy" tabindex="-1" title="GraficoBarras"></iframe></div>
-<div class="meta-row"><code class="nome">graficobarras</code><span class="lab">GraficoBarras</span></div>
-<p>Gráfico de barras desenhado com formas.</p>
-<div class="links"><a href="exemplos/graficobarras.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/graficobarras.json" download>JSON · Google Slides</a><a href="exemplos/graficobarras.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/medidor.html" loading="lazy" tabindex="-1" title="Medidor"></iframe></div>
-<div class="meta-row"><code class="nome">medidor</code><span class="lab">Medidor</span></div>
-<p>Três medidores para atributos.</p>
-<div class="links"><a href="exemplos/medidor.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/medidor.json" download>JSON · Google Slides</a><a href="exemplos/medidor.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/numeroheroi.html" loading="lazy" tabindex="-1" title="NumeroHeroi"></iframe></div>
+<a class="frame" href="previews/numeroheroi.jpg" target="_blank"><img src="previews/numeroheroi.jpg" alt="Layout NumeroHeroi" loading="lazy"></a>
 <div class="meta-row"><code class="nome">numeroheroi</code><span class="lab">NumeroHeroi</span></div>
 <p>Um número em destaque.</p>
-<div class="links"><a href="exemplos/numeroheroi.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/numeroheroi.json" download>JSON · Google Slides</a><a href="exemplos/numeroheroi.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/numeroheroi.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/gradenumeros.jpg" target="_blank"><img src="previews/gradenumeros.jpg" alt="Layout GradeNumeros" loading="lazy"></a>
+<div class="meta-row"><code class="nome">gradenumeros</code><span class="lab">GradeNumeros</span></div>
+<p>Dois a quatro números.</p>
+<div class="links"><a href="modelos/gradenumeros.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/graficobarras.jpg" target="_blank"><img src="previews/graficobarras.jpg" alt="Layout GraficoBarras" loading="lazy"></a>
+<div class="meta-row"><code class="nome">graficobarras</code><span class="lab">GraficoBarras</span></div>
+<p>Gráfico de barras desenhado com formas.</p>
+<div class="links"><a href="modelos/graficobarras.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/medidor.jpg" target="_blank"><img src="previews/medidor.jpg" alt="Layout Medidor" loading="lazy"></a>
+<div class="meta-row"><code class="nome">medidor</code><span class="lab">Medidor</span></div>
+<p>Três medidores para atributos.</p>
+<div class="links"><a href="modelos/medidor.pptx" download>baixar slide (.pptx)</a></div>
 </article></div><h3 class="grupo"><span class="lab">Sinais e tendências</span><span class="cnt">4</span></h3><div class="grid"><article class="card">
-<div class="frame"><iframe src="exemplos/cartaosinal.html" loading="lazy" tabindex="-1" title="CartaoSinal"></iframe></div>
+<a class="frame" href="previews/cartaosinal.jpg" target="_blank"><img src="previews/cartaosinal.jpg" alt="Layout CartaoSinal" loading="lazy"></a>
 <div class="meta-row"><code class="nome">cartaosinal</code><span class="lab">CartaoSinal</span></div>
 <p>Cartão de sinal (até 3 por slide).</p>
-<div class="links"><a href="exemplos/cartaosinal.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/cartaosinal.json" download>JSON · Google Slides</a><a href="exemplos/cartaosinal.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/cartaosinal.pptx" download>baixar slide (.pptx)</a></div>
 </article><article class="card">
-<div class="frame"><iframe src="exemplos/cenarios.html" loading="lazy" tabindex="-1" title="Cenarios"></iframe></div>
-<div class="meta-row"><code class="nome">cenarios</code><span class="lab">Cenarios</span></div>
-<p>Matriz dos quatro mundos.</p>
-<div class="links"><a href="exemplos/cenarios.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/cenarios.json" download>JSON · Google Slides</a><a href="exemplos/cenarios.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/clustertendencia.html" loading="lazy" tabindex="-1" title="ClusterTendencia"></iframe></div>
+<a class="frame" href="previews/clustertendencia.jpg" target="_blank"><img src="previews/clustertendencia.jpg" alt="Layout ClusterTendencia" loading="lazy"></a>
 <div class="meta-row"><code class="nome">clustertendencia</code><span class="lab">ClusterTendencia</span></div>
 <p>Sinais agrupados geram tendência.</p>
-<div class="links"><a href="exemplos/clustertendencia.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/clustertendencia.json" download>JSON · Google Slides</a><a href="exemplos/clustertendencia.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/clustertendencia.pptx" download>baixar slide (.pptx)</a></div>
 </article><article class="card">
-<div class="frame"><iframe src="exemplos/maparelacoes.html" loading="lazy" tabindex="-1" title="MapaRelacoes"></iframe></div>
+<a class="frame" href="previews/maparelacoes.jpg" target="_blank"><img src="previews/maparelacoes.jpg" alt="Layout MapaRelacoes" loading="lazy"></a>
 <div class="meta-row"><code class="nome">maparelacoes</code><span class="lab">MapaRelacoes</span></div>
 <p>Mapa de relações entre tendências.</p>
-<div class="links"><a href="exemplos/maparelacoes.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/maparelacoes.json" download>JSON · Google Slides</a><a href="exemplos/maparelacoes.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/maparelacoes.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/cenarios.jpg" target="_blank"><img src="previews/cenarios.jpg" alt="Layout Cenarios" loading="lazy"></a>
+<div class="meta-row"><code class="nome">cenarios</code><span class="lab">Cenarios</span></div>
+<p>Matriz dos quatro mundos.</p>
+<div class="links"><a href="modelos/cenarios.pptx" download>baixar slide (.pptx)</a></div>
 </article></div><h3 class="grupo"><span class="lab">Pessoas e imagens</span><span class="cnt">3</span></h3><div class="grid"><article class="card">
-<div class="frame"><iframe src="exemplos/citacao.html" loading="lazy" tabindex="-1" title="Citacao"></iframe></div>
-<div class="meta-row"><code class="nome">citacao</code><span class="lab">Citacao</span></div>
-<p>Trecho de entrevista.</p>
-<div class="links"><a href="exemplos/citacao.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/citacao.json" download>JSON · Google Slides</a><a href="exemplos/citacao.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/imagem.html" loading="lazy" tabindex="-1" title="Imagem"></iframe></div>
-<div class="meta-row"><code class="nome">imagem</code><span class="lab">Imagem</span></div>
-<p>Imagem com legenda de sistema.</p>
-<div class="links"><a href="exemplos/imagem.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/imagem.json" download>JSON · Google Slides</a><a href="exemplos/imagem.txt" download>HTML</a></div>
-</article><article class="card">
-<div class="frame"><iframe src="exemplos/pessoa.html" loading="lazy" tabindex="-1" title="Pessoa"></iframe></div>
+<a class="frame" href="previews/pessoa.jpg" target="_blank"><img src="previews/pessoa.jpg" alt="Layout Pessoa" loading="lazy"></a>
 <div class="meta-row"><code class="nome">pessoa</code><span class="lab">Pessoa</span></div>
 <p>Pessoas com foto recortada.</p>
-<div class="links"><a href="exemplos/pessoa.html" target="_blank">abrir 1920×1080</a><a href="google-slides/layouts/pessoa.json" download>JSON · Google Slides</a><a href="exemplos/pessoa.txt" download>HTML</a></div>
+<div class="links"><a href="modelos/pessoa.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/citacao.jpg" target="_blank"><img src="previews/citacao.jpg" alt="Layout Citacao" loading="lazy"></a>
+<div class="meta-row"><code class="nome">citacao</code><span class="lab">Citacao</span></div>
+<p>Trecho de entrevista.</p>
+<div class="links"><a href="modelos/citacao.pptx" download>baixar slide (.pptx)</a></div>
+</article><article class="card">
+<a class="frame" href="previews/imagem.jpg" target="_blank"><img src="previews/imagem.jpg" alt="Layout Imagem" loading="lazy"></a>
+<div class="meta-row"><code class="nome">imagem</code><span class="lab">Imagem</span></div>
+<p>Imagem com legenda de sistema.</p>
+<div class="links"><a href="modelos/imagem.pptx" download>baixar slide (.pptx)</a></div>
 </article></div>
+</div></section>
+<section style="background:#f4f5f6"><div class="wrap"><span class="lab">06 · Laborateliê slides · uso interno</span><h2>Versão HTML</h2>
+<p style="font-size:17px;max-width:760px;margin:0 0 24px">Os mesmos layouts em HTML 1920×1080 para o criador de slides do gira (lab/slides). Não é a versão para o Google Slides.</p>
+<div class="dl">
+<a href="anbima-slides-html.skill" download><span class="lab">Skill</span><b>anbima-slides-html</b><span>Fragmentos para “Inserir HTML” no criador do gira.</span></a>
+<a href="anbima-ds-html.md" download><span class="lab">Guia · .md</span><b>anbima-ds-html.md</b><span>Guia com o HTML de cada layout e o tema CSS.</span></a>
+<a href="anbima.css" download><span class="lab">Tema CSS</span><b>anbima.css</b><span>Tokens, classes e fontes servidas desta pasta.</span></a>
+</div>
+<p class="links" style="margin-top:20px"><a href="exemplos/capitulobloco.html" target="_blank">capitulobloco</a> <a href="exemplos/capadividida.html" target="_blank">capadividida</a> <a href="exemplos/transicao.html" target="_blank">transicao</a> <a href="exemplos/numeroescala.html" target="_blank">numeroescala</a> <a href="exemplos/numerosescada.html" target="_blank">numerosescada</a> <a href="exemplos/numerosfaixas.html" target="_blank">numerosfaixas</a> <a href="exemplos/colunasbloco.html" target="_blank">colunasbloco</a> <a href="exemplos/jornada.html" target="_blank">jornada</a> <a href="exemplos/capa.html" target="_blank">capa</a> <a href="exemplos/capitulo.html" target="_blank">capitulo</a> <a href="exemplos/texto.html" target="_blank">texto</a> <a href="exemplos/grade.html" target="_blank">grade</a> <a href="exemplos/sistema.html" target="_blank">sistema</a> <a href="exemplos/numeroheroi.html" target="_blank">numeroheroi</a> <a href="exemplos/gradenumeros.html" target="_blank">gradenumeros</a> <a href="exemplos/graficobarras.html" target="_blank">graficobarras</a> <a href="exemplos/medidor.html" target="_blank">medidor</a> <a href="exemplos/cartaosinal.html" target="_blank">cartaosinal</a> <a href="exemplos/clustertendencia.html" target="_blank">clustertendencia</a> <a href="exemplos/maparelacoes.html" target="_blank">maparelacoes</a> <a href="exemplos/cenarios.html" target="_blank">cenarios</a> <a href="exemplos/pessoa.html" target="_blank">pessoa</a> <a href="exemplos/citacao.html" target="_blank">citacao</a> <a href="exemplos/imagem.html" target="_blank">imagem</a> </p>
 </div></section>
 </main>
 <footer><div class="wrap"><span class="lab">ANBIMA × ECHOS · Frente de Futuros da Cibersegurança · design system por gira. · dez 2026</span><br><span class="lab" style="color:#5c5e63">Fontes Space Grotesk e JetBrains Mono sob SIL Open Font License (fonts/).</span></div></footer>
-<script>
-function fit(){document.querySelectorAll('.card .frame').forEach(function(f){var i=f.querySelector('iframe');i.style.transform='scale('+(f.clientWidth/1920)+')';});}
-window.addEventListener('resize',fit);fit();
-</script>
 </body></html>

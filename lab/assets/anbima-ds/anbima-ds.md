@@ -1,18 +1,15 @@
 # ANBIMA · Futuros da Cibersegurança — design system de slides
 
-> Arquivo único para qualquer IA ou pessoa montar os slides do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS). Página com prévias: https://gira.guru/lab/assets/anbima-ds/ · Tema CSS: https://gira.guru/lab/assets/anbima-ds/anbima.css · Skills: https://gira.guru/lab/assets/anbima-ds/anbima-google-slides.skill (principal) e https://gira.guru/lab/assets/anbima-ds/anbima-slides-html.skill
+> Para Google Slides e PowerPoint. Página: https://gira.guru/lab/assets/anbima-ds/ · Modelo com os 24 layouts: https://gira.guru/lab/assets/anbima-ds/anbima-modelo-24-layouts.pptx · Skill para IA: https://gira.guru/lab/assets/anbima-ds/anbima-slides.zip
 
-**Como usar com uma IA.** Anexe este arquivo e peça os slides pelo nome do layout ("quero um CapituloBloco com o capítulo 03 · Leituras"). Cada layout abaixo traz a regra, a receita no Google Slides e o HTML de exemplo (1920×1080) que a IA copia e adapta. Entrega principal: Google Slides editável. Para montar o deck sem desenhar à mão: cada layout tem uma especificação em JSON (https://gira.guru/lab/assets/anbima-ds/google-slides/layouts/<nome>.json) e o script https://gira.guru/lab/assets/anbima-ds/google-slides/construir-deck.gs (Google Apps Script) monta o deck no seu Drive a partir dela (instruções no topo do script e na skill `anbima-google-slides`). O HTML serve de prévia exata e para o criador de slides do gira.
+**Sem IA:** abra o modelo no Google Slides (Drive › Novo › Upload do arquivo › Abrir com Google Slides), duplique o layout que precisa e troque os textos. Cada layout abaixo traz as regras e a receita para montar à mão.
 
-## Formato do HTML
+**Com IA (ChatGPT, Gemini, Claude):** carregue a skill `anbima-slides` e peça pelo nome do layout ("quero um capitulobloco para o capítulo 03 · Leituras"). A IA monta os slides com o script da skill e devolve um .pptx pronto para abrir no Google Slides.
 
-- Tela fixa 1920×1080. Cada slide é um fragmento: comentário `<!-- slide: Título -->`, o `<link>` do tema e um `<div class="s">` com `data-layout` (nome do layout em minúsculas) e `data-theme` (`papel` claro ou `terminal` escuro).
-- Tudo posicionado com `class="a"` e `left/top/width` em px. Sem JavaScript.
-- Logos e PNGs: `https://gira.guru/lab/assets/anbima-ds/assets/…`.
-- Limitações de exportação: o PDF do criador gira (html2canvas) não respeita `clip-path`; os cantos recortados saem retos no PDF. No Google Slides, refaça o corte com as formas *Snip* (receita em cada layout).
+Fontes: Space Grotesk e JetBrains Mono, do Google Fonts (já disponíveis no Google Slides; para o PowerPoint, instale-as de fonts.google.com).
 
 
-Design system do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS). A entrega principal é um **Google Slides editável**: tudo aqui foi pensado para ser refeito com formas nativas do Slides e fontes do Google, sem quebrar o visual. O modelo HTML de slides (1920 × 1080, exporta para o Google Slides mantendo as fontes) usa os mesmos tokens.
+Design system do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS). A entrega é um **Google Slides editável** (ou PowerPoint): tudo aqui é feito com formas nativas e fontes do Google, sem quebrar o visual. As medidas em px se referem a uma tela de referência de 1920 × 1080; no Google Slides use os valores em pt.
 
 A linguagem: **brutalismo de sistema com respiro**. Estrutura à mostra (réguas, códigos, cruzes de registro, linhas de circuito, cantos recortados) vinda do imaginário técnico e cyberpunk, mas com muito vazio, um protagonista por slide e uma única cor de destaque. Pense num dossiê técnico bem diagramado, não num painel de ficção científica.
 
@@ -200,7 +197,7 @@ Ritmo sugerido: Capítulo (escuro) → 3 a 6 slides claros → Capítulo. Nunca 
 
 ### Cores
 
-| token | claro | terminal | uso |
+| token | claro | escuro | uso |
 | --- | --- | --- | --- |
 | `papel` | #ffffff | #0e0f11 | Chão de todo slide: branco puro. Slides: tema 'Claro 1' (Light 1) / fundo do slide. |
 | `painel` | #ffffff | #17181b | Cartão neutro: no tema claro é branco sobre branco, então SEMPRE com contorno traco-fino em tinta. Slides: 'Claro 2'. |
@@ -226,23 +223,23 @@ Ritmo sugerido: Capítulo (escuro) → 3 a 6 slides claros → Capítulo. Nunca 
 | `mundo-estrangeira` | {anbima-amarelo} | {anbima-amarelo} | Cenário 'Terra Estrangeira' (proposta de cor; confirmar). Na seção de cenários o sinal amarelo dá lugar à tinta para não confundir. |
 | `mundo-fora` | {alerta} | {alerta} | Cenário 'Fora de Ordem' (proposta de cor; confirmar). |
 
-### Tipografia (canvas 1920 → Slides ×0,375)
+### Tipografia (tela de referência 1920 px → Google Slides: pt = px × 0,375)
 
-| estilo | px | família · peso | uso |
-| --- | --- | --- | --- |
-| `numero-mega` | 360px | Space Grotesk 700 | Número-herói e número de capítulo. Slides: 135 pt, Bold. |
-| `manchete` | 240px | Space Grotesk 700 | Manchete dos slides em bloco (capítulo, transição). CAIXA ALTA, número + ponto + palavra. Slides: 90 pt, Bold. |
-| `display` | 144px | Space Grotesk 700 | Título de capa e de capítulo. Slides: 54 pt, Bold, espaçamento 0,9. |
-| `numero` | 120px | Space Grotesk 700 | Números em grade (2 a 4 por slide). Slides: 45 pt, Bold. |
-| `titulo` | 88px | Space Grotesk 600 | Título de slide de conteúdo, até 3 linhas. Slides: 33 pt, SemiBold. |
-| `subtitulo` | 56px | Space Grotesk 500 | Nome de tendência, de pessoa, de cenário; frase-tese. Slides: 21 pt, Medium. |
-| `citacao` | 64px | Space Grotesk 300 | Trecho de entrevista. Slides: 24 pt, Light. |
-| `corpo-g` | 36px | Space Grotesk 400 | Texto principal de slide. Slides: 13,5 pt. |
-| `corpo` | 28px | Space Grotesk 400 | Apoio, descrições em cartões. Slides: 10,5 pt. Menor que isto não entra. |
-| `dado` | 24px | JetBrains Mono 500 | Valores em gráfico, rótulos de barra, tabelas. Slides: 9 pt, Medium. |
-| `rotulo` | 20px | JetBrains Mono 500 | Kicker acima de títulos, nomes de campo. CAIXA ALTA. Slides: 7,5 pt, Medium, espaçamento +8%. |
-| `tag` | 18px | JetBrains Mono 600 | Texto de etiqueta (dentro de caixa). CAIXA ALTA. Slides: 7 pt, SemiBold. |
-| `meta` | 16px | JetBrains Mono 400 | Cabeçalho/rodapé do sistema, fonte, crédito, códigos. CAIXA ALTA. Slides: 6 pt. Nunca conteúdo que precise ser lido em voz alta. |
+| estilo | px | pt | família · peso | uso |
+| --- | --- | --- | --- | --- |
+| `numero-mega` | 360 | 135 | Space Grotesk 700 | Número-herói e número de capítulo. Slides: 135 pt, Bold. |
+| `manchete` | 240 | 90 | Space Grotesk 700 | Manchete dos slides em bloco (capítulo, transição). CAIXA ALTA, número + ponto + palavra. Slides: 90 pt, Bold. |
+| `display` | 144 | 54 | Space Grotesk 700 | Título de capa e de capítulo. Slides: 54 pt, Bold, espaçamento 0,9. |
+| `numero` | 120 | 45 | Space Grotesk 700 | Números em grade (2 a 4 por slide). Slides: 45 pt, Bold. |
+| `titulo` | 88 | 33 | Space Grotesk 600 | Título de slide de conteúdo, até 3 linhas. Slides: 33 pt, SemiBold. |
+| `subtitulo` | 56 | 21 | Space Grotesk 500 | Nome de tendência, de pessoa, de cenário; frase-tese. Slides: 21 pt, Medium. |
+| `citacao` | 64 | 24 | Space Grotesk 300 | Trecho de entrevista. Slides: 24 pt, Light. |
+| `corpo-g` | 36 | 13.5 | Space Grotesk 400 | Texto principal de slide. Slides: 13,5 pt. |
+| `corpo` | 28 | 10.5 | Space Grotesk 400 | Apoio, descrições em cartões. Slides: 10,5 pt. Menor que isto não entra. |
+| `dado` | 24 | 9 | JetBrains Mono 500 | Valores em gráfico, rótulos de barra, tabelas. Slides: 9 pt, Medium. |
+| `rotulo` | 20 | 7.5 | JetBrains Mono 500 | Kicker acima de títulos, nomes de campo. CAIXA ALTA. Slides: 7,5 pt, Medium, espaçamento +8%. |
+| `tag` | 18 | 6.75 | JetBrains Mono 600 | Texto de etiqueta (dentro de caixa). CAIXA ALTA. Slides: 7 pt, SemiBold. |
+| `meta` | 16 | 6 | JetBrains Mono 400 | Cabeçalho/rodapé do sistema, fonte, crédito, códigos. CAIXA ALTA. Slides: 6 pt. Nunca conteúdo que precise ser lido em voz alta. |
 
 ### spacing
 
@@ -280,71 +277,36 @@ Ritmo sugerido: Capítulo (escuro) → 3 a 6 slides claros → Capítulo. Nunca 
 
 | nome | grupo | o que é |
 | --- | --- | --- |
-| `capadividida` (CapaDividida) | Abertura e destaque | Entrada de recorte: metade verde, metade diagrama |
 | `capitulobloco` (CapituloBloco) | Abertura e destaque | Entrada de capítulo em amarelo |
-| `colunasbloco` (ColunasBloco) | Abertura e destaque | Série em colunas cheias |
-| `jornada` (Jornada) | Abertura e destaque | Jornada em raias (atores × etapas) |
+| `capadividida` (CapaDividida) | Abertura e destaque | Entrada de recorte: metade verde, metade diagrama |
+| `transicao` (Transicao) | Abertura e destaque | Fecho de capítulo com seta para o próximo |
 | `numeroescala` (NumeroEscala) | Abertura e destaque | Dado em destaque sobre escala, fundo preto |
 | `numerosescada` (NumerosEscada) | Abertura e destaque | Ranking em blocos descendentes |
 | `numerosfaixas` (NumerosFaixas) | Abertura e destaque | Três números em faixas inteiras |
-| `transicao` (Transicao) | Abertura e destaque | Fecho de capítulo com seta para o próximo |
+| `colunasbloco` (ColunasBloco) | Abertura e destaque | Série em colunas cheias |
+| `jornada` (Jornada) | Abertura e destaque | Jornada em raias (atores × etapas) |
 | `capa` (Capa) | Estrutura | Capa do deck |
 | `capitulo` (Capitulo) | Estrutura | Capa de capítulo (tema terminal) |
+| `texto` (Texto) | Estrutura | Slide de texto |
 | `grade` (Grade) | Estrutura | Grade 12 colunas e margens |
 | `sistema` (Sistema) | Estrutura | Etiquetas, códigos e ornamentos |
-| `texto` (Texto) | Estrutura | Slide de texto |
+| `numeroheroi` (NumeroHeroi) | Números | Um número em destaque |
 | `gradenumeros` (GradeNumeros) | Números | Dois a quatro números |
 | `graficobarras` (GraficoBarras) | Números | Gráfico de barras desenhado com formas |
 | `medidor` (Medidor) | Números | Três medidores para atributos |
-| `numeroheroi` (NumeroHeroi) | Números | Um número em destaque |
 | `cartaosinal` (CartaoSinal) | Sinais e tendências | Cartão de sinal (até 3 por slide) |
-| `cenarios` (Cenarios) | Sinais e tendências | Matriz dos quatro mundos |
 | `clustertendencia` (ClusterTendencia) | Sinais e tendências | Sinais agrupados geram tendência |
 | `maparelacoes` (MapaRelacoes) | Sinais e tendências | Mapa de relações entre tendências |
+| `cenarios` (Cenarios) | Sinais e tendências | Matriz dos quatro mundos |
+| `pessoa` (Pessoa) | Pessoas e imagens | Pessoas com foto recortada |
 | `citacao` (Citacao) | Pessoas e imagens | Trecho de entrevista |
 | `imagem` (Imagem) | Pessoas e imagens | Imagem com legenda de sistema |
-| `pessoa` (Pessoa) | Pessoas e imagens | Pessoas com foto recortada |
-
----
-
-## Layout: CapaDividida (`capadividida`)
-
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/capadividida.html
-
-Entrada de recorte (subseção dentro de um capítulo): metade esquerda em verde cheio com o título, metade direita branca com um diagrama de linhas (círculos que se cruzam, nós com as letras STEEP, losangos amarelos nas interseções que importam) ou uma imagem.
-
-**Quando usar.** Para abrir um recorte, uma pergunta, um agrupamento de tendências. Verde cheio = recorte, sempre.
-
-**Metade direita, três opções.** (1) Diagrama de interseção, como no exemplo: até 3 círculos, até 5 nós. (2) Imagem P&B sangrando até a borda. (3) Um número grande em `tinta`. Nunca texto corrido.
-
-**No Google Slides**
-- Retângulo `verde` #8AB418 de 360 × 405 pt colado à esquerda.
-- Círculos: elipses sem preenchimento, borda peso 1 `tinta`, maiores que o slide; o que passa da borda é cortado na apresentação. Para cortar no meio do slide (não invadir o verde), coloque o retângulo verde por cima (Organizar → Trazer para frente).
-- Nós: elipse 22,5 pt branca com borda peso 1 + letra JetBrains Mono SemiBold 9 pt. Losangos: quadrado `sinal` 6,75 pt girado 45°.
-
-### HTML de exemplo
-
-```html
-<!-- slide: CapaDividida -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="capadividida" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a" style="left:0;top:0;width:960px;height:1080px;background:var(--verde)"></div>
-<div class="a" style="left:960px;top:0;width:960px;height:1080px;overflow:hidden">
- <div style="position:absolute;left:-960px;top:0;width:1920px;height:1080px"><div class="a" style="left:760px;top:120px;width:840px;height:840px;border:3px solid var(--tinta);border-radius:50%"></div><div class="a" style="left:1140px;top:120px;width:840px;height:840px;border:3px solid var(--tinta);border-radius:50%"></div><div class="a" style="left:1170px;top:360px;width:400px;height:400px;border:3px solid var(--tinta);border-radius:50%"></div><div class="a" style="left:1361px;top:543px;width:18px;height:18px;background:var(--sinal);transform:rotate(45deg)"></div><div class="a" style="left:1361px;top:759px;width:18px;height:18px;background:var(--sinal);transform:rotate(45deg)"></div><div class="a" style="left:1340px;top:200px;width:60px;height:60px;border:3px solid var(--tinta);border-radius:50%;background:var(--papel);display:flex;align-items:center;justify-content:center"><span class="dado" style="font-weight:600">S</span></div><div class="a" style="left:1660px;top:440px;width:60px;height:60px;border:3px solid var(--tinta);border-radius:50%;background:var(--papel);display:flex;align-items:center;justify-content:center"><span class="dado" style="font-weight:600">T</span></div><div class="a" style="left:1120px;top:870px;width:60px;height:60px;border:3px solid var(--tinta);border-radius:50%;background:var(--papel);display:flex;align-items:center;justify-content:center"><span class="dado" style="font-weight:600">P</span></div><div class="a" style="left:1340px;top:820px;width:60px;height:60px;border:3px solid var(--tinta);border-radius:50%;background:var(--papel);display:flex;align-items:center;justify-content:center"><span class="dado" style="font-weight:600">E</span></div></div>
-</div>
-<div class="a lab" style="left:96px;top:96px;color:var(--on-sinal)">Recorte 02.3</div>
-<div class="a" style="left:96px;top:160px;width:780px;font-size:112px;line-height:.95;font-weight:700;letter-spacing:-.035em;color:var(--on-sinal)">Quando sinais viram padrão</div>
-<div class="a corpo-g" style="left:96px;top:760px;width:720px;color:var(--on-sinal)">Uma linha que diz o que este recorte mostra.</div>
-<div class="a meta" style="left:96px;top:960px;color:var(--on-sinal)">Cap.02 — Sinais · 19 / 48</div>
-<div class="selo" style="right:96px;bottom:40px"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></div>
-</div>
-```
 
 ---
 
 ## Layout: CapituloBloco (`capitulobloco`)
 
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/capitulobloco.html
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/capitulobloco.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/capitulobloco.pptx
 
 Entrada de capítulo em bloco amarelo cheio: manchete gigante "02.SINAIS" e os subtemas do capítulo em quatro cartões pretos chanfrados.
 
@@ -358,83 +320,42 @@ Entrada de capítulo em bloco amarelo cheio: manchete gigante "02.SINAIS" e os s
 - Cartões: *Snip Single Corner Rectangle* 155 × 135 pt `bloco`, sem borda. Distribuir horizontalmente.
 - Selo: retângulo branco com borda peso 1 `tinta` + os dois PNGs dentro (ANBIMA 16,5 pt de altura, ECHOS 9 pt). Guarde o selo agrupado no mestre.
 
-### HTML de exemplo
+---
 
-```html
-<!-- slide: CapituloBloco -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="capitulobloco" data-theme="papel" style="position:absolute;inset:0;background:var(--sinal)">
-<div class="a lab" style="left:96px;top:56px;color:var(--on-sinal)">Capítulo 02 / 05</div>
-<div class="a man" style="left:84px;top:110px;color:var(--on-sinal)">02.Sinais</div>
-<div class="a corpo-g" style="left:96px;top:400px;width:1100px;color:var(--on-sinal)">Uma frase que diz o que este capítulo entrega.</div>
-<div class="a snip" style="left:96px;top:560px;width:414px;height:360px;background:var(--bloco);color:var(--on-bloco);padding:32px;display:flex;flex-direction:column;justify-content:space-between"><div style="font-size:80px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--sinal)">02.1</div><div><div style="font-size:40px;font-weight:600;line-height:1.05">Varredura STEEP</div><div class="corpo" style="margin-top:12px;color:var(--on-bloco);opacity:1">O que olhamos e como.</div></div></div><div class="a snip" style="left:534px;top:560px;width:414px;height:360px;background:var(--bloco);color:var(--on-bloco);padding:32px;display:flex;flex-direction:column;justify-content:space-between"><div style="font-size:80px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--sinal)">02.2</div><div><div style="font-size:40px;font-weight:600;line-height:1.05">Sinais fracos</div><div class="corpo" style="margin-top:12px;color:var(--on-bloco);opacity:1">O que ainda é ruído e já é pista.</div></div></div><div class="a snip" style="left:972px;top:560px;width:414px;height:360px;background:var(--bloco);color:var(--on-bloco);padding:32px;display:flex;flex-direction:column;justify-content:space-between"><div style="font-size:80px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--sinal)">02.3</div><div><div style="font-size:40px;font-weight:600;line-height:1.05">Agrupamentos</div><div class="corpo" style="margin-top:12px;color:var(--on-bloco);opacity:1">Onde os sinais se encontram.</div></div></div><div class="a snip" style="left:1410px;top:560px;width:414px;height:360px;background:var(--bloco);color:var(--on-bloco);padding:32px;display:flex;flex-direction:column;justify-content:space-between"><div style="font-size:80px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--sinal)">02.4</div><div><div style="font-size:40px;font-weight:600;line-height:1.05">Leitura</div><div class="corpo" style="margin-top:12px;color:var(--on-bloco);opacity:1">O que muda para a ANBIMA.</div></div></div>
-<div class="a meta" style="left:96px;top:960px;color:var(--on-sinal)">Cap.02 — Sinais · 11 / 48</div>
-<div class="selo" style="right:96px;bottom:40px"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></div>
-</div>
-```
+## Layout: CapaDividida (`capadividida`)
+
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/capadividida.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/capadividida.pptx
+
+Entrada de recorte (subseção dentro de um capítulo): metade esquerda em verde cheio com o título, metade direita branca com um diagrama de linhas (círculos que se cruzam, nós com as letras STEEP, losangos amarelos nas interseções que importam) ou uma imagem.
+
+**Quando usar.** Para abrir um recorte, uma pergunta, um agrupamento de tendências. Verde cheio = recorte, sempre.
+
+**Metade direita, três opções.** (1) Diagrama de interseção, como no exemplo: até 3 círculos, até 5 nós. (2) Imagem P&B sangrando até a borda. (3) Um número grande em `tinta`. Nunca texto corrido.
+
+**No Google Slides**
+- Retângulo `verde` #8AB418 de 360 × 405 pt colado à esquerda.
+- Círculos: elipses sem preenchimento, borda peso 1 `tinta`, maiores que o slide; o que passa da borda é cortado na apresentação. Para cortar no meio do slide (não invadir o verde), coloque o retângulo verde por cima (Organizar → Trazer para frente).
+- Nós: elipse 22,5 pt branca com borda peso 1 + letra JetBrains Mono SemiBold 9 pt. Losangos: quadrado `sinal` 6,75 pt girado 45°.
 
 ---
 
-## Layout: ColunasBloco (`colunasbloco`)
+## Layout: Transicao (`transicao`)
 
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/colunasbloco.html
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/transicao.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/transicao.pptx
 
-Série de 3 a 6 valores em colunas cheias que sangram pela base do slide: trilho claro até o topo (100%), preenchimento sólido até o valor, número grande dentro do preenchimento e rótulo no pé.
+Fecho de capítulo: fundo amarelo, "A SEGUIR" e a manchete do próximo capítulo, com uma seta preta grossa atravessando o slide.
 
-**Lógica de cor.** Série em `verde` com trilho `verde-claro`. A coluna que é a leitura em `sinal` com trilho `amarelo-claro`. Uma só.
-
-**Regras.** Escala 0–100 (porcentagens) ou normalizada ao maior valor, dito no texto de contexto. Número em Space Grotesk Regular. Sem eixo, sem grade.
+**Regras.** Só entre capítulos (amarelo = capítulo). Um por capítulo, no máximo. A seta sempre aponta para a direita.
 
 **No Google Slides**
-- Para cada coluna, dois retângulos de 124 pt de largura: trilho com 255 pt de altura colado à base, preenchimento com altura = valor × 255 pt, alinhado pela base.
-- Número: Space Grotesk Regular 42 pt; rótulo 15 pt Medium.
-
-### HTML de exemplo
-
-```html
-<!-- slide: ColunasBloco -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="colunasbloco" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a titulo" style="left:96px;top:96px;width:1100px">Título que diz o que a série mostra</div>
-<div class="a corpo t2" style="left:96px;top:300px;width:1100px">Linha de contexto. A coluna amarela é a leitura; as verdes dão a série.</div>
-<div class="a meta" style="right:96px;top:120px;text-align:right">Fonte: [fonte] · dados de exemplo</div>
-<div class="a" style="left:96px;top:400px;width:330px;height:680px;background:var(--amarelo-claro)"></div><div class="a" style="left:96px;top:467px;width:330px;height:613px;background:var(--sinal);padding:24px 28px"><div style="font-size:112px;font-weight:400;letter-spacing:-.04em;line-height:1">90%</div></div><div class="a" style="left:124px;top:1010px;font-size:40px;font-weight:500">Mês 1</div><div class="a" style="left:450px;top:400px;width:330px;height:680px;background:var(--verde-claro)"></div><div class="a" style="left:450px;top:672px;width:330px;height:408px;background:var(--verde);padding:24px 28px"><div style="font-size:112px;font-weight:400;letter-spacing:-.04em;line-height:1">60%</div></div><div class="a" style="left:478px;top:1010px;font-size:40px;font-weight:500">Mês 2</div><div class="a" style="left:804px;top:400px;width:330px;height:680px;background:var(--verde-claro)"></div><div class="a" style="left:804px;top:740px;width:330px;height:340px;background:var(--verde);padding:24px 28px"><div style="font-size:112px;font-weight:400;letter-spacing:-.04em;line-height:1">50%</div></div><div class="a" style="left:832px;top:1010px;font-size:40px;font-weight:500">Mês 3</div><div class="a" style="left:1158px;top:400px;width:330px;height:680px;background:var(--verde-claro)"></div><div class="a" style="left:1158px;top:699px;width:330px;height:381px;background:var(--verde);padding:24px 28px"><div style="font-size:112px;font-weight:400;letter-spacing:-.04em;line-height:1">56%</div></div><div class="a" style="left:1186px;top:1010px;font-size:40px;font-weight:500">Mês 4</div><div class="a" style="left:1512px;top:400px;width:330px;height:680px;background:var(--verde-claro)"></div><div class="a" style="left:1512px;top:604px;width:330px;height:476px;background:var(--verde);padding:24px 28px"><div style="font-size:112px;font-weight:400;letter-spacing:-.04em;line-height:1">70%</div></div><div class="a" style="left:1540px;top:1010px;font-size:40px;font-weight:500">Mês 5</div>
-</div>
-```
-
----
-
-## Layout: Jornada (`jornada`)
-
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/jornada.html
-
-Fluxo em raias: colunas = atores (instituição, fornecedor, regulador…), faixas horizontais cheias = etapas. Serve para jornadas de incidente, cadeias de resposta, como um cenário se desdobra.
-
-**Lógica de cor (com legenda no slide).** Faixa amarela = evento (o que dispara). Faixa verde = ação (o que cada ator faz, com setas →). Bloco preto = desfecho. Linhas das raias e a seta de retorno em `tinta`.
-
-**Regras.** 2 a 4 atores; 1 evento; até 4 ações; 1 desfecho. Texto curto: verbos na faixa verde.
-
-**No Google Slides**
-- Raias: linhas verticais peso 1 `tinta`, 285 pt de altura; nome do ator em Space Grotesk Medium 13,5 pt no topo.
-- Faixas: retângulos que atravessam as raias (enviar para trás das linhas).
-- Retorno: *Conector em cotovelo* com ponta de seta, preso aos pontos das formas.
-
-### HTML de exemplo
-
-```html
-<!-- slide: Jornada -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="jornada" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a lab t2" style="left:96px;top:72px">Jornada · exemplo</div>
-<div class="a" style="left:240px;top:180px;width:3px;height:760px;background:var(--tinta)"></div><div class="a" style="left:260px;top:190px;font-size:36px;font-weight:500">[Ator 1]</div><div class="a" style="left:720px;top:180px;width:3px;height:760px;background:var(--tinta)"></div><div class="a" style="left:740px;top:190px;font-size:36px;font-weight:500">[Ator 2]</div><div class="a" style="left:1200px;top:180px;width:3px;height:760px;background:var(--tinta)"></div><div class="a" style="left:1220px;top:190px;font-size:36px;font-weight:500">[Ator 3]</div><div class="a" style="left:1680px;top:180px;width:3px;height:760px;background:var(--tinta)"></div><div class="a" style="left:240px;top:400px;width:1440px;height:260px;background:var(--sinal)"></div><div class="a lab" style="left:260px;top:420px">Evento #</div><div class="a corpo" style="left:260px;top:570px;width:420px">Evento que dispara a jornada</div><div class="a corpo" style="left:740px;top:570px;width:420px">O que acontece aqui</div><div class="a corpo" style="left:1220px;top:570px;width:420px">O que acontece aqui</div><div class="a" style="left:240px;top:660px;width:1440px;height:100px;background:var(--verde)"></div><div class="a" style="left:260px;top:688px;font-size:36px;font-weight:500">Detecta</div><div class="a" style="left:640px;top:690px;font-size:44px">→</div><div class="a" style="left:740px;top:688px;font-size:36px;font-weight:500">Contém</div><div class="a" style="left:1120px;top:690px;font-size:44px">→</div><div class="a" style="left:1220px;top:688px;font-size:36px;font-weight:500">Comunica</div><div class="a" style="left:240px;top:760px;width:480px;height:100px;background:var(--bloco);color:var(--on-bloco)"><div style="padding:28px 20px;font-size:36px;font-weight:500">Recupera</div></div><svg class="a" style="left:0;top:0" width="1920" height="1080"><path d="M1440 710 H1720 V810 H740" fill="none" stroke="var(--tinta)" stroke-width="3"/><path d="M764 796 L738 810 L764 824" fill="none" stroke="var(--tinta)" stroke-width="3"/></svg><div class="a" style="left:240px;top:980px;display:flex;gap:40px"><span style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--sinal)"></span><span class="meta">Evento</span></span><span style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--verde)"></span><span class="meta">Ação</span></span><span style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--bloco)"></span><span class="meta">Desfecho</span></span></div>
-</div>
-```
+- Seta: três retângulos `bloco`: haste 472 × 36 pt; duas pernas 36 × 120 pt giradas +45° e −45°, encostadas na ponta. Agrupe. (A forma "Seta para a direita" do Slides tem proporções diferentes; prefira os retângulos.)
+- Manchete como em CapituloBloco.
 
 ---
 
 ## Layout: NumeroEscala (`numeroescala`)
 
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/numeroescala.html
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/numeroescala.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/numeroescala.pptx
 
 Um dado em destaque, gigante, sobre fundo preto, com uma régua 0–100 na margem esquerda e uma linha tracejada amarela na altura do valor.
 
@@ -448,27 +369,11 @@ Um dado em destaque, gigante, sobre fundo preto, com uma régua 0–100 na marge
 - Linha: peso 2, traço tracejado, `sinal`, na altura do valor (valor × altura da régua).
 - Número: Space Grotesk Regular 195 pt; "%" a 68 pt.
 
-### HTML de exemplo
-
-```html
-<!-- slide: NumeroEscala -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="numeroescala" data-theme="terminal" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a dado t2" style="left:96px;top:940px">0</div><div class="a dado t2" style="left:96px;top:856px">10</div><div class="a dado t2" style="left:96px;top:772px">20</div><div class="a dado t2" style="left:96px;top:688px">30</div><div class="a dado t2" style="left:96px;top:604px">40</div><div class="a dado t2" style="left:96px;top:520px">50</div><div class="a dado t2" style="left:96px;top:436px">60</div><div class="a dado t2" style="left:96px;top:352px">70</div><div class="a dado t2" style="left:96px;top:268px">80</div><div class="a dado t2" style="left:96px;top:184px">90</div><div class="a dado t2" style="left:96px;top:100px">100</div>
-<div class="a" style="left:96px;top:274px;width:1728px;border-top:5px dashed var(--sinal)"></div>
-<div class="a" style="left:300px;top:260px;font-size:520px;line-height:.85;font-weight:400;letter-spacing:-.06em">81<span style="font-size:180px;letter-spacing:0">%</span></div>
-<div class="a subt" style="left:310px;top:780px;width:1100px">Frase que diz o que o número significa, em uma linha.</div>
-<div class="a" style="left:1360px;top:640px;width:120px;height:3px;background:var(--tinta)"></div>
-<div class="a lab" style="left:1500px;top:620px;width:320px">[Dado de apoio em até três linhas]</div>
-<div class="a meta" style="left:310px;top:960px">Fonte: [fonte] · n = [amostra] · [ano]</div>
-</div>
-```
-
 ---
 
 ## Layout: NumerosEscada (`numerosescada`)
 
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/numerosescada.html
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/numerosescada.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/numerosescada.pptx
 
 Ranking de até três números em blocos que descem em escada, cada um com o canto inferior esquerdo recortado; fios verticais marcam as colunas e o título ocupa o vazio abaixo do primeiro bloco.
 
@@ -481,24 +386,11 @@ Ranking de até três números em blocos que descem em escada, cada um com o can
 - Fios: linhas verticais peso 1 `linha` de cima a baixo do slide.
 - Número: Space Grotesk Regular 90 pt.
 
-### HTML de exemplo
-
-```html
-<!-- slide: NumerosEscada -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="numerosescada" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="vl" style="left:96px;background:var(--linha)"></div><div class="vl" style="left:672px;background:var(--linha)"></div><div class="vl" style="left:1248px;background:var(--linha)"></div><div class="vl" style="left:1824px;background:var(--linha)"></div><div class="bk" style="left:96px;top:96px;width:576px;height:464px;background:var(--bloco);color:var(--on-bloco);padding:56px 64px"><div style="font-size:240px;line-height:.85;font-weight:400;letter-spacing:-.05em">50<span class="dado" style="vertical-align:top;font-size:32px;margin-left:12px;letter-spacing:0">(%)</span></div><div style="display:grid;grid-template-columns:160px 1fr;margin-top:40px"><span class="meta" style="color:var(--on-bloco)">Posição 01 /</span><span class="meta" style="color:var(--on-bloco)">[categoria] · [recorte]</span></div></div><div class="bk" style="left:672px;top:300px;width:576px;height:460px;background:var(--verde);color:var(--on-sinal);padding:56px 64px"><div style="font-size:240px;line-height:.85;font-weight:400;letter-spacing:-.05em">26<span class="dado" style="vertical-align:top;font-size:32px;margin-left:12px;letter-spacing:0">(%)</span></div><div style="display:grid;grid-template-columns:160px 1fr;margin-top:40px"><span class="meta" style="color:var(--on-sinal)">Posição 02 /</span><span class="meta" style="color:var(--on-sinal)">[categoria] · [recorte]</span></div></div><div class="bk" style="left:1248px;top:480px;width:576px;height:420px;background:var(--sinal);color:var(--on-sinal);padding:56px 64px"><div style="font-size:240px;line-height:.85;font-weight:400;letter-spacing:-.05em">24<span class="dado" style="vertical-align:top;font-size:32px;margin-left:12px;letter-spacing:0">(%)</span></div><div style="display:grid;grid-template-columns:160px 1fr;margin-top:40px"><span class="meta" style="color:var(--on-sinal)">Posição 03 /</span><span class="meta" style="color:var(--on-sinal)">[categoria] · [recorte]</span></div></div>
-<div class="a" style="left:160px;top:700px;width:460px;font-size:64px;line-height:1.02;font-weight:500;letter-spacing:-.02em">Título da leitura em até três linhas</div>
-<div class="a meta" style="left:736px;top:900px;width:420px">Fonte: [fonte] · dados de exemplo · [data]</div>
-<div class="a meta" style="right:120px;top:40px">ANBIMA × ECHOS · 23 / 48</div>
-</div>
-```
-
 ---
 
 ## Layout: NumerosFaixas (`numerosfaixas`)
 
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/numerosfaixas.html
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/numerosfaixas.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/numerosfaixas.pptx
 
 Três números em faixas que ocupam a largura toda do slide (preto, branco, verde), com um degrau chanfrado na borda direita entre as faixas e os números escalonados para a direita.
 
@@ -511,52 +403,44 @@ Três números em faixas que ocupam a largura toda do slide (preto, branco, verd
 - Etiqueta: *Snip Diagonal Corner* com borda peso 1 e texto JetBrains Mono 9 pt.
 - Número: Space Grotesk Regular 105 pt.
 
-### HTML de exemplo
+---
 
-```html
-<!-- slide: NumerosFaixas -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="numerosfaixas" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a" style="left:0;top:0px;width:1920px;height:424px;background:var(--bloco);color:var(--on-bloco);clip-path:polygon(0 0,100% 0,100% calc(100% - 64px),calc(100% - 64px) 100%,0 100%);z-index:3"></div><div class="a" style="left:160px;top:40px;z-index:5;color:var(--on-bloco);font-size:280px;line-height:.9;font-weight:400;letter-spacing:-.05em">06<span style="font-size:80px;vertical-align:top;font-weight:300">+</span></div><div class="a corpo-g" style="left:700px;top:110px;width:420px;z-index:5;color:var(--on-bloco)">Rótulo do número em até três linhas curtas.</div><div class="a snip-d" style="left:1380px;top:130px;z-index:5;background:var(--on-bloco);padding:3px"><div class="snip-d" style="background:var(--bloco);padding:14px 32px"><span class="dado" style="color:var(--on-bloco)">desde 2024</span></div></div><div class="a" style="left:0;top:360px;width:1920px;height:424px;background:var(--papel);color:var(--tinta);clip-path:polygon(0 0,100% 0,100% calc(100% - 64px),calc(100% - 64px) 100%,0 100%);z-index:2"></div><div class="a" style="left:280px;top:400px;z-index:5;color:var(--tinta);font-size:280px;line-height:.9;font-weight:400;letter-spacing:-.05em">48<span style="font-size:80px;vertical-align:top;font-weight:300">+</span></div><div class="a corpo-g" style="left:820px;top:470px;width:420px;z-index:5;color:var(--tinta)">Rótulo do número em até três linhas curtas.</div><div class="a snip-d" style="left:1420px;top:490px;z-index:5;background:var(--tinta);padding:3px"><div class="snip-d" style="background:var(--papel);padding:14px 32px"><span class="dado" style="color:var(--tinta)">[contexto]</span></div></div><div class="a" style="left:0;top:720px;width:1920px;height:360px;background:var(--verde);color:var(--on-sinal);;z-index:1"></div><div class="a" style="left:400px;top:760px;z-index:5;color:var(--on-sinal);font-size:280px;line-height:.9;font-weight:400;letter-spacing:-.05em">73<span style="font-size:80px;vertical-align:top;font-weight:300">+</span></div><div class="a corpo-g" style="left:940px;top:830px;width:420px;z-index:5;color:var(--on-sinal)">Rótulo do número em até três linhas curtas.</div><div class="a snip-d" style="left:1460px;top:850px;z-index:5;background:var(--on-sinal);padding:3px"><div class="snip-d" style="background:var(--verde);padding:14px 32px"><span class="dado" style="color:var(--on-sinal)">[contexto]</span></div></div>
-<div class="selo" style="right:96px;bottom:40px;z-index:6;padding:12px 18px"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA" style="height:36px"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS" style="height:20px"></div>
-</div>
-```
+## Layout: ColunasBloco (`colunasbloco`)
+
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/colunasbloco.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/colunasbloco.pptx
+
+Série de 3 a 6 valores em colunas cheias que sangram pela base do slide: trilho claro até o topo (100%), preenchimento sólido até o valor, número grande dentro do preenchimento e rótulo no pé.
+
+**Lógica de cor.** Série em `verde` com trilho `verde-claro`. A coluna que é a leitura em `sinal` com trilho `amarelo-claro`. Uma só.
+
+**Regras.** Escala 0–100 (porcentagens) ou normalizada ao maior valor, dito no texto de contexto. Número em Space Grotesk Regular. Sem eixo, sem grade.
+
+**No Google Slides**
+- Para cada coluna, dois retângulos de 124 pt de largura: trilho com 255 pt de altura colado à base, preenchimento com altura = valor × 255 pt, alinhado pela base.
+- Número: Space Grotesk Regular 42 pt; rótulo 15 pt Medium.
 
 ---
 
-## Layout: Transicao (`transicao`)
+## Layout: Jornada (`jornada`)
 
-Grupo: Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/transicao.html
+Abertura e destaque · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/jornada.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/jornada.pptx
 
-Fecho de capítulo: fundo amarelo, "A SEGUIR" e a manchete do próximo capítulo, com uma seta preta grossa atravessando o slide.
+Fluxo em raias: colunas = atores (instituição, fornecedor, regulador…), faixas horizontais cheias = etapas. Serve para jornadas de incidente, cadeias de resposta, como um cenário se desdobra.
 
-**Regras.** Só entre capítulos (amarelo = capítulo). Um por capítulo, no máximo. A seta sempre aponta para a direita.
+**Lógica de cor (com legenda no slide).** Faixa amarela = evento (o que dispara). Faixa verde = ação (o que cada ator faz, com setas →). Bloco preto = desfecho. Linhas das raias e a seta de retorno em `tinta`.
+
+**Regras.** 2 a 4 atores; 1 evento; até 4 ações; 1 desfecho. Texto curto: verbos na faixa verde.
 
 **No Google Slides**
-- Seta: três retângulos `bloco`: haste 472 × 36 pt; duas pernas 36 × 120 pt giradas +45° e −45°, encostadas na ponta. Agrupe. (A forma "Seta para a direita" do Slides tem proporções diferentes; prefira os retângulos.)
-- Manchete como em CapituloBloco.
-
-### HTML de exemplo
-
-```html
-<!-- slide: Transicao -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="transicao" data-theme="papel" style="position:absolute;inset:0;background:var(--sinal)">
-<div class="a lab" style="left:96px;top:56px;color:var(--on-sinal)">A seguir</div>
-<div class="a man" style="left:84px;top:110px;color:var(--on-sinal)">03.Leituras</div>
-<div class="a" style="left:96px;top:688px;width:1260px;height:96px;background:var(--bloco)"></div>
-<div class="a" style="left:1239px;top:463px;width:96px;height:320px;background:var(--bloco);transform:rotate(-45deg)"></div>
-<div class="a" style="left:1239px;top:689px;width:96px;height:320px;background:var(--bloco);transform:rotate(45deg)"></div>
-<div class="a meta" style="left:96px;top:960px;color:var(--on-sinal)">Fim do cap.02 · 20 / 48</div>
-<div class="selo" style="right:96px;bottom:40px"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></div>
-</div>
-```
+- Raias: linhas verticais peso 1 `tinta`, 285 pt de altura; nome do ator em Space Grotesk Medium 13,5 pt no topo.
+- Faixas: retângulos que atravessam as raias (enviar para trás das linhas).
+- Retorno: *Conector em cotovelo* com ponta de seta, preso aos pontos das formas.
 
 ---
 
 ## Layout: Capa (`capa`)
 
-Grupo: Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/capa.html
+Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/capa.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/capa.pptx
 
 Capa do deck: painel preto chanfrado no alto (lugar da imagem) cortado pelo cruzamento amarelo × verde, título display embaixo, logos ANBIMA e ECHOS lado a lado à direita.
 
@@ -574,33 +458,11 @@ Capa do deck: painel preto chanfrado no alto (lugar da imagem) cortado pelo cruz
 
 **Não:** imagem fora do painel, mais de duas etiquetas, logos dentro do preto.
 
-### HTML de exemplo
-
-```html
-<!-- slide: Capa -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="capa" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a meta" style="left:96px;top:40px">Dossiê prospectivo · Nº 01</div>
-<div class="a meta" style="right:96px;top:40px">Relatório final · dez 2026</div>
-<div class="a snip dots-b" style="left:96px;top:96px;width:1728px;height:520px;background-color:var(--bloco)"></div>
-<div class="cruz" style="left:1344px;top:96px;width:440px;height:520px;--t:72px"><i class="v"></i><i class="y"></i></div>
-<div class="a meta" style="left:144px;top:144px;color:var(--on-bloco)">IMG-00 · imagem de capa · recorte 1728×520 · P&amp;B</div>
-<div class="a" style="left:144px;top:520px"><span class="tag sin">Relatório final</span> <span class="tag ver">Frente de futuros</span></div>
-<div class="a display" style="left:96px;top:680px">Futuros da<br>Cibersegurança</div>
-<div class="a" style="right:96px;top:700px;display:flex;align-items:center;gap:40px">
-  <img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA" style="height:96px;display:block">
-  <div style="width:3px;height:96px;background:var(--linha)"></div>
-  <img src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS" style="height:52px;display:block">
-</div>
-<div class="a meta" style="right:96px;bottom:96px;text-align:right">Frente de futuros da cibersegurança<br>São Paulo · dez 2026</div>
-</div>
-```
-
 ---
 
 ## Layout: Capitulo (`capitulo`)
 
-Grupo: Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/capitulo.html
+Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/capitulo.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/capitulo.pptx
 
 Abre cada capítulo no tema Terminal: número gigante em `sinal`, nome em `display`, índice num painel chanfrado e barra de progresso em segmentos.
 
@@ -615,37 +477,26 @@ Abre cada capítulo no tema Terminal: número gigante em `sinal`, nome em `displ
 - Cruzamento amarelo × verde pequeno no canto inferior direito (ver Sistema).
 - Logos no cabeçalho: no fundo escuro, o logo ANBIMA vai sobre um retângulo branco (o cinza do logo some no preto).
 
-### HTML de exemplo
+---
 
-```html
-<!-- slide: Capitulo -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="capitulo" data-theme="terminal" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">12 / 48</span></div>
-<div class="a lab" style="left:96px;top:200px;color:var(--sinal)">Capítulo 02 / 05</div>
-<div class="a mega" style="left:80px;top:270px;color:var(--sinal)">02</div>
-<div class="a display" style="left:96px;top:700px">Sinais</div>
-<div class="a corpo-g t2" style="left:96px;top:860px;width:900px">Varredura STEEP e os sinais fracos que reorganizam o risco.</div>
-<div class="a snip" style="left:1248px;top:200px;width:576px;height:520px;background:var(--painel);padding:40px">
-  <div class="meta" style="margin-bottom:24px">Índice do capítulo</div>
-  <div class="dado" style="padding:20px 0;border-top:3px solid var(--linha)">02.1&nbsp;&nbsp;Varredura STEEP</div>
-  <div class="dado" style="padding:20px 0;border-top:3px solid var(--linha)">02.2&nbsp;&nbsp;Sinais fracos</div>
-  <div class="dado" style="padding:20px 0;border-top:3px solid var(--linha)">02.3&nbsp;&nbsp;Agrupamentos</div>
-  <div class="dado" style="padding:20px 0;border-top:3px solid var(--linha);border-bottom:3px solid var(--linha)">02.4&nbsp;&nbsp;Leitura</div>
-</div>
-<div class="a" style="left:1296px;top:720px;width:3px;height:140px;background:var(--tinta)"></div>
-<div class="a" style="left:1296px;top:857px;width:200px;height:3px;background:var(--tinta)"></div>
-<div class="no" style="left:1492px;top:846px;border-color:var(--sinal)"></div>
-<div class="a" style="left:1248px;top:960px;width:104px;height:12px;background:var(--verde)"></div><div class="a" style="left:1364px;top:960px;width:104px;height:12px;background:var(--sinal)"></div><div class="a" style="left:1480px;top:960px;width:104px;height:12px;background:var(--linha)"></div><div class="a" style="left:1596px;top:960px;width:104px;height:12px;background:var(--linha)"></div><div class="a" style="left:1712px;top:960px;width:104px;height:12px;background:var(--linha)"></div>
-<div class="cruz" style="left:1600px;top:760px;width:224px;height:160px;--t:28px"><i class="v"></i><i class="y"></i></div>
-</div>
-```
+## Layout: Texto (`texto`)
+
+Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/texto.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/texto.pptx
+
+Slide de leitura: título-tese à esquerda (colunas 1–5), parágrafo e lista numerada à direita (colunas 7–12), coluna 6 vazia como respiro.
+
+**Regras.** Título `titulo` em até 3 linhas; parágrafo `corpo-g` em até 4; lista com no máximo 3 itens numerados em `dado` cor `tinta-2`. Fonte sempre em `meta` no pé. Pelo menos 40% do slide vazio.
+
+**No Google Slides**
+- Caixa da esquerda: x 0,5 pol, largura 3,68 pol. Caixa da direita: x 5,06 pol, largura 4,44 pol (colunas 7–12).
+- Lista: em vez de marcador, use números escritos em JetBrains Mono (marcadores do Slides puxam a fonte do texto).
+- Cruzes "+" de canto: duas linhas peso 1 de 9 pt, agrupadas (Ctrl+Alt+G). Guarde uma no mestre para copiar.
 
 ---
 
 ## Layout: Grade (`grade`)
 
-Grupo: Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/grade.html
+Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/grade.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/grade.pptx
 
 Grade de 12 colunas no canvas 1920 × 1080: margem 96, coluna 122, gutter 24. Todo layout encaixa aqui.
 
@@ -653,25 +504,11 @@ Grade de 12 colunas no canvas 1920 × 1080: margem 96, coluna 122, gutter 24. To
 - Exibir → Guias → Editar guias: verticais em 0,5 pol e 9,5 pol; horizontais em 0,5 pol e 5,125 pol. Adicione verticais nas colunas 5/6 e 6/7 (≈ 3,68 e 5,06 pol), que são as divisões mais usadas (texto à esquerda, conteúdo à direita).
 - Coloque as guias no mestre para valerem em todos os slides.
 
-### HTML de exemplo
-
-```html
-<!-- slide: Grade -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="grade" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="a" style="left:96px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:104px;top:104px">01</div><div class="a" style="left:242px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:250px;top:104px">02</div><div class="a" style="left:388px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:396px;top:104px">03</div><div class="a" style="left:534px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:542px;top:104px">04</div><div class="a" style="left:680px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:688px;top:104px">05</div><div class="a" style="left:826px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:834px;top:104px">06</div><div class="a" style="left:972px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:980px;top:104px">07</div><div class="a" style="left:1118px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:1126px;top:104px">08</div><div class="a" style="left:1264px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:1272px;top:104px">09</div><div class="a" style="left:1410px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:1418px;top:104px">10</div><div class="a" style="left:1556px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:1564px;top:104px">11</div><div class="a" style="left:1702px;top:96px;width:122px;height:888px;background:var(--sinal);opacity:.18"></div><div class="a dado t2" style="left:1710px;top:104px">12</div>
-<div class="a" style="left:96px;top:96px;width:1728px;height:888px;border:3px solid var(--tinta)"></div>
-<div class="a" style="left:0;top:88px;width:1920px;height:3px;background:var(--alerta);opacity:.6"></div>
-<div class="a meta" style="left:104px;top:1000px">Margem 96 · coluna 122 · gutter 24 · régua do cabeçalho y 88 · conteúdo a partir de y 128–200</div>
-<div class="a meta" style="right:104px;top:1000px">Slides: margem 0,5 pol · 720 × 405 pt</div>
-</div>
-```
-
 ---
 
 ## Layout: Sistema (`sistema`)
 
-Grupo: Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/sistema.html
+Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/sistema.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/sistema.pptx
 
 O "desenho de sistema" que dá a cara técnica ao deck: etiquetas, códigos, cruzes de registro, linha de circuito com nó, barras /// , progresso em segmentos, código de barras e as formas recortadas do Slides.
 
@@ -689,96 +526,26 @@ O "desenho de sistema" que dá a cara técnica ao deck: etiquetas, códigos, cru
 - Formas recortadas: Inserir → Forma → Formas → linha das *Snip…* (canto recortado único, mesmo lado, diagonal). O losango amarelo ajusta o tamanho do corte.
 - Código de barras e grade de pontos: PNGs transparentes no grupo Ornamentos dos assets (versão tinta para fundo claro, papel para fundo escuro).
 
-### HTML de exemplo
-
-```html
-<!-- slide: Sistema -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="sistema" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Sistema</span><span class="slash">//// // ///</span><span class="meta">00 / 48</span></div>
-<div class="a" style="left:96px;top:180px">
-  <div class="meta">Etiquetas</div>
-  <div style="display:flex;gap:24px;margin-top:20px"><span class="tag">Neutra</span><span class="tag sol">STEEP · T</span><span class="tag sin">Destaque</span><span class="tag ver">Cluster</span><span class="tag ale">Risco</span><span class="tag sin">H1</span><span class="tag ver">H2</span><span class="tag">H3</span></div>
-</div>
-<div class="a" style="left:96px;top:340px">
-  <div class="meta">Mundos</div>
-  <div style="display:flex;gap:40px;margin-top:20px;align-items:center">
-   <span style="display:flex;gap:12px;align-items:center"><span style="width:32px;height:32px;background:var(--mundo-ordem)"></span><span class="dado">Ordem e Progresso</span></span>
-   <span style="display:flex;gap:12px;align-items:center"><span style="width:32px;height:32px;background:var(--mundo-brasilis)"></span><span class="dado">Terra Brasilis</span></span>
-   <span style="display:flex;gap:12px;align-items:center"><span style="width:32px;height:32px;background:var(--mundo-estrangeira)"></span><span class="dado">Terra Estrangeira</span></span>
-   <span style="display:flex;gap:12px;align-items:center"><span style="width:32px;height:32px;background:var(--mundo-fora)"></span><span class="dado">Fora de Ordem</span></span>
-  </div>
-</div>
-<div class="a" style="left:96px;top:480px">
-  <div class="meta">Códigos</div>
-  <div class="dado" style="margin-top:20px;display:flex;gap:48px"><span>SNL-014</span><span>CLU-2</span><span>TND-03</span><span>CEN-1</span><span>ENT-07</span><span>IMG-12</span></div>
-</div>
-<div class="a" style="left:96px;top:620px;width:1728px">
-  <div class="meta">Ornamentos de sistema</div>
-  <div style="display:flex;gap:40px;margin-top:28px;align-items:center;position:relative;height:120px">
-    <div class="cross" style="position:relative"></div>
-    <div style="position:relative;width:240px;height:80px"><div style="position:absolute;left:0;top:0;width:3px;height:60px;background:var(--tinta)"></div><div style="position:absolute;left:0;top:57px;width:200px;height:3px;background:var(--tinta)"></div><div class="no" style="left:196px;top:46px"></div></div>
-    <span class="slash" style="font-size:24px">//// // ///</span>
-    <div style="display:flex;gap:12px"><div style="width:72px;height:12px;background:var(--linha)"></div><div style="width:72px;height:12px;background:var(--linha)"></div><div style="width:72px;height:12px;background:var(--sinal)"></div><div style="width:72px;height:12px;background:var(--linha)"></div><div style="width:72px;height:12px;background:var(--linha)"></div></div>
-    <img src="https://gira.guru/lab/assets/anbima-ds/assets/codigo-barras-tinta.png" alt="" style="width:240px;height:40px">
-    <div style="position:relative;width:160px;height:120px"><div class="cruz" style="left:0px;top:0px;width:160px;height:120px;--t:28px"><i class="v"></i><i class="y"></i></div></div>
-    <div style="display:flex;gap:12px"><div style="width:80px;height:80px;background:var(--amarelo-claro);border:3px solid var(--tinta)"></div><div style="width:80px;height:80px;background:var(--verde-claro);border:3px solid var(--tinta)"></div></div>
-  </div>
-</div>
-<div class="a" style="left:96px;top:820px;display:flex;gap:48px">
-  <div><div class="snip" style="width:200px;height:110px;background:var(--bloco)"></div><div class="meta" style="margin-top:12px">Snip single corner</div></div>
-  <div><div class="snip-d" style="width:200px;height:110px;background:var(--bloco)"></div><div class="meta" style="margin-top:12px">Snip diagonal corner</div></div>
-  <div><div class="snip-p" style="width:200px;height:110px;border:3px solid var(--tinta)"></div><div class="meta" style="margin-top:12px">Corte pequeno + borda</div></div>
-  <div><div class="bar-snip" style="width:200px;height:48px;background:var(--bloco);margin-top:31px"></div><div class="meta" style="margin-top:43px">Barra chanfrada</div></div>
-</div>
-</div>
-```
-
 ---
 
-## Layout: Texto (`texto`)
+## Layout: NumeroHeroi (`numeroheroi`)
 
-Grupo: Estrutura · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/texto.html
+Números · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/numeroheroi.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/numeroheroi.pptx
 
-Slide de leitura: título-tese à esquerda (colunas 1–5), parágrafo e lista numerada à direita (colunas 7–12), coluna 6 vazia como respiro.
+Um número que ocupa o slide: `numero-mega` à esquerda, barra amarela dizendo o que ele mede, frase-sentido à direita e um trilho 0–100 no pé.
 
-**Regras.** Título `titulo` em até 3 linhas; parágrafo `corpo-g` em até 4; lista com no máximo 3 itens numerados em `dado` cor `tinta-2`. Fonte sempre em `meta` no pé. Pelo menos 40% do slide vazio.
+**Regras.** Um número por slide. A unidade (%, ×, R$) vai a 45% do tamanho do número. O amarelo aparece uma vez em grande (barra-rótulo) e uma em pequeno (marcador do trilho). Fonte obrigatória.
 
 **No Google Slides**
-- Caixa da esquerda: x 0,5 pol, largura 3,68 pol. Caixa da direita: x 5,06 pol, largura 4,44 pol (colunas 7–12).
-- Lista: em vez de marcador, use números escritos em JetBrains Mono (marcadores do Slides puxam a fonte do texto).
-- Cruzes "+" de canto: duas linhas peso 1 de 9 pt, agrupadas (Ctrl+Alt+G). Guarde uma no mestre para copiar.
-
-### HTML de exemplo
-
-```html
-<!-- slide: Texto -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="texto" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">14 / 48</span></div>
-<div class="a" style="left:96px;top:200px;width:706px">
-  <div class="lab t2">02.1 — Contexto</div>
-  <div class="titulo" style="margin-top:32px">Título em até três linhas, com a tese do slide.</div>
-</div>
-<div class="a" style="left:972px;top:200px;width:852px">
-  <div class="corpo-g">Parágrafo de abertura em até quatro linhas. Ele diz o que o slide afirma, não o que o slide contém.</div>
-  <div style="height:3px;background:var(--linha);margin:48px 0"></div>
-  <div style="display:grid;grid-template-columns:72px 1fr;row-gap:28px">
-    <div class="dado t2">01</div><div class="corpo">Ponto de apoio curto, uma ou duas linhas.</div>
-    <div class="dado t2">02</div><div class="corpo">Segundo ponto, mesma forma.</div>
-    <div class="dado t2">03</div><div class="corpo">Terceiro e último. Mais que isso vira outro slide.</div>
-  </div>
-</div>
-<div class="cross" style="left:84px;top:120px"></div><div class="cross" style="left:960px;top:120px"></div>
-<div class="a meta" style="left:96px;top:920px">Fonte: [fonte] · [ano]</div>
-</div>
-```
+- Número: Space Grotesk Bold 135 pt; selecione só o "%" e mude para 60 pt.
+- Barra-rótulo: retângulo `sinal` sem borda + texto JetBrains Mono 7,5 pt CAIXA ALTA cor `on-sinal`.
+- Trilho: linha peso 1 `linha` com largura total; por cima retângulo `tinta` de 4,5 pt de altura com largura = valor × 648 pt; quadrado `sinal` 9 × 9 pt na ponta.
 
 ---
 
 ## Layout: GradeNumeros (`gradenumeros`)
 
-Grupo: Números · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/gradenumeros.html
+Números · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/gradenumeros.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/gradenumeros.pptx
 
 Grade de 2 a 4 números, cada um sob um traço forte; o que é a notícia ganha o bloco `sinal`.
 
@@ -790,25 +557,11 @@ Grade de 2 a 4 números, cada um sob um traço forte; o que é a notícia ganha 
 - Destaque: retângulo `sinal` atrás da coluna, enviado para trás (Ctrl+Seta para baixo).
 - Distribuir: selecione as colunas → Organizar → Distribuir → Horizontalmente.
 
-### HTML de exemplo
-
-```html
-<!-- slide: GradeNumeros -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="gradenumeros" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.03 — Leituras</span><span class="slash">//// // ///</span><span class="meta">22 / 48</span></div>
-<div class="a lab t2" style="left:96px;top:200px">Valores de exemplo</div>
-<div class="a subt" style="left:96px;top:248px">Quatro números, uma leitura.</div>
-<div class="a" style="left:96px;top:380px;width:414px;height:520px;border-top:11px solid var(--tinta);padding:24px 24px 0 0px;"><div class="lab" style="color:var(--tinta-2)">Indicador 01</div><div class="num" style="margin-top:40px">48%</div><div class="corpo" style="margin-top:32px;color:var(--tinta-2)">Rótulo do indicador em até duas linhas.</div></div><div class="a" style="left:534px;top:380px;width:414px;height:520px;border-top:11px solid var(--tinta);padding:24px 24px 0 0px;"><div class="lab" style="color:var(--tinta-2)">Indicador 02</div><div class="num" style="margin-top:40px">3,2×</div><div class="corpo" style="margin-top:32px;color:var(--tinta-2)">Rótulo do indicador em até duas linhas.</div></div><div class="a" style="left:972px;top:380px;width:414px;height:520px;border-top:11px solid var(--tinta);padding:24px 24px 0 24px;background:var(--sinal);color:var(--on-sinal);"><div class="lab" style="color:var(--on-sinal)">Indicador 03</div><div class="num" style="margin-top:40px">61%</div><div class="corpo" style="margin-top:32px;color:var(--on-sinal)">O número que é a notícia leva o bloco amarelo.</div></div><div class="a" style="left:1410px;top:380px;width:414px;height:520px;border-top:11px solid var(--tinta);padding:24px 24px 0 0px;"><div class="lab" style="color:var(--tinta-2)">Indicador 04</div><div class="num" style="margin-top:40px">12</div><div class="corpo" style="margin-top:32px;color:var(--tinta-2)">Rótulo do indicador em até duas linhas.</div></div>
-<div class="a meta" style="left:96px;top:940px">Fonte: [fonte] · [ano]</div>
-</div>
-```
-
 ---
 
 ## Layout: GraficoBarras (`graficobarras`)
 
-Grupo: Números · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/graficobarras.html
+Números · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/graficobarras.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/graficobarras.pptx
 
 Barras horizontais desenhadas com retângulos: base `dado-base`, uma barra `sinal` com a leitura, uma barra `verde` opcional como referência (o maior valor, a média, o Brasil vs. o mundo), valores em mono na ponta, sem grade nem legenda.
 
@@ -820,29 +573,11 @@ Barras horizontais desenhadas com retângulos: base `dado-base`, uma barra `sina
 - Barra: retângulo de 27 pt de altura; largura = valor ÷ maior valor × 270 pt.
 - Claude pode gerar as larguras exatas em pt a partir da tabela de números.
 
-### HTML de exemplo
-
-```html
-<!-- slide: GraficoBarras -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="graficobarras" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.03 — Leituras</span><span class="slash">//// // ///</span><span class="meta">24 / 48</span></div>
-<div class="a" style="left:96px;top:200px;width:520px">
-  <div class="lab t2">Figura 03 · dados de exemplo</div>
-  <div class="subt" style="margin-top:24px">Título que diz o que o gráfico mostra.</div>
-  <div class="corpo t2" style="margin-top:32px">A barra amarela é a leitura. A verde é a referência. As cinzas dão escala.</div>
-</div>
-<div class="a" style="left:997px;top:200px;width:5px;height:690px;background:var(--tinta)"></div>
-<div class="a dado" style="left:680px;top:240px;width:300px">Categoria A</div><div class="a" style="left:1000px;top:220px;width:720px;height:72px;background:var(--verde)"></div><div class="a dado" style="left:1736px;top:240px;font-weight:500">62%</div><div class="a dado" style="left:680px;top:352px;width:300px">Categoria B</div><div class="a" style="left:1000px;top:332px;width:627px;height:72px;background:var(--dado-base)"></div><div class="a dado" style="left:1643px;top:352px;font-weight:500">54%</div><div class="a dado" style="left:680px;top:464px;width:300px">Categoria C</div><div class="a" style="left:1000px;top:444px;width:557px;height:72px;background:var(--dado-base)"></div><div class="a dado" style="left:1573px;top:464px;font-weight:500">48%</div><div class="a dado" style="left:680px;top:576px;width:300px">Categoria D</div><div class="a" style="left:1000px;top:556px;width:476px;height:72px;background:var(--dado-base)"></div><div class="a dado" style="left:1492px;top:576px;font-weight:500">41%</div><div class="a dado" style="left:680px;top:688px;width:300px">Categoria E</div><div class="a" style="left:1000px;top:668px;width:383px;height:72px;background:var(--sinal)"></div><div class="a dado" style="left:1399px;top:688px;font-weight:700">33%</div><div class="a dado" style="left:680px;top:800px;width:300px">Categoria F</div><div class="a" style="left:1000px;top:780px;width:220px;height:72px;background:var(--dado-base)"></div><div class="a dado" style="left:1236px;top:800px;font-weight:500">19%</div>
-<div class="a meta" style="left:96px;top:920px">Fonte: [fonte] · pergunta: [enunciado] · n = [amostra]</div>
-</div>
-```
-
 ---
 
 ## Layout: Medidor (`medidor`)
 
-Grupo: Números · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/medidor.html
+Números · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/medidor.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/medidor.pptx
 
 Três medidores feitos só de retângulos, para atributos de sinais e tendências: A barra chanfrada (porcentagem), B trilho com marcador (posição numa escala), C segmentos (nota 0–10).
 
@@ -856,71 +591,11 @@ Três medidores feitos só de retângulos, para atributos de sinais e tendência
 - C: 10 quadrados 15 × 15 pt distribuídos; pinte os N primeiros de `verde`, o resto de `linha`.
 - O cartão em volta: canto recortado, borda peso 1 `tinta`, fundo branco.
 
-### HTML de exemplo
-
-```html
-<!-- slide: Medidor -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="medidor" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">18 / 48</span></div>
-<div class="a cb" style="left:96px;top:160px;width:900px;height:800px"><div class="in" style="background:var(--painel);padding:37px">
-  <div style="display:flex;justify-content:space-between"><span class="meta">SNL-014 · 2026</span><span class="tag sol">STEEP · T</span></div>
-  <div class="subt" style="margin-top:24px">Nome do sinal</div>
-  <div class="meta" style="margin-top:40px">A · barra chanfrada</div><div style="display:flex;align-items:center;gap:24px;margin-top:20px"><div class="bar-snip" style="width:408px;height:48px;background:var(--bloco);color:var(--on-bloco);display:flex;align-items:center;padding-left:16px"><span class="lab">Intensidade</span></div><span class="dado">73%</span></div><div style="display:flex;align-items:center;gap:24px;margin-top:20px"><div class="bar-snip" style="width:229px;height:48px;background:var(--bloco);color:var(--on-bloco);display:flex;align-items:center;padding-left:16px"><span class="lab">Difusão</span></div><span class="dado">41%</span></div>
-  <div class="meta" style="margin-top:48px;margin-bottom:12px">B · trilho com marcador</div><div style="display:grid;grid-template-columns:200px 120px 1fr;align-items:center;height:56px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Impacto</span><span class="dado">Alto</span><div style="position:relative;height:24px"><div style="position:absolute;left:0;right:0;top:10px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:80%;top:0;width:24px;height:24px;background:var(--tinta);transform:translateX(-12px)"></div></div></div><div style="display:grid;grid-template-columns:200px 120px 1fr;align-items:center;height:56px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Proximidade</span><span class="dado">H1</span><div style="position:relative;height:24px"><div style="position:absolute;left:0;right:0;top:10px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:25%;top:0;width:24px;height:24px;background:var(--tinta);transform:translateX(-12px)"></div></div></div><div style="display:grid;grid-template-columns:200px 120px 1fr;align-items:center;height:56px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Certeza</span><span class="dado">Média</span><div style="position:relative;height:24px"><div style="position:absolute;left:0;right:0;top:10px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:50%;top:0;width:24px;height:24px;background:var(--tinta);transform:translateX(-12px)"></div></div></div><div style="display:grid;grid-template-columns:200px 120px 1fr;align-items:center;height:56px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Velocidade</span><span class="dado">Alta</span><div style="position:relative;height:24px"><div style="position:absolute;left:0;right:0;top:10px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:70%;top:0;width:24px;height:24px;background:var(--tinta);transform:translateX(-12px)"></div></div></div>
-</div></div>
-<div class="a" style="left:1068px;top:200px;width:756px">
-  <div class="lab t2">Como ler</div>
-  <div class="corpo-g" style="margin-top:24px">Três jeitos de mostrar intensidade sem gráfico: barra, trilho, segmentos.</div>
-  <div class="meta" style="margin-top:64px;margin-bottom:16px">C · segmentos (0–10)</div>
-  <div style="display:flex;gap:12px"><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--verde)"></div><div style="width:40px;height:40px;background:var(--linha)"></div><div style="width:40px;height:40px;background:var(--linha)"></div><div style="width:40px;height:40px;background:var(--linha)"></div></div>
-  <div class="dado t2" style="margin-top:16px">7 / 10</div>
-</div>
-</div>
-```
-
----
-
-## Layout: NumeroHeroi (`numeroheroi`)
-
-Grupo: Números · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/numeroheroi.html
-
-Um número que ocupa o slide: `numero-mega` à esquerda, barra amarela dizendo o que ele mede, frase-sentido à direita e um trilho 0–100 no pé.
-
-**Regras.** Um número por slide. A unidade (%, ×, R$) vai a 45% do tamanho do número. O amarelo aparece uma vez em grande (barra-rótulo) e uma em pequeno (marcador do trilho). Fonte obrigatória.
-
-**No Google Slides**
-- Número: Space Grotesk Bold 135 pt; selecione só o "%" e mude para 60 pt.
-- Barra-rótulo: retângulo `sinal` sem borda + texto JetBrains Mono 7,5 pt CAIXA ALTA cor `on-sinal`.
-- Trilho: linha peso 1 `linha` com largura total; por cima retângulo `tinta` de 4,5 pt de altura com largura = valor × 648 pt; quadrado `sinal` 9 × 9 pt na ponta.
-
-### HTML de exemplo
-
-```html
-<!-- slide: NumeroHeroi -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="numeroheroi" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.03 — Leituras</span><span class="slash">//// // ///</span><span class="meta">21 / 48</span></div>
-<div class="a lab t2" style="left:96px;top:200px">Indicador 07 · exemplo</div>
-<div class="a mega" style="left:80px;top:270px">73<span style="font-size:160px;letter-spacing:0">%</span></div>
-<div class="a" style="left:96px;top:600px;background:var(--sinal);color:var(--on-sinal);padding:16px 24px" ><span class="lab">[O que o número mede]</span></div>
-<div class="a" style="left:972px;top:300px;width:852px">
-  <div class="subt">Frase que diz o que o número significa, em uma linha e meia.</div>
-  <div class="corpo t2" style="margin-top:32px">Contexto em duas ou três linhas: base, recorte, comparação.</div>
-  <div class="meta" style="margin-top:32px">Fonte: [fonte] · n = [amostra] · [ano]</div>
-</div>
-<div class="a" style="left:96px;top:820px;width:1728px;height:3px;background:var(--linha)"></div>
-<div class="a" style="left:96px;top:815px;width:1261px;height:12px;background:var(--tinta)"></div>
-<div class="a" style="left:1345px;top:809px;width:24px;height:24px;background:var(--sinal)"></div>
-<div class="a dado t2" style="left:96px;top:852px">0</div><div class="a dado t2" style="left:944px;top:852px">50</div><div class="a dado t2" style="left:1776px;top:852px">100</div>
-</div>
-```
-
 ---
 
 ## Layout: CartaoSinal (`cartaosinal`)
 
-Grupo: Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/cartaosinal.html
+Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/cartaosinal.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/cartaosinal.pptx
 
 A unidade básica do método: um sinal num cartão chanfrado com contorno preto, cujo fundo indica o horizonte (H1 amarelo-claro, H2 verde-claro, H3 branco), com código, domínio STEEP, imagem, nome e três atributos em trilho.
 
@@ -934,77 +609,11 @@ A unidade básica do método: um sinal num cartão chanfrado com contorno preto,
 - Forma *Snip Single Corner Rectangle* 210 × 296 pt, borda peso 1 `tinta`, preenchimento conforme o horizonte: H1 #FFF4C7, H2 #EDF5D3, H3 #FFFFFF. Monte um, agrupe e duplique (Ctrl+D); gutter 9 pt.
 - Imagem: inserir → Recortar para 16:9; Opções de formatação → Ajustes → saturação mínima, ou receba o PNG tratado.
 
-### HTML de exemplo
-
-```html
-<!-- slide: CartaoSinal -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="cartaosinal" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">16 / 48</span></div><div class="a cb" style="left:96px;top:140px;width:560px;height:790px"><div class="in" style="background:var(--amarelo-claro);padding:29px">
- <div style="display:flex;justify-content:space-between;align-items:center"><span class="meta">2026</span><span class="tag sol">STEEP · T</span></div>
- <div class="dots" style="position:relative;margin-top:24px;height:280px;background-color:var(--papel);border:3px solid var(--tinta)"><span class="meta" style="position:absolute;left:16px;top:16px">IMG 16:9 · P&amp;B</span><span class="dado" style="position:absolute;right:16px;bottom:12px">SNL-014</span></div>
- <div style="font-size:44px;line-height:1.05;font-weight:600;letter-spacing:-.01em;margin-top:28px;height:100px">Nome do sinal em até duas linhas</div>
- <div style="margin-top:28px"><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Intensidade</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:70%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Impacto</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:40%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Certeza</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:55%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div></div>
- <div style="display:flex;justify-content:space-between;margin-top:24px"><span class="meta">Horizonte</span><span class="tag sin">H1</span></div>
-</div></div><div class="a cb" style="left:680px;top:140px;width:560px;height:790px"><div class="in" style="background:var(--verde-claro);padding:29px">
- <div style="display:flex;justify-content:space-between;align-items:center"><span class="meta">2026</span><span class="tag sol">STEEP · S</span></div>
- <div class="dots" style="position:relative;margin-top:24px;height:280px;background-color:var(--papel);border:3px solid var(--tinta)"><span class="meta" style="position:absolute;left:16px;top:16px">IMG 16:9 · P&amp;B</span><span class="dado" style="position:absolute;right:16px;bottom:12px">SNL-022</span></div>
- <div style="font-size:44px;line-height:1.05;font-weight:600;letter-spacing:-.01em;margin-top:28px;height:100px">Nome do sinal em até duas linhas</div>
- <div style="margin-top:28px"><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Intensidade</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:55%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Impacto</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:60%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Certeza</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:55%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div></div>
- <div style="display:flex;justify-content:space-between;margin-top:24px"><span class="meta">Horizonte</span><span class="tag ver">H2</span></div>
-</div></div><div class="a cb" style="left:1264px;top:140px;width:560px;height:790px"><div class="in" style="background:var(--painel);padding:29px">
- <div style="display:flex;justify-content:space-between;align-items:center"><span class="meta">2026</span><span class="tag sol">STEEP · P</span></div>
- <div class="dots" style="position:relative;margin-top:24px;height:280px;background-color:var(--papel);border:3px solid var(--tinta)"><span class="meta" style="position:absolute;left:16px;top:16px">IMG 16:9 · P&amp;B</span><span class="dado" style="position:absolute;right:16px;bottom:12px">SNL-031</span></div>
- <div style="font-size:44px;line-height:1.05;font-weight:600;letter-spacing:-.01em;margin-top:28px;height:100px">Nome do sinal em até duas linhas</div>
- <div style="margin-top:28px"><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Intensidade</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:40%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Impacto</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:80%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div><div style="display:grid;grid-template-columns:170px 1fr;align-items:center;height:44px;border-top:3px solid var(--linha)"><span class="meta" style="color:var(--tinta)">Certeza</span><div style="position:relative;height:20px"><div style="position:absolute;left:0;right:0;top:8px;height:3px;background:var(--linha)"></div><div style="position:absolute;left:55%;top:0;width:20px;height:20px;background:var(--tinta)"></div></div></div></div>
- <div style="display:flex;justify-content:space-between;margin-top:24px"><span class="meta">Horizonte</span><span class="tag ">H3</span></div>
-</div></div><div class="a" style="left:96px;top:952px;display:flex;gap:40px;align-items:center"><span class="meta" style="color:var(--tinta)">Cor do cartão = horizonte</span><span style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--amarelo-claro);border:3px solid var(--tinta)"></span><span class="meta">H1 · curto prazo</span></span><span style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--verde-claro);border:3px solid var(--tinta)"></span><span class="meta">H2 · médio prazo</span></span><span style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--painel);border:3px solid var(--tinta)"></span><span class="meta">H3 · longo prazo</span></span></div>
-</div>
-```
-
----
-
-## Layout: Cenarios (`cenarios`)
-
-Grupo: Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/cenarios.html
-
-Matriz 2 × 2 com os quatro mundos do Workshop 2 (Ordem e Progresso, Terra Brasilis, Terra Estrangeira, Fora de Ordem), cada um com sua cor `mundo-*`.
-
-**Cores dos mundos (proposta, confirmar).** Tiradas das três cores do logo ANBIMA + `alerta`: Ordem e Progresso `mundo-ordem` (azul), Terra Brasilis `mundo-brasilis` (verde), Terra Estrangeira `mundo-estrangeira` (amarelo), Fora de Ordem `mundo-fora` (alerta). Posição nos quadrantes segue os eixos reais do W2: troque os placeholders dos polos.
-
-**Regras.** A cor do mundo aparece como quadrado-chave (15 × 15 pt), faixa fina ou fundo de capa do mundo, sempre com texto em `tinta`. Na seção de cenários o destaque amarelo dá lugar à tinta, para o amarelo significar só Terra Estrangeira.
-
-**No Google Slides**
-- Eixos: linhas peso 2 `tinta`. Rótulos dos polos: JetBrains Mono 6 pt com setas Unicode (← → ↑ ↓).
-- Para um slide por mundo, use o layout Capitulo trocando o número por um quadrado grande na cor do mundo.
-
-### HTML de exemplo
-
-```html
-<!-- slide: Cenarios -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="cenarios" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.05 — Cenários</span><span class="slash">//// // ///</span><span class="meta">38 / 48</span></div>
-<div class="a" style="left:96px;top:200px;width:500px">
-  <div class="lab t2">Workshop 2 · cenários</div>
-  <div class="subt" style="margin-top:24px">Quatro mundos possíveis</div>
-  <div class="corpo t2" style="margin-top:32px">Cada mundo tem uma cor fixa, usada em todo o deck sempre que ele aparecer.</div>
-</div>
-<div class="a" style="left:676px;top:580px;width:1148px;height:5px;background:var(--tinta)"></div>
-<div class="a" style="left:1250px;top:160px;width:5px;height:840px;background:var(--tinta)"></div>
-<div class="a meta" style="left:680px;top:600px;transform:translateY(-48px)">← [Eixo 1 · polo A]</div>
-<div class="a meta" style="right:96px;top:552px">[Eixo 1 · polo B] →</div>
-<div class="a meta" style="left:1270px;top:160px">↑ [Eixo 2 · polo A]</div>
-<div class="a meta" style="left:1270px;top:976px">↓ [Eixo 2 · polo B]</div>
-<div class="a" style="left:704px;top:204px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-ordem)"></span><span class="meta">Mundo 01</span></div><div class="subt" style="margin-top:24px">Ordem e Progresso</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div><div class="a" style="left:1300px;top:204px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-brasilis)"></span><span class="meta">Mundo 02</span></div><div class="subt" style="margin-top:24px">Terra Brasilis</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div><div class="a" style="left:704px;top:624px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-estrangeira)"></span><span class="meta">Mundo 03</span></div><div class="subt" style="margin-top:24px">Terra Estrangeira</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div><div class="a" style="left:1300px;top:624px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-fora)"></span><span class="meta">Mundo 04</span></div><div class="subt" style="margin-top:24px">Fora de Ordem</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div>
-</div>
-```
-
 ---
 
 ## Layout: ClusterTendencia (`clustertendencia`)
 
-Grupo: Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/clustertendencia.html
+Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/clustertendencia.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/clustertendencia.pptx
 
 Mostra a síntese do método: sinais (quadrados) dentro de clusters (caixas tracejadas, fundo branco) convergem por conectores em ângulo para uma tendência (bloco preto chanfrado com a faixa verde + amarelo no topo).
 
@@ -1018,34 +627,11 @@ Mostra a síntese do método: sinais (quadrados) dentro de clusters (caixas trac
 - Conectores: Linha → *Conector em cotovelo* (elbow connector). Prenda nos pontos de conexão das formas (os pontos azuis): ao mover a forma, a linha acompanha. Ponta de seta só no destino.
 - Nó de síntese: elipse 9 × 9 pt `sinal` com borda `tinta` peso 1.
 
-### HTML de exemplo
-
-```html
-<!-- slide: ClusterTendencia -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="clustertendencia" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">19 / 48</span></div>
-<svg class="a" style="left:0;top:0" width="1920" height="1080" viewBox="0 0 1920 1080">
-<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--tinta)"/></marker></defs>
-<path d="M752 365 H948 V560 H1150" fill="none" stroke="var(--tinta)" stroke-width="3" marker-end="url(#ar)"/>
-<path d="M752 755 H948 V560" fill="none" stroke="var(--tinta)" stroke-width="3"/>
-<circle cx="948" cy="560" r="12" fill="var(--sinal)" stroke="var(--tinta)" stroke-width="3"/>
-</svg><div class="a" style="left:96px;top:200px;width:656px;height:330px;border:3px dashed var(--tinta);background:var(--papel)"></div><div class="a" style="left:120px;top:178px"><span class="tag ver">Cluster A</span></div><div class="a" style="left:136px;top:280px;width:20px;height:20px;background:var(--tinta)"></div><div class="a" style="left:172px;top:276px"><span class="dado">SNL-001</span> <span class="corpo t2" style="font-size:24px">nome curto do sinal</span></div><div class="a" style="left:136px;top:352px;width:20px;height:20px;background:var(--tinta)"></div><div class="a" style="left:172px;top:348px"><span class="dado">SNL-002</span> <span class="corpo t2" style="font-size:24px">nome curto do sinal</span></div><div class="a" style="left:136px;top:424px;width:20px;height:20px;background:var(--tinta)"></div><div class="a" style="left:172px;top:420px"><span class="dado">SNL-003</span> <span class="corpo t2" style="font-size:24px">nome curto do sinal</span></div><div class="a" style="left:96px;top:590px;width:656px;height:330px;border:3px dashed var(--tinta);background:var(--papel)"></div><div class="a" style="left:120px;top:568px"><span class="tag ver">Cluster B</span></div><div class="a" style="left:136px;top:670px;width:20px;height:20px;background:var(--tinta)"></div><div class="a" style="left:172px;top:666px"><span class="dado">SNL-004</span> <span class="corpo t2" style="font-size:24px">nome curto do sinal</span></div><div class="a" style="left:136px;top:742px;width:20px;height:20px;background:var(--tinta)"></div><div class="a" style="left:172px;top:738px"><span class="dado">SNL-005</span> <span class="corpo t2" style="font-size:24px">nome curto do sinal</span></div><div class="a" style="left:136px;top:814px;width:20px;height:20px;background:var(--tinta)"></div><div class="a" style="left:172px;top:810px"><span class="dado">SNL-006</span> <span class="corpo t2" style="font-size:24px">nome curto do sinal</span></div>
-<div class="a lab t2" style="left:1160px;top:200px">Sinais → clusters → tendência</div>
-<div class="a" style="left:1160px;top:376px;width:624px;height:24px;display:flex"><div style="flex:1;background:var(--verde)"></div><div style="flex:1;background:var(--sinal)"></div></div>
-<div class="a snip" style="left:1160px;top:400px;width:664px;height:340px;background:var(--bloco);color:var(--on-bloco);padding:40px">
-  <span class="tag sin">Tendência TND-03</span>
-  <div class="subt" style="margin-top:32px">Nome da tendência em até duas linhas</div>
-  <div class="meta" style="margin-top:32px;color:var(--on-bloco)">6 sinais · 2 clusters · STEEP S/T</div>
-</div>
-</div>
-```
-
 ---
 
 ## Layout: MapaRelacoes (`maparelacoes`)
 
-Grupo: Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/maparelacoes.html
+Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/maparelacoes.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/maparelacoes.pptx
 
 Rede de tendências: caixas chanfradas ligadas por três tipos de linha (reforça, tensiona, caminho crítico), com uma tendência-eixo em `bloco`.
 
@@ -1064,88 +650,27 @@ Rede de tendências: caixas chanfradas ligadas por três tipos de linha (reforç
 - Linhas: Linha → *Conector reto*, presas nos pontos de conexão; depois Organizar → Ordenar → Enviar para trás, para ficarem sob as caixas.
 - Tracejado: Tipo de traço → tracejado longo.
 
-### HTML de exemplo
-
-```html
-<!-- slide: MapaRelacoes -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="maparelacoes" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.04 — Tendências</span><span class="slash">//// // ///</span><span class="meta">31 / 48</span></div>
-<svg class="a" style="left:0;top:0" width="1920" height="1080"><line x1="340" y1="280" x2="940" y2="240" stroke="var(--tinta)" stroke-width="3"/><line x1="940" y1="240" x2="1580" y2="310" stroke="var(--tinta)" stroke-width="3"/><line x1="340" y1="280" x2="1060" y2="620" stroke="var(--sinal)" stroke-width="11"/><line x1="1060" y1="620" x2="1580" y2="310" stroke="var(--sinal)" stroke-width="11"/><line x1="440" y1="700" x2="1060" y2="620" stroke="var(--alerta)" stroke-width="3" stroke-dasharray="14 10"/><line x1="1060" y1="620" x2="1620" y2="760" stroke="var(--verde)" stroke-width="5"/><line x1="440" y1="700" x2="340" y2="280" stroke="var(--alerta)" stroke-width="3" stroke-dasharray="14 10"/><line x1="1580" y1="310" x2="1620" y2="760" stroke="var(--tinta)" stroke-width="3"/></svg>
-<div class="a snip-p" style="left:160px;top:220px;width:360px;height:120px;border:3px solid var(--tinta);background:var(--painel);padding:16px 20px"><div class="meta" style="">TND-01</div><div style="font-size:32px;font-weight:600;line-height:1.1;margin-top:8px">Tendência 01</div></div><div class="a snip-p" style="left:760px;top:180px;width:360px;height:120px;border:3px solid var(--tinta);background:var(--painel);padding:16px 20px"><div class="meta" style="">TND-02</div><div style="font-size:32px;font-weight:600;line-height:1.1;margin-top:8px">Tendência 02</div></div><div class="a snip-p" style="left:1400px;top:250px;width:360px;height:120px;border:3px solid var(--tinta);background:var(--painel);padding:16px 20px"><div class="meta" style="">TND-03</div><div style="font-size:32px;font-weight:600;line-height:1.1;margin-top:8px">Tendência 03</div></div><div class="a snip-p" style="left:260px;top:640px;width:360px;height:120px;border:3px solid var(--tinta);background:var(--painel);padding:16px 20px"><div class="meta" style="">TND-04</div><div style="font-size:32px;font-weight:600;line-height:1.1;margin-top:8px">Tendência 04</div></div><div class="a snip-p" style="left:880px;top:560px;width:360px;height:120px;border:3px solid var(--tinta);background:var(--bloco);color:var(--on-bloco);border-color:var(--bloco);padding:16px 20px"><div class="meta" style="color:var(--on-bloco)">TND-05</div><div style="font-size:32px;font-weight:600;line-height:1.1;margin-top:8px">Tendência 05</div></div><div class="a snip-p" style="left:1440px;top:700px;width:360px;height:120px;border:3px solid var(--tinta);background:var(--painel);padding:16px 20px"><div class="meta" style="">TND-06</div><div style="font-size:32px;font-weight:600;line-height:1.1;margin-top:8px">Tendência 06</div></div><div class="a" style="left:96px;top:930px;display:flex;gap:56px;align-items:center"><span style="display:flex;align-items:center;gap:16px"><svg width="80" height="12"><line x1="0" y1="6" x2="80" y2="6" stroke="var(--tinta)" stroke-width="3"/></svg><span class="meta">Reforça</span></span><span style="display:flex;align-items:center;gap:16px"><svg width="80" height="12"><line x1="0" y1="6" x2="80" y2="6" stroke="var(--verde)" stroke-width="5"/></svg><span class="meta">Relação em foco</span></span><span style="display:flex;align-items:center;gap:16px"><svg width="80" height="12"><line x1="0" y1="6" x2="80" y2="6" stroke="var(--alerta)" stroke-width="3" stroke-dasharray="14 10"/></svg><span class="meta">Tensiona</span></span><span style="display:flex;align-items:center;gap:16px"><svg width="80" height="12"><line x1="0" y1="6" x2="80" y2="6" stroke="var(--sinal)" stroke-width="11"/></svg><span class="meta">Caminho crítico</span></span><span style="display:flex;align-items:center;gap:16px"><span style="width:32px;height:20px;background:var(--bloco)"></span><span class="meta">Tendência-eixo</span></span></div>
-</div>
-```
-
 ---
 
-## Layout: Citacao (`citacao`)
+## Layout: Cenarios (`cenarios`)
 
-Grupo: Pessoas e imagens · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/citacao.html
+Sinais e tendências · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/cenarios.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/cenarios.pptx
 
-Trecho de entrevista em `citacao` (Light), com a ideia-chave grifada em `sinal`, e a pessoa identificada embaixo com mini-foto chanfrada.
+Matriz 2 × 2 com os quatro mundos do Workshop 2 (Ordem e Progresso, Terra Brasilis, Terra Estrangeira, Fora de Ordem), cada um com sua cor `mundo-*`.
 
-**Regras.** Até 3 linhas (≈ 200 caracteres). Um só grifo. Sem aspas decorativas gigantes: as aspas são do próprio texto. Se a pessoa pediu anonimato, troque nome por papel ("Executivo de segurança, banco médio") e a foto por um bloco `linha` com o código ENT.
+**Cores dos mundos (proposta, confirmar).** Tiradas das três cores do logo ANBIMA + `alerta`: Ordem e Progresso `mundo-ordem` (azul), Terra Brasilis `mundo-brasilis` (verde), Terra Estrangeira `mundo-estrangeira` (amarelo), Fora de Ordem `mundo-fora` (alerta). Posição nos quadrantes segue os eixos reais do W2: troque os placeholders dos polos.
 
-**No Google Slides**
-- Texto: Space Grotesk Light 24 pt. Grifo: selecione o trecho → *Cor de destaque* (marca-texto) → `sinal` #F6B400. A cor de destaque acompanha o texto quando você edita.
-- Mini-foto: 45 × 56 pt, mesma máscara do Pessoa.
-
-### HTML de exemplo
-
-```html
-<!-- slide: Citacao -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="citacao" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.01 — Escuta</span><span class="slash">//// // ///</span><span class="meta">08 / 48</span></div>
-<div class="a lab t2" style="left:96px;top:200px">ENT-03 · trecho</div>
-<div class="a cit" style="left:96px;top:280px;width:1500px">“[Trecho da entrevista em até três linhas, com <mark>a ideia-chave grifada</mark> em amarelo e o resto em leve.]”</div>
-<div class="a" style="left:96px;top:700px;width:1728px;height:3px;background:var(--linha)"></div>
-<div class="a snip-p dots" style="left:96px;top:760px;width:120px;height:150px;background-color:var(--linha)"></div>
-<div class="a" style="left:248px;top:780px"><div style="font-size:44px;font-weight:600;line-height:1.05">Nome Sobrenome</div><div class="corpo t2" style="margin-top:12px">Cargo · Organização</div><div class="meta" style="margin-top:16px">Entrevista · nov 2026</div></div>
-</div>
-```
-
----
-
-## Layout: Imagem (`imagem`)
-
-Grupo: Pessoas e imagens · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/imagem.html
-
-Imagem grande com canto inferior esquerdo recortado e legenda à direita: código IMG, frase, motivo, crédito.
-
-**Tratamento de imagem.** Uma regra para todas: preto e branco de alto contraste, ou duotom `tinta` + `sinal` quando a imagem for a protagonista do capítulo. Nunca colorida "crua" ao lado de outra P&B. Crédito sempre.
-
-**Como as imagens entram.** Mande os links ou arquivos; Claude trata (P&B ou duotom, recorte na proporção do layout, chanfro em PNG transparente) e coloca no slide. Formatos aceitos pelo Slides: PNG, JPG, GIF (SVG não).
+**Regras.** A cor do mundo aparece como quadrado-chave (15 × 15 pt), faixa fina ou fundo de capa do mundo, sempre com texto em `tinta`. Na seção de cenários o destaque amarelo dá lugar à tinta, para o amarelo significar só Terra Estrangeira.
 
 **No Google Slides**
-- Recortar → máscara: a forma *Snip Single Corner* recorta o canto superior direito. Para cortar outro canto, use *Snip Diagonal Corner* ou peça o PNG já recortado (girar a imagem gira a foto junto).
-- Cruzes de canto "+" (grupo de duas linhas) fora da imagem, em `tinta-2`.
-
-### HTML de exemplo
-
-```html
-<!-- slide: Imagem -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="imagem" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">17 / 48</span></div>
-<div class="a snip-bl dots-b" style="left:96px;top:128px;width:1152px;height:832px;background-color:var(--bloco)"></div>
-<div class="a meta" style="left:136px;top:168px;color:var(--on-bloco)">Frame 07 / 24 · imagem P&amp;B ou duotom</div>
-<div class="a" style="left:136px;top:880px;background:var(--sinal);width:24px;height:24px"></div>
-<div class="cross" style="left:1236px;top:116px"></div><div class="cross" style="left:84px;top:116px"></div><div class="cross" style="left:1236px;top:948px"></div>
-<div class="a" style="left:1320px;top:200px;width:504px">
-  <span class="tag">IMG-07</span>
-  <div class="subt" style="margin-top:32px">O que a imagem mostra, em uma frase.</div>
-  <div class="corpo t2" style="margin-top:24px">Por que ela está aqui: o sinal ou a tendência que ela materializa.</div>
-  <div class="meta" style="margin-top:48px">Crédito: [autor / fonte] · [ano]</div>
-</div>
-</div>
-```
+- Eixos: linhas peso 2 `tinta`. Rótulos dos polos: JetBrains Mono 6 pt com setas Unicode (← → ↑ ↓).
+- Para um slide por mundo, use o layout Capitulo trocando o número por um quadrado grande na cor do mundo.
 
 ---
 
 ## Layout: Pessoa (`pessoa`)
 
-Grupo: Pessoas e imagens · Prévia: https://gira.guru/lab/assets/anbima-ds/exemplos/pessoa.html
+Pessoas e imagens · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/pessoa.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/pessoa.pptx
 
 Cartão de pessoa: foto 4:5 em P&B com o canto superior direito recortado, etiqueta-código sobreposta na base da foto, nome, cargo e contexto.
 
@@ -1161,110 +686,32 @@ Cartão de pessoa: foto 4:5 em P&B com o canto superior direito recortado, etiqu
 
 **Atalho.** Mande os links ou arquivos das fotos e Claude devolve PNGs já recortados (4:5, P&B, canto cortado com transparência), prontos para soltar no slide sem máscara.
 
-### HTML de exemplo
+---
 
-```html
-<!-- slide: Pessoa -->
-<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
-<div class="s" data-layout="pessoa" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
-<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.01 — Escuta</span><span class="slash">//// // ///</span><span class="meta">06 / 48</span></div>
-<div class="a" style="left:96px;top:200px;width:500px">
-  <div class="lab t2">Pessoas</div>
-  <div class="subt" style="margin-top:24px">Quem a gente escutou</div>
-  <div class="corpo t2" style="margin-top:32px">Até 3 por slide neste formato; 6 em grade 2 × 3 com fotos menores.</div>
-  <div style="margin-top:56px;display:grid;row-gap:16px">
-   <div class="meta" style="color:var(--tinta)">Cor da etiqueta = perfil</div>
-   <div style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--sinal)"></span><span class="meta">[Perfil 1] · mercado</span></div>
-   <div style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--verde)"></span><span class="meta">[Perfil 2] · especialistas</span></div>
-   <div style="display:flex;gap:12px;align-items:center"><span style="width:28px;height:28px;background:var(--bloco)"></span><span class="meta">[Perfil 3] · poder público</span></div>
-  </div>
-</div>
-<div class="a snip dots" style="left:680px;top:200px;width:364px;height:455px;background-color:var(--linha)"><span class="meta" style="position:absolute;left:16px;top:16px;color:var(--tinta)">Foto 4:5 · P&amp;B</span></div>
-<div class="a" style="left:680px;top:619px"><span class="tag sin">ENT-01</span></div>
-<div class="a" style="left:680px;top:690px;width:364px"><div style="font-size:44px;line-height:1.05;font-weight:600">Nome Sobrenome</div><div class="corpo t2" style="margin-top:12px">Cargo · Organização</div><div class="meta" style="margin-top:20px">Entrevista · nov 2026</div></div><div class="a snip dots" style="left:1068px;top:200px;width:364px;height:455px;background-color:var(--linha)"><span class="meta" style="position:absolute;left:16px;top:16px;color:var(--tinta)">Foto 4:5 · P&amp;B</span></div>
-<div class="a" style="left:1068px;top:619px"><span class="tag ver">ENT-02</span></div>
-<div class="a" style="left:1068px;top:690px;width:364px"><div style="font-size:44px;line-height:1.05;font-weight:600">Nome Sobrenome</div><div class="corpo t2" style="margin-top:12px">Cargo · Organização</div><div class="meta" style="margin-top:20px">Entrevista · nov 2026</div></div><div class="a snip dots" style="left:1456px;top:200px;width:364px;height:455px;background-color:var(--linha)"><span class="meta" style="position:absolute;left:16px;top:16px;color:var(--tinta)">Foto 4:5 · P&amp;B</span></div>
-<div class="a" style="left:1456px;top:619px"><span class="tag sol">ENT-03</span></div>
-<div class="a" style="left:1456px;top:690px;width:364px"><div style="font-size:44px;line-height:1.05;font-weight:600">Nome Sobrenome</div><div class="corpo t2" style="margin-top:12px">Cargo · Organização</div><div class="meta" style="margin-top:20px">Entrevista · nov 2026</div></div>
-</div>
-```
+## Layout: Citacao (`citacao`)
+
+Pessoas e imagens · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/citacao.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/citacao.pptx
+
+Trecho de entrevista em `citacao` (Light), com a ideia-chave grifada em `sinal`, e a pessoa identificada embaixo com mini-foto chanfrada.
+
+**Regras.** Até 3 linhas (≈ 200 caracteres). Um só grifo. Sem aspas decorativas gigantes: as aspas são do próprio texto. Se a pessoa pediu anonimato, troque nome por papel ("Executivo de segurança, banco médio") e a foto por um bloco `linha` com o código ENT.
+
+**No Google Slides**
+- Texto: Space Grotesk Light 24 pt. Grifo: selecione o trecho → *Cor de destaque* (marca-texto) → `sinal` #F6B400. A cor de destaque acompanha o texto quando você edita.
+- Mini-foto: 45 × 56 pt, mesma máscara do Pessoa.
 
 ---
 
-## CSS do tema (anbima.css)
+## Layout: Imagem (`imagem`)
 
-```css
-/* Tema "anbima" · Futuros da Cibersegurança (ANBIMA × ECHOS)
-   Design system: https://gira.guru/lab/assets/anbima-ds/  ·  guia: https://gira.guru/lab/assets/anbima-ds/anbima-ds.md
-   Tela 1920x1080 · Space Grotesk + JetBrains Mono · tudo replicável no Google Slides */
-@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-latin-300-normal.woff2") format("woff2");font-weight:300;font-style:normal;font-display:block}
-@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
-@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-latin-500-normal.woff2") format("woff2");font-weight:500;font-style:normal;font-display:block}
-@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-latin-600-normal.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
-@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-latin-700-normal.woff2") format("woff2");font-weight:700;font-style:normal;font-display:block}
-@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
-@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;font-style:normal;font-display:block}
-@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
-:root,[data-theme="papel"]{--papel:#ffffff;--painel:#ffffff;--amarelo-claro:#fff4c7;--verde-claro:#edf5d3;--bloco:#111214;--on-bloco:#f2f1ec;--tinta:#111214;--tinta-2:#5c5e63;--linha:#d6d8db;--grade:#e2e4e7;--dado-base:#b4b7bc;--anbima-cinza:#4e4e4e;--anbima-amarelo:#f6b400;--anbima-verde:#8ab418;--anbima-azul:#0084d2;--alerta:#e8384f;--sinal:var(--anbima-amarelo);--on-sinal:#111214;--verde:var(--anbima-verde);--mundo-ordem:var(--anbima-azul);--mundo-brasilis:var(--anbima-verde);--mundo-estrangeira:var(--anbima-amarelo);--mundo-fora:var(--alerta);--font-display:"Space Grotesk",Arial,sans-serif;--font-mono:"JetBrains Mono","Courier New",monospace}
-[data-theme="terminal"]{--papel:#0e0f11;--painel:#17181b;--amarelo-claro:#2b2510;--verde-claro:#1d2710;--bloco:#f2f1ec;--on-bloco:#111214;--tinta:#f2f1ec;--tinta-2:#9a9ca1;--linha:#33353a;--grade:#222428;--dado-base:#55575c;--anbima-cinza:#4e4e4e;--anbima-amarelo:#f6b400;--anbima-verde:#8ab418;--anbima-azul:#0084d2;--alerta:#e8384f;--sinal:var(--anbima-amarelo);--on-sinal:#111214;--verde:var(--anbima-verde);--mundo-ordem:var(--anbima-azul);--mundo-brasilis:var(--anbima-verde);--mundo-estrangeira:var(--anbima-amarelo);--mundo-fora:var(--alerta)}
+Pessoas e imagens · Prévia: https://gira.guru/lab/assets/anbima-ds/previews/imagem.jpg · Modelo: https://gira.guru/lab/assets/anbima-ds/modelos/imagem.pptx
 
-.s{position:absolute;left:0;top:0;width:1920px;height:1080px;background:var(--papel);color:var(--tinta);font-family:var(--font-display);overflow:hidden}
-.s *{box-sizing:border-box}
-.a{position:absolute}
-.m{font-family:var(--font-mono)}
-.lab{font-family:var(--font-mono);font-weight:500;font-size:20px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}
-.meta{font-family:var(--font-mono);font-size:16px;line-height:1.25;letter-spacing:.04em;text-transform:uppercase;color:var(--tinta-2)}
-.dado{font-family:var(--font-mono);font-weight:500;font-size:24px;line-height:1.2}
-.tag{display:inline-block;font-family:var(--font-mono);font-weight:600;font-size:18px;line-height:1;letter-spacing:.1em;text-transform:uppercase;padding:10px 14px;border:3px solid var(--tinta);color:var(--tinta)}
-.tag.sol{background:var(--bloco);color:var(--on-bloco);border-color:var(--bloco)}
-.tag.sin{background:var(--sinal);color:var(--on-sinal);border-color:var(--sinal)}
-.tag.ale{background:var(--alerta);color:var(--on-sinal);border-color:var(--alerta)}
-.display{font-size:144px;line-height:.92;font-weight:700;letter-spacing:-.03em}
-.titulo{font-size:88px;line-height:.98;font-weight:600;letter-spacing:-.02em}
-.subt{font-size:56px;line-height:1.05;font-weight:500;letter-spacing:-.01em}
-.corpo-g{font-size:36px;line-height:1.3}
-.corpo{font-size:28px;line-height:1.35}
-.num{font-size:120px;line-height:.9;font-weight:700;letter-spacing:-.03em}
-.mega{font-size:360px;line-height:.85;font-weight:700;letter-spacing:-.04em}
-.cit{font-size:64px;line-height:1.1;font-weight:300;letter-spacing:-.01em}
-.t2{color:var(--tinta-2)}
-.snip{clip-path:polygon(0 0,calc(100% - 40px) 0,100% 40px,100% 100%,0 100%)}
-.snip-bl{clip-path:polygon(0 0,100% 0,100% 100%,40px 100%,0 calc(100% - 40px))}
-.snip-d{clip-path:polygon(40px 0,100% 0,100% calc(100% - 40px),calc(100% - 40px) 100%,0 100%,0 40px)}
-.snip-p{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
-.bar-snip{clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
-.dots{background-image:radial-gradient(circle,var(--grade) 3px,transparent 3.5px);background-size:48px 48px;background-position:0 0}
-.dots-b{background-image:radial-gradient(circle,var(--tinta-2) 2.5px,transparent 3px);background-size:48px 48px}
-.cross{position:absolute;width:24px;height:24px}
-.cross:before,.cross:after{content:"";position:absolute;background:var(--tinta-2)}
-.cross:before{left:10.5px;top:0;width:3px;height:24px}
-.cross:after{top:10.5px;left:0;height:3px;width:24px}
-.hdr{position:absolute;left:96px;right:96px;top:40px;display:flex;justify-content:space-between;padding-bottom:16px;border-bottom:3px solid var(--linha)}
-.ftr{position:absolute;left:96px;right:96px;bottom:40px;display:flex;justify-content:space-between;align-items:center}
-.slash{font-family:var(--font-mono);font-size:16px;letter-spacing:.2em;color:var(--tinta-2)}
-.no{position:absolute;width:24px;height:24px;border:3px solid var(--tinta);border-radius:50%;background:var(--papel)}
-.ln{position:absolute;background:var(--tinta)}
-mark{background:var(--sinal);color:var(--on-sinal);padding:0 6px}
-.tag.ver{background:var(--verde);color:var(--on-sinal);border-color:var(--verde)}
-.cb{background:var(--tinta);padding:3px;clip-path:polygon(0 0,calc(100% - 40px) 0,100% 40px,100% 100%,0 100%)}
-.cb>.in{height:100%;clip-path:polygon(0 0,calc(100% - 39px) 0,100% 39px,100% 100%,0 100%)}
-.cruz{position:absolute;overflow:hidden}
-.cruz i{position:absolute;left:-30%;width:160%;top:50%;margin-top:calc(var(--t) / -2);height:var(--t)}
-.cruz .v{background:var(--verde);transform:rotate(-32deg)}
-.cruz .y{background:var(--sinal);transform:rotate(32deg)}
-.hdr{align-items:flex-end}
-.logos{display:flex;align-items:center;gap:24px}
-.logos img{height:40px;display:block}
-.logos img.e{height:22px}
-[data-theme="terminal"] .logos img{background:#ffffff;padding:8px 12px;box-sizing:content-box;height:28px}
-[data-theme="terminal"] .logos img.e{height:16px;padding:14px 12px}
-.echos{display:inline-flex;align-items:center;height:40px;padding:0 14px;border:3px dashed var(--tinta-2);font-family:var(--font-mono);font-size:14px;letter-spacing:.08em;color:var(--tinta-2)}
+Imagem grande com canto inferior esquerdo recortado e legenda à direita: código IMG, frase, motivo, crédito.
 
+**Tratamento de imagem.** Uma regra para todas: preto e branco de alto contraste, ou duotom `tinta` + `sinal` quando a imagem for a protagonista do capítulo. Nunca colorida "crua" ao lado de outra P&B. Crédito sempre.
 
-.man{font-size:240px;line-height:.86;font-weight:700;letter-spacing:-.05em;text-transform:uppercase}
-.selo{position:absolute;display:flex;align-items:center;gap:28px;background:var(--papel);padding:18px 24px;border:3px solid var(--tinta)}
-.selo img{height:44px;display:block}.selo img.e{height:24px}
-.bk{position:absolute;clip-path:polygon(0 0,100% 0,100% 100%,40px 100%,0 calc(100% - 40px))}
-.vl{position:absolute;top:0;width:3px;height:1080px;background:var(--tinta)}
+**Como as imagens entram.** Mande os links ou arquivos; Claude trata (P&B ou duotom, recorte na proporção do layout, chanfro em PNG transparente) e coloca no slide. Formatos aceitos pelo Slides: PNG, JPG, GIF (SVG não).
 
-```
+**No Google Slides**
+- Recortar → máscara: a forma *Snip Single Corner* recorta o canto superior direito. Para cortar outro canto, use *Snip Diagonal Corner* ou peça o PNG já recortado (girar a imagem gira a foto junto).
+- Cruzes de canto "+" (grupo de duas linhas) fora da imagem, em `tinta-2`.

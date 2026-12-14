@@ -1,8 +1,8 @@
-# ANBIMA · Futuros da Cibersegurança — design system de slides
+# ANBIMA · Futuros da Cibersegurança — versão HTML (Laborateliê slides)
 
-> Arquivo único para qualquer IA ou pessoa montar os slides do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS). Página com prévias: https://gira.guru/lab/assets/anbima-ds/ · Tema CSS: https://gira.guru/lab/assets/anbima-ds/anbima.css · Skills: https://gira.guru/lab/assets/anbima-ds/anbima-google-slides.skill (principal) e https://gira.guru/lab/assets/anbima-ds/anbima-slides-html.skill
+> Arquivo único para qualquer IA ou pessoa montar os slides do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS). Página com prévias: https://gira.guru/lab/assets/anbima-ds/ · Tema CSS: https://gira.guru/lab/assets/anbima-ds/anbima.css · Skill: https://gira.guru/lab/assets/anbima-ds/anbima-slides-html.skill
 
-**Como usar com uma IA.** Anexe este arquivo e peça os slides pelo nome do layout ("quero um CapituloBloco com o capítulo 03 · Leituras"). Cada layout abaixo traz a regra, a receita no Google Slides e o HTML de exemplo (1920×1080) que a IA copia e adapta. Entrega principal: Google Slides editável. Para montar o deck sem desenhar à mão: cada layout tem uma especificação em JSON (https://gira.guru/lab/assets/anbima-ds/google-slides/layouts/<nome>.json) e o script https://gira.guru/lab/assets/anbima-ds/google-slides/construir-deck.gs (Google Apps Script) monta o deck no seu Drive a partir dela (instruções no topo do script e na skill `anbima-google-slides`). O HTML serve de prévia exata e para o criador de slides do gira.
+**Como usar com uma IA.** Anexe este arquivo e peça os slides pelo nome do layout ("quero um CapituloBloco com o capítulo 03 · Leituras"). Cada layout abaixo traz a regra, a receita no Google Slides e o HTML de exemplo (1920×1080) que a IA copia e adapta. Esta é a versão HTML, para o criador de slides do gira (Laborateliê slides). A versão para Google Slides e PowerPoint é a skill `anbima-slides` (https://gira.guru/lab/assets/anbima-ds/anbima-slides.skill).
 
 ## Formato do HTML
 

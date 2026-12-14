@@ -5,7 +5,7 @@ description: Monta slides 1920×1080 no design system "Futuros da Ciberseguranç
 
 # Slides HTML · ANBIMA · Futuros da Cibersegurança
 
-Skill secundária: HTML para o criador de slides do gira e para prévia. A entrega principal (Google Slides editável) é da skill `anbima-google-slides`.
+Skill secundária: HTML para o criador de slides do gira e para prévia. A versão para Google Slides e PowerPoint é a skill `anbima-slides`.
 
 Você monta slides no design system do deck final da Frente de Futuros da Cibersegurança (ANBIMA × ECHOS). A entrega mais importante é um Google Slides editável: tudo aqui usa só o que o Google Slides faz (retângulos, formas de canto recortado *Snip*, elipses, linhas, conectores, Space Grotesk e JetBrains Mono do Google Fonts).
 
