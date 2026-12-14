@@ -582,7 +582,8 @@ function apagarSlide(sid) {
 function tocarNarrativa(n) { if (n) n.updated = hoje(); }
 
 /* ---------- navegação ---------- */
-function ir(view, id = null) { S.ui.view = view; S.ui.id = id; sel.clear(); $('#busca').value = ''; mudou(); $('#corpo').scrollTop = 0; }
+function ir(view, id = null) {
+  if (view !== 'publicada' && /^#p\//.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } S.ui.view = view; S.ui.id = id; sel.clear(); $('#busca').value = ''; mudou(); $('#corpo').scrollTop = 0; }
 
 function montarRail() {
   const r = $('#rail'); r.innerHTML = '';
@@ -1489,6 +1490,34 @@ function apresentar(ids, ini = 0, o = {}) {
 
 /* ---------- publicadas ---------- */
 let pubCache = {lista: null, aberta: null};
+// link próprio de cada narrativa publicada: https://gira.guru/lab/slides/#p/<nome-do-arquivo> abre direto na apresentação
+const LINK_BASE = 'https://gira.guru/lab/slides/';
+const slugPub = p => p.slug || String(p.url || '').split('/').pop().replace(/\.json$/i, '');
+const linkPub = p => LINK_BASE + '#p/' + encodeURIComponent(slugPub(p));
+async function copiarTexto(t, msg = 'link copiado') {
+  try { await navigator.clipboard.writeText(t); toast(msg); return; } catch (e) {}
+  const ta = el('textarea', {style: {position: 'fixed', left: '-9999px'}}); ta.value = t; document.body.append(ta); ta.select();
+  try { document.execCommand('copy'); toast(msg); } catch (e) { toast(t, 6000); } ta.remove();
+}
+function idsPublicada(d) {
+  const ns = Object.values(d.narratives || {}); let ids = [];
+  if (ns[0]) ns[0].blocks.forEach(b => { if (b.type === 'slide') ids.push(b.ref); else ids.push(...idsDoBloco(b, d.collections || {})); });
+  else Object.values(d.collections || {}).forEach(col => ids.push(...col.items));
+  if (!ids.length) ids = Object.keys(d.slides || {});
+  return ids;
+}
+async function listaPublicadas() {
+  const url = S.settings.publishedIndex; if (!url) return [];
+  if (pubCache.lista && pubCache.url === url) return pubCache.lista;
+  const j = await (await fetch(url, {cache: 'no-cache'})).json();
+  const lista = Array.isArray(j) ? j : j.narratives && Array.isArray(j.narratives) ? j.narratives : j.schema === 'gira-slides' ? [{title: 'Biblioteca publicada', url, inline: j}] : [];
+  pubCache = {...pubCache, lista, url}; return lista;
+}
+function apresentarPublicada() {
+  const a = pubCache.aberta; if (!a) return;
+  const ns = Object.values(a.dados.narratives || {});
+  trazerTemporario(a.dados); apresentar(idsPublicada(a.dados), 0, ns[0] ? optsNarr(ns[0]) : {});
+}
 function vPublicadas(c) {
   c.append(cabecalho('Publicadas', 'narrativas que você sobe no site', bt('Endereço da lista', abrirAjustes, '', 'ajustes')));
   const url = S.settings.publishedIndex;
@@ -1500,33 +1529,33 @@ function vPublicadas(c) {
     if (!lista.length) g.append(el('div', {class: 'vazio'}, 'a lista está vazia'));
     lista.forEach((p, k) => g.append(el('article', {class: 'cartao', style: {'--c': COR[PASTEIS[k % 5]]}, 'data-busca': p.title || '', onclick: () => abrirPublicada(p)},
       el('h3', {}, p.title || p.url), p.description ? el('p', {style: {margin: '0 4px', color: 'var(--suave)'}}, p.description) : null,
-      el('div', {class: 'pe'}, el('span', {class: 'cod'}, 'só leitura'), el('span', {class: 'mi', html: ICO.abrir})))));
+      el('div', {class: 'pe'}, el('span', {class: 'cod'}, 'só leitura'), el('div', {class: 'acoes'}, ib('vinculo', 'Copiar o link desta apresentação', () => copiarTexto(linkPub(p))), el('span', {class: 'mi', html: ICO.abrir}))))));
   };
-  if (pubCache.lista && pubCache.url === url) return mostrar(pubCache.lista);
-  fetch(url, {cache: 'no-cache'}).then(r => r.json()).then(j => {
-    const lista = Array.isArray(j) ? j : j.narratives && Array.isArray(j.narratives) ? j.narratives : j.schema === 'gira-slides' ? [{title: 'Biblioteca publicada', url, inline: j}] : [];
-    pubCache = {lista, url}; mostrar(lista);
-  }).catch(() => { g.innerHTML = ''; g.append(el('div', {class: 'vazio', html: '<i>não deu para ler a lista</i>Confira o endereço em Ajustes.'})); });
+  listaPublicadas().then(mostrar).catch(() => { g.innerHTML = ''; g.append(el('div', {class: 'vazio', html: '<i>não deu para ler a lista</i>Confira o endereço em Ajustes.'})); });
 }
-async function abrirPublicada(p) {
+async function abrirPublicada(p, apresentarJa = false) {
   try {
     const base = new URL(S.settings.publishedIndex, location.href);
     const j = p.inline || await (await fetch(new URL(p.url, base), {cache: 'no-cache'})).json();
     pubCache.aberta = {meta: p, dados: j}; S.ui.view = 'publicada'; render();
+    try { history.replaceState(null, '', '#p/' + encodeURIComponent(slugPub(p))); } catch (e) {}
+    if (apresentarJa) apresentarPublicada();
   } catch (e) { toast('não deu para abrir esta narrativa'); }
+}
+// abre o link #p/<nome>: vai direto para a apresentação; ao sair, fica na página só leitura da narrativa
+async function abrirPeloLink() {
+  const m = location.hash.match(/^#p\/(.+)$/); if (!m) return;
+  const alvo = decodeURIComponent(m[1]);
+  try { const p = (await listaPublicadas()).find(x => slugPub(x) === alvo); if (p) return abrirPublicada(p, true); } catch (e) {}
+  toast('não encontrei esta apresentação publicada');
 }
 function vPublicada(c) {
   const a = pubCache.aberta; if (!a) return ir('publicadas');
   const d = a.dados; const ns = Object.values(d.narratives || {});
-  const slidesPub = d.slides || {};
-  let ids = [];
-  if (ns[0]) ns[0].blocks.forEach(b => { if (b.type === 'slide') ids.push(b.ref); else ids.push(...idsDoBloco(b, d.collections || {})); });
-  else Object.values(d.collections || {}).forEach(col => ids.push(...col.items));
-  if (!ids.length) ids = Object.keys(slidesPub);
-  const temp = id => ({...slidesPub[id], theme: slidesPub[id]?.theme});
-  const temasAntes = S.themes;
+  const ids = idsPublicada(d);
   c.append(el('div', {class: 'cab'}, el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Publicadas</span>', onclick: () => ir('publicadas')}), el('h1', {class: 'titulo'}, ns[0]?.title || a.meta.title || 'Publicada'), el('p', {class: 'sub'}, 'só leitura · atualiza quando o arquivo muda no site')),
-    el('div', {class: 'acoes'}, bt('Apresentar', () => { trazerTemporario(d); apresentar(ids, 0, ns[0] ? optsNarr(ns[0]) : {}); }, 'escuro', 'play'), bt('Importar para editar', () => importarJSON(clone(d)), '', 'baixar'))));
+    el('div', {class: 'acoes'}, bt('Apresentar', apresentarPublicada, 'escuro', 'play'), bt('Copiar link', () => copiarTexto(linkPub(a.meta)), '', 'vinculo'), bt('Importar para editar', () => importarJSON(clone(d)), '', 'baixar'))),
+    el('p', {class: 'cod', style: {margin: '-12px 0 24px'}}, linkPub(a.meta)));
   trazerTemporario(d);
   const seq = el('div', {class: 'seq mosaico'});
   ids.forEach((sid, i) => { if (!S.slides[sid]) return; seq.append(el('div', {class: 'linha'}, el('div', {class: 'chk'}), el('div', {class: 'num'}, String(i + 1).padStart(2, '0')), thumb(sid, ns[0] ? optsNarr(ns[0]) : {}), el('div', {class: 'info'}, el('b', {style: {fontWeight: 500}}, S.slides[sid].title)))); });
@@ -1667,6 +1696,8 @@ if (S.ui.view === 'publicada') S.ui.view = 'publicadas';
 render();
 setTimeout(() => limparMiniaturas(false), 4000); // apaga do navegador miniaturas de versões antigas
 persist(); // grava no IndexedDB o que veio do localStorage
+abrirPeloLink();
+addEventListener('hashchange', abrirPeloLink);
 })();
 </script>
 </body>
