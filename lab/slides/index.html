@@ -348,12 +348,40 @@ function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.c
 /* ---------- estado ---------- */
 let S;
 const novoEstado = () => ({schema: 'gira-slides', version: 1, themes: {}, slides: {}, collections: {}, narratives: {}, settings: {publishedIndex: '', defaultTheme: ''}, ui: {view: 'narrativas', id: null, layout: 'lista'}});
-function carregar() { try { const t = localStorage.getItem(LS); if (t) return JSON.parse(t); } catch (e) {} return null; }
-let saveT;
-function salvar() {
-  try { localStorage.setItem(LS, JSON.stringify(S)); $('#salvo').textContent = 'salvo no navegador'; $('#salvo').classList.remove('erro'); }
-  catch (e) { $('#salvo').textContent = 'não salvou no navegador · baixe o .json'; $('#salvo').classList.add('erro'); }
+// O estado mora no IndexedDB do navegador (cabem centenas de MB). O localStorage, de ~5 MB, enchia com narrativas grandes
+// (imagens embutidas): ao duplicar, a gravação falhava. Ele fica só como reserva e para trazer o que já estava salvo lá.
+let estDBp;
+function estDB() {
+  return estDBp ||= new Promise(ok => {
+    try { const r = indexedDB.open('gira-slides-estado', 1); r.onupgradeneeded = () => r.result.createObjectStore('e'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); r.onblocked = () => ok(null); }
+    catch (e) { ok(null); }
+  });
 }
+async function estOp(modo, fn) {
+  const db = await estDB(); if (!db) return {ok: false};
+  return new Promise(ok => { try { const t = db.transaction('e', modo); const q = fn(t.objectStore('e')); t.oncomplete = () => ok({ok: true, v: q && q.result}); t.onerror = t.onabort = () => ok({ok: false}); } catch (e) { ok({ok: false}); } });
+}
+async function carregar() {
+  const r = await estOp('readonly', st => st.get('estado'));
+  if (r.ok && r.v) { try { return JSON.parse(r.v); } catch (e) {} }
+  try { const t = localStorage.getItem(LS); if (t) return JSON.parse(t); } catch (e) {}
+  return null;
+}
+let saveT;
+let salvando = null, salvarDeNovo = false;
+async function salvar() {
+  if (salvando) { salvarDeNovo = true; return; }
+  const texto = JSON.stringify(S);
+  salvando = estOp('readwrite', st => st.put(texto, 'estado'));
+  const r = await salvando; salvando = null;
+  let ok = r.ok;
+  if (ok) { try { localStorage.removeItem(LS); } catch (e) {} } // já está no IndexedDB: libera o espaço antigo
+  else { try { localStorage.setItem(LS, texto); ok = true; } catch (e) {} }
+  $('#salvo').textContent = ok ? 'salvo no navegador' : 'não salvou no navegador · baixe o .json';
+  $('#salvo').classList.toggle('erro', !ok);
+  if (salvarDeNovo) { salvarDeNovo = false; salvar(); }
+}
+addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); salvar(); } });
 function persist() { clearTimeout(saveT); saveT = setTimeout(salvar, 250); }
 function mudou(rerender = true) { persist(); if (rerender) render(); }
 
@@ -1617,7 +1645,8 @@ function semear() {
 }
 
 /* ---------- início ---------- */
-S = carregar();
+(async () => {
+S = await carregar();
 if (!S || S.schema !== 'gira-slides') semear();
 S.ui ||= {view: 'narrativas', id: null, layout: 'lista'};
 S.settings ||= {publishedIndex: '', defaultTheme: ''};
@@ -1637,6 +1666,8 @@ $('#busca').addEventListener('input', aplicarBusca);
 if (S.ui.view === 'publicada') S.ui.view = 'publicadas';
 render();
 setTimeout(() => limparMiniaturas(false), 4000); // apaga do navegador miniaturas de versões antigas
+persist(); // grava no IndexedDB o que veio do localStorage
+})();
 </script>
 </body>
 </html>
