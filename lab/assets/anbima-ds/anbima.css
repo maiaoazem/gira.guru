@@ -71,3 +71,14 @@ mark{background:var(--sinal);color:var(--on-sinal);padding:0 6px}
 .bk{position:absolute;clip-path:polygon(0 0,100% 0,100% 100%,40px 100%,0 calc(100% - 40px))}
 .vl{position:absolute;top:0;width:3px;height:1080px;background:var(--tinta)}
 
+
+/* ── Fundos de cor (data-fundo no .s) · traço fino ───────────────────────── */
+[data-fundo]{background:var(--fundo);color:var(--tinta)}
+[data-fundo="papel"]{--fundo:#ffffff;--tinta:#111214;--tinta-2:#5c5e63;--linha:#d6d8db;--fio:#111214;--ponto:#f6b400;--grifo:#111214;--on-grifo:#ffffff}
+[data-fundo="verde"]{--fundo:#8ab418;--tinta:#111214;--tinta-2:#33440c;--linha:#5f7d10;--fio:#111214;--ponto:#ffffff;--grifo:#111214;--on-grifo:#ffffff}
+[data-fundo="amarelo"]{--fundo:#f6b400;--tinta:#111214;--tinta-2:#5a4300;--linha:#b88700;--fio:#111214;--ponto:#ffffff;--grifo:#111214;--on-grifo:#ffffff}
+[data-fundo="azul"]{--fundo:#0084d2;--tinta:#ffffff;--tinta-2:#cfe6f6;--linha:#5aaee3;--fio:#ffffff;--ponto:#f6b400;--grifo:#ffffff;--on-grifo:#0084d2}
+[data-fundo="preto"]{--fundo:#111214;--tinta:#f2f1ec;--tinta-2:#9a9ca1;--linha:#3a3c41;--fio:#f2f1ec;--ponto:#f6b400;--grifo:#f6b400;--on-grifo:#111214}
+[data-fundo] mark{background:var(--grifo);color:var(--on-grifo);padding:0 8px}
+.fino{stroke-width:1.2px}
+.fio1{position:absolute;background:var(--fio)}

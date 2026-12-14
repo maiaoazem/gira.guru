@@ -106,6 +106,24 @@ Dois temas: **Claro** (fundo branco puro, padrão dos slides de conteúdo) e **T
 Escuro 1 `tinta` #111214 · Claro 1 `papel` #FFFFFF · Escuro 2 `tinta-2` #5C5E63 · Claro 2 `verde-claro` #EDF5D3 · Ênfase 1 `sinal` #F6B400 · Ênfase 2 `verde` #8AB418 · Ênfase 3 `anbima-azul` #0084D2 · Ênfase 4 `alerta` #E8384F · Ênfase 5 `amarelo-claro` #FFF4C7 · Ênfase 6 `dado-base` #B4B7BC · Link #0084D2.
 Com isso as cores aparecem na paleta "Tema" de qualquer forma ou texto, e um ajuste no tema muda o deck inteiro.
 
+## Fundos de cor e traço fino
+
+O deck não vive só no branco. Cada slide pode ter um fundo inteiro de cor, marcado com `data-fundo` no `<div class="s">`:
+
+| fundo | quando | texto | fio/desenho | ponto de dado | grifo | logos |
+|---|---|---|---|---|---|---|
+| `papel` | explanação, leitura longa | tinta | tinta | amarelo | preto/branco | coloridos |
+| `verde` | recorte, pilar 01, abertura | tinta | tinta | branco | preto/branco | `-tinta` |
+| `amarelo` | capítulo, pilar 02 | tinta | tinta | branco | preto/branco | `-tinta` |
+| `azul` | dado e sistema, pilar 03 | branco | branco | amarelo | branco/azul | `-branco` |
+| `preto` | rede, dado em destaque, pilar 04 | off-white | off-white | amarelo | amarelo/preto | `-branco` |
+
+Logos: `assets/anbima-logo.png` e `echos-logo.png` (papel); `-tinta.png` (verde, amarelo); `-branco.png` (azul, preto). A capa também leva os logos.
+
+**Traço fino.** Desenhos são linha de 1–1,6px na tela, muitas linhas repetidas em vez de uma grossa: leque de linhas que converge num nó, anéis concêntricos, círculos tangentes ao mesmo piso, malha de curvas cruzadas com pontos de 5px. Um único destaque por desenho: quadrado de 9–14px na cor `--ponto`. Um eixo fino (fio vertical + horizontal) pode atravessar o slide e o desenho sangrar pela borda. Rótulo do nó em mono 18px.
+
+**Caixa.** Títulos e palavras fortes em Title Case: "Pilares de Atuação", "Quatro Pilares", "Futuros da Cibersegurança".
+
 ## Grade
 
 12 colunas: margem 96, coluna 122, gutter 24 (Slides: margem 0,5 pol). Cabeçalho do sistema em y 40–88; conteúdo começa entre y 128 e 200; rodapé em y 1000–1040. Divisão mais comum: colunas 1–5 para título/tese, coluna 6 vazia, colunas 7–12 para conteúdo.
