@@ -1,0 +1,284 @@
+{
+ "layout": "citacao",
+ "nome": "Citacao",
+ "grupo": "Pessoas e imagens",
+ "titulo": "Trecho de entrevista",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "line",
+   "x1": 36,
+   "y1": 37.1,
+   "x2": 684,
+   "y2": 37.1,
+   "color": "#d6d8db",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 22.5,
+   "w": 69.1,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DOSSIÊ PROSPECTIVO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 294.4,
+   "y": 22.5,
+   "w": 138.2,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FUTUROS DA CIBERSEGURANÇA · DEZ 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png",
+   "x": 622,
+   "y": 15,
+   "w": 28.2,
+   "h": 15
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png",
+   "x": 659.1,
+   "y": 18.4,
+   "w": 24.9,
+   "h": 8.3
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 382.3,
+   "w": 57.6,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CAP.01 — ESCUTA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 349,
+   "y": 382.1,
+   "w": 52.8,
+   "h": 7.9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "//// // ///",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 657.1,
+   "y": 382.3,
+   "w": 26.9,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "08 / 48",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 75,
+   "w": 76.5,
+   "h": 9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENT-03 · TRECHO",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 7.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 105,
+   "w": 562.5,
+   "h": 79.2,
+   "lh": 1.1,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "“[Trecho da entrevista em até três linhas, com ",
+     "font": "Space Grotesk",
+     "w": 300,
+     "size": 24,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    },
+    {
+     "t": "a ideia-chave grifada",
+     "font": "Space Grotesk",
+     "w": 300,
+     "size": 24,
+     "color": "#111214",
+     "hl": "#f6b400",
+     "sup": null
+    },
+    {
+     "t": " em amarelo e o resto em leve.]”",
+     "font": "Space Grotesk",
+     "w": 300,
+     "size": 24,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 262.5,
+   "w": 648,
+   "h": 1.1,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 36,
+   "y": 285,
+   "w": 45,
+   "h": 56.3,
+   "rot": 0,
+   "fill": "#d6d8db",
+   "pattern": "grade-pontos"
+  },
+  {
+   "k": "text",
+   "x": 93,
+   "y": 292.5,
+   "w": 139.4,
+   "h": 17.3,
+   "lh": 1.05,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Nome Sobrenome",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 16.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 93,
+   "y": 314.3,
+   "w": 139.4,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Cargo · Organização",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 93,
+   "y": 334.5,
+   "w": 139.4,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENTREVISTA · NOV 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}

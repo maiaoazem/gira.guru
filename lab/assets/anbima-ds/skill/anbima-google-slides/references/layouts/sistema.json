@@ -1,0 +1,1037 @@
+{
+ "layout": "sistema",
+ "nome": "Sistema",
+ "grupo": "Estrutura",
+ "titulo": "Etiquetas, códigos e ornamentos",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "line",
+   "x1": 36,
+   "y1": 37.1,
+   "x2": 684,
+   "y2": 37.1,
+   "color": "#d6d8db",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 22.5,
+   "w": 69.1,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DOSSIÊ PROSPECTIVO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 294.4,
+   "y": 22.5,
+   "w": 138.2,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FUTUROS DA CIBERSEGURANÇA · DEZ 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png",
+   "x": 622,
+   "y": 15,
+   "w": 28.2,
+   "h": 15
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png",
+   "x": 659.1,
+   "y": 18.4,
+   "w": 24.9,
+   "h": 8.3
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 382.3,
+   "w": 26.9,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "SISTEMA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 333.6,
+   "y": 382.1,
+   "w": 52.8,
+   "h": 7.9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "//// // ///",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 657.1,
+   "y": 382.3,
+   "w": 26.9,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "00 / 48",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 67.5,
+   "w": 358.7,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ETIQUETAS",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 82.5,
+   "w": 41.1,
+   "h": 16.5,
+   "rot": 0,
+   "fill": null,
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 41.3,
+   "y": 86.3,
+   "w": 30.6,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "NEUTRA",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 86.1,
+   "y": 82.5,
+   "w": 55.3,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#111214",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 91.4,
+   "y": 86.3,
+   "w": 44.8,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "STEEP · T",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 150.4,
+   "y": 82.5,
+   "w": 50.6,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#f6b400",
+   "stroke": "#f6b400",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 155.6,
+   "y": 86.3,
+   "w": 40.1,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DESTAQUE",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 209.9,
+   "y": 82.5,
+   "w": 45.8,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#8ab418",
+   "stroke": "#8ab418",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 215.2,
+   "y": 86.3,
+   "w": 35.3,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CLUSTER",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 264.8,
+   "y": 82.5,
+   "w": 36.4,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#e8384f",
+   "stroke": "#e8384f",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 270,
+   "y": 86.3,
+   "w": 25.9,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "RISCO",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 310.1,
+   "y": 82.5,
+   "w": 22.2,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#f6b400",
+   "stroke": "#f6b400",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 315.4,
+   "y": 86.3,
+   "w": 11.7,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "H1",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 341.3,
+   "y": 82.5,
+   "w": 22.2,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#8ab418",
+   "stroke": "#8ab418",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 346.6,
+   "y": 86.3,
+   "w": 11.7,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "H2",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 372.5,
+   "y": 82.5,
+   "w": 22.2,
+   "h": 16.5,
+   "rot": 0,
+   "fill": null,
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 377.8,
+   "y": 86.3,
+   "w": 11.7,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "H3",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 127.5,
+   "w": 440.4,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "MUNDOS",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 142.5,
+   "w": 12,
+   "h": 12,
+   "rot": 0,
+   "fill": "#0084d2"
+  },
+  {
+   "k": "text",
+   "x": 52.5,
+   "y": 143.1,
+   "w": 91.8,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Ordem e Progresso",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 159.3,
+   "y": 142.5,
+   "w": 12,
+   "h": 12,
+   "rot": 0,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "text",
+   "x": 175.8,
+   "y": 143.1,
+   "w": 75.6,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Terra Brasilis",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 266.4,
+   "y": 142.5,
+   "w": 12,
+   "h": 12,
+   "rot": 0,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "text",
+   "x": 282.9,
+   "y": 143.1,
+   "w": 91.8,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Terra Estrangeira",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 389.7,
+   "y": 142.5,
+   "w": 12,
+   "h": 12,
+   "rot": 0,
+   "fill": "#e8384f"
+  },
+  {
+   "k": "text",
+   "x": 406.2,
+   "y": 143.1,
+   "w": 70.2,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Fora de Ordem",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 180,
+   "w": 279,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CÓDIGOS",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 195,
+   "w": 37.8,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "SNL-014",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 91.8,
+   "y": 195,
+   "w": 27,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CLU-2",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 136.8,
+   "y": 195,
+   "w": 32.4,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-03",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 187.2,
+   "y": 195,
+   "w": 27,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CEN-1",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 232.2,
+   "y": 195,
+   "w": 32.4,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENT-07",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 282.6,
+   "y": 195,
+   "w": 32.4,
+   "h": 10.8,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "IMG-12",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 9,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 232.5,
+   "w": 648,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ORNAMENTOS DE SISTEMA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 40.5,
+   "y1": 268.5,
+   "x2": 40.5,
+   "y2": 277.5,
+   "color": "#5c5e63",
+   "wt": 1
+  },
+  {
+   "k": "line",
+   "x1": 36,
+   "y1": 273,
+   "x2": 45,
+   "y2": 273,
+   "color": "#5c5e63",
+   "wt": 1
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 60,
+   "y": 258,
+   "w": 1.1,
+   "h": 22.5,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 60,
+   "y": 279.4,
+   "w": 75,
+   "h": 1.1,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "shape",
+   "type": "ELLIPSE",
+   "x": 133.5,
+   "y": 275.3,
+   "w": 9,
+   "h": 9,
+   "rot": 0,
+   "fill": "#ffffff",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 165,
+   "y": 267.2,
+   "w": 79.2,
+   "h": 11.6,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "//// // ///",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 9,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 259.2,
+   "y": 270.8,
+   "w": 27,
+   "h": 4.5,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 290.7,
+   "y": 270.8,
+   "w": 27,
+   "h": 4.5,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 322.2,
+   "y": 270.8,
+   "w": 27,
+   "h": 4.5,
+   "rot": 0,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 353.7,
+   "y": 270.8,
+   "w": 27,
+   "h": 4.5,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 385.2,
+   "y": 270.8,
+   "w": 27,
+   "h": 4.5,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/codigo-barras-tinta.png",
+   "x": 427.2,
+   "y": 265.5,
+   "w": 90,
+   "h": 15
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 514.2,
+   "y": 267.8,
+   "w": 96,
+   "h": 10.5,
+   "rot": -32,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 514.2,
+   "y": 267.8,
+   "w": 96,
+   "h": 10.5,
+   "rot": 32,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 607.2,
+   "y": 258,
+   "w": 30,
+   "h": 30,
+   "rot": 0,
+   "fill": "#fff4c7",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 641.7,
+   "y": 258,
+   "w": 30,
+   "h": 30,
+   "rot": 0,
+   "fill": "#edf5d3",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 36,
+   "y": 307.5,
+   "w": 75,
+   "h": 41.3,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 353.3,
+   "w": 75,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "SNIP SINGLE CORNER",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_2_DIAGONAL_RECTANGLE",
+   "x": 129,
+   "y": 307.5,
+   "w": 75,
+   "h": 41.3,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 129,
+   "y": 353.3,
+   "w": 76.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "SNIP DIAGONAL CORNER",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 223.8,
+   "y": 307.5,
+   "w": 75,
+   "h": 41.3,
+   "rot": 0,
+   "fill": null,
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 223.8,
+   "y": 353.3,
+   "w": 80.6,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CORTE PEQUENO + BORDA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 322.4,
+   "y": 319.1,
+   "w": 75,
+   "h": 18,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 322.4,
+   "y": 353.3,
+   "w": 75,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "BARRA CHANFRADA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}

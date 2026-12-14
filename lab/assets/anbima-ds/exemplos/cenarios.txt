@@ -1,0 +1,17 @@
+<!-- slide: Cenarios -->
+<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
+<div class="s" data-layout="cenarios" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
+<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.05 — Cenários</span><span class="slash">//// // ///</span><span class="meta">38 / 48</span></div>
+<div class="a" style="left:96px;top:200px;width:500px">
+  <div class="lab t2">Workshop 2 · cenários</div>
+  <div class="subt" style="margin-top:24px">Quatro mundos possíveis</div>
+  <div class="corpo t2" style="margin-top:32px">Cada mundo tem uma cor fixa, usada em todo o deck sempre que ele aparecer.</div>
+</div>
+<div class="a" style="left:676px;top:580px;width:1148px;height:5px;background:var(--tinta)"></div>
+<div class="a" style="left:1250px;top:160px;width:5px;height:840px;background:var(--tinta)"></div>
+<div class="a meta" style="left:680px;top:600px;transform:translateY(-48px)">← [Eixo 1 · polo A]</div>
+<div class="a meta" style="right:96px;top:552px">[Eixo 1 · polo B] →</div>
+<div class="a meta" style="left:1270px;top:160px">↑ [Eixo 2 · polo A]</div>
+<div class="a meta" style="left:1270px;top:976px">↓ [Eixo 2 · polo B]</div>
+<div class="a" style="left:704px;top:204px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-ordem)"></span><span class="meta">Mundo 01</span></div><div class="subt" style="margin-top:24px">Ordem e Progresso</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div><div class="a" style="left:1300px;top:204px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-brasilis)"></span><span class="meta">Mundo 02</span></div><div class="subt" style="margin-top:24px">Terra Brasilis</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div><div class="a" style="left:704px;top:624px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-estrangeira)"></span><span class="meta">Mundo 03</span></div><div class="subt" style="margin-top:24px">Terra Estrangeira</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div><div class="a" style="left:1300px;top:624px;width:500px"><div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:40px;background:var(--mundo-fora)"></span><span class="meta">Mundo 04</span></div><div class="subt" style="margin-top:24px">Fora de Ordem</div><div class="corpo t2" style="margin-top:16px">Frase-síntese do mundo em uma ou duas linhas.</div></div>
+</div>

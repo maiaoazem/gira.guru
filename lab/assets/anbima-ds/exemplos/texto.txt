@@ -1,0 +1,20 @@
+<!-- slide: Texto -->
+<link rel="stylesheet" href="https://gira.guru/lab/assets/anbima-ds/anbima.css">
+<div class="s" data-layout="texto" data-theme="papel" style="position:absolute;inset:0;background:var(--papel)">
+<div class="hdr"><span class="meta">Dossiê prospectivo</span><span class="meta">Futuros da cibersegurança · dez 2026</span><span class="logos"><img src="https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png" alt="ANBIMA"><img class="e" src="https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png" alt="ECHOS"></span></div><div class="ftr"><span class="meta">Cap.02 — Sinais</span><span class="slash">//// // ///</span><span class="meta">14 / 48</span></div>
+<div class="a" style="left:96px;top:200px;width:706px">
+  <div class="lab t2">02.1 — Contexto</div>
+  <div class="titulo" style="margin-top:32px">Título em até três linhas, com a tese do slide.</div>
+</div>
+<div class="a" style="left:972px;top:200px;width:852px">
+  <div class="corpo-g">Parágrafo de abertura em até quatro linhas. Ele diz o que o slide afirma, não o que o slide contém.</div>
+  <div style="height:3px;background:var(--linha);margin:48px 0"></div>
+  <div style="display:grid;grid-template-columns:72px 1fr;row-gap:28px">
+    <div class="dado t2">01</div><div class="corpo">Ponto de apoio curto, uma ou duas linhas.</div>
+    <div class="dado t2">02</div><div class="corpo">Segundo ponto, mesma forma.</div>
+    <div class="dado t2">03</div><div class="corpo">Terceiro e último. Mais que isso vira outro slide.</div>
+  </div>
+</div>
+<div class="cross" style="left:84px;top:120px"></div><div class="cross" style="left:960px;top:120px"></div>
+<div class="a meta" style="left:96px;top:920px">Fonte: [fonte] · [ano]</div>
+</div>

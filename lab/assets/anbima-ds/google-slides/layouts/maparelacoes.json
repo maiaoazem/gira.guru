@@ -1,0 +1,699 @@
+{
+ "layout": "maparelacoes",
+ "nome": "MapaRelacoes",
+ "grupo": "Sinais e tendências",
+ "titulo": "Mapa de relações entre tendências",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "line",
+   "x1": 36,
+   "y1": 37.1,
+   "x2": 684,
+   "y2": 37.1,
+   "color": "#d6d8db",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 22.5,
+   "w": 69.1,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DOSSIÊ PROSPECTIVO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 294.4,
+   "y": 22.5,
+   "w": 138.2,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FUTUROS DA CIBERSEGURANÇA · DEZ 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png",
+   "x": 622,
+   "y": 15,
+   "w": 28.2,
+   "h": 15
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png",
+   "x": 659.1,
+   "y": 18.4,
+   "w": 24.9,
+   "h": 8.3
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 382.3,
+   "w": 73,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CAP.04 — TENDÊNCIAS",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 356.6,
+   "y": 382.1,
+   "w": 52.8,
+   "h": 7.9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "//// // ///",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 657.1,
+   "y": 382.3,
+   "w": 26.9,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "31 / 48",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 127.5,
+   "y1": 105,
+   "x2": 352.5,
+   "y2": 90,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "line",
+   "x1": 352.5,
+   "y1": 90,
+   "x2": 592.5,
+   "y2": 116.3,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "line",
+   "x1": 127.5,
+   "y1": 105,
+   "x2": 397.5,
+   "y2": 232.5,
+   "color": "#f6b400",
+   "wt": 4,
+   "dash": null
+  },
+  {
+   "k": "line",
+   "x1": 397.5,
+   "y1": 232.5,
+   "x2": 592.5,
+   "y2": 116.3,
+   "color": "#f6b400",
+   "wt": 4,
+   "dash": null
+  },
+  {
+   "k": "line",
+   "x1": 165,
+   "y1": 262.5,
+   "x2": 397.5,
+   "y2": 232.5,
+   "color": "#e8384f",
+   "wt": 1,
+   "dash": true
+  },
+  {
+   "k": "line",
+   "x1": 397.5,
+   "y1": 232.5,
+   "x2": 607.5,
+   "y2": 285,
+   "color": "#8ab418",
+   "wt": 2,
+   "dash": null
+  },
+  {
+   "k": "line",
+   "x1": 165,
+   "y1": 262.5,
+   "x2": 127.5,
+   "y2": 105,
+   "color": "#e8384f",
+   "wt": 1,
+   "dash": true
+  },
+  {
+   "k": "line",
+   "x1": 592.5,
+   "y1": 116.3,
+   "x2": 607.5,
+   "y2": 285,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 60,
+   "y": 82.5,
+   "w": 135,
+   "h": 45,
+   "rot": 0,
+   "fill": "#ffffff",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 68.6,
+   "y": 89.6,
+   "w": 117.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-01",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 68.6,
+   "y": 100.1,
+   "w": 117.8,
+   "h": 13.2,
+   "lh": 1.1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Tendência 01",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 285,
+   "y": 67.5,
+   "w": 135,
+   "h": 45,
+   "rot": 0,
+   "fill": "#ffffff",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 293.6,
+   "y": 74.6,
+   "w": 117.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-02",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 293.6,
+   "y": 85.1,
+   "w": 117.8,
+   "h": 13.2,
+   "lh": 1.1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Tendência 02",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 525,
+   "y": 93.8,
+   "w": 135,
+   "h": 45,
+   "rot": 0,
+   "fill": "#ffffff",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 533.6,
+   "y": 100.9,
+   "w": 117.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-03",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 533.6,
+   "y": 111.4,
+   "w": 117.8,
+   "h": 13.2,
+   "lh": 1.1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Tendência 03",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 97.5,
+   "y": 240,
+   "w": 135,
+   "h": 45,
+   "rot": 0,
+   "fill": "#ffffff",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 106.1,
+   "y": 247.1,
+   "w": 117.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-04",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 106.1,
+   "y": 257.6,
+   "w": 117.8,
+   "h": 13.2,
+   "lh": 1.1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Tendência 04",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 330,
+   "y": 210,
+   "w": 135,
+   "h": 45,
+   "rot": 0,
+   "fill": "#111214",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 338.6,
+   "y": 217.1,
+   "w": 117.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-05",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 338.6,
+   "y": 227.6,
+   "w": 117.8,
+   "h": 13.2,
+   "lh": 1.1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Tendência 05",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 12,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 540,
+   "y": 262.5,
+   "w": 135,
+   "h": 45,
+   "rot": 0,
+   "fill": "#ffffff",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 548.6,
+   "y": 269.6,
+   "w": 117.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TND-06",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 548.6,
+   "y": 280.1,
+   "w": 117.8,
+   "h": 13.2,
+   "lh": 1.1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Tendência 06",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 36,
+   "y1": 352.5,
+   "x2": 66,
+   "y2": 352.5,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 72,
+   "y": 348.8,
+   "w": 26.9,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "REFORÇA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 119.9,
+   "y1": 352.5,
+   "x2": 149.9,
+   "y2": 352.5,
+   "color": "#8ab418",
+   "wt": 2,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 155.9,
+   "y": 348.8,
+   "w": 57.6,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "RELAÇÃO EM FOCO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 234.5,
+   "y1": 352.5,
+   "x2": 264.5,
+   "y2": 352.5,
+   "color": "#e8384f",
+   "wt": 1,
+   "dash": true
+  },
+  {
+   "k": "text",
+   "x": 270.5,
+   "y": 348.8,
+   "w": 30.7,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TENSIONA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 322.2,
+   "y1": 352.5,
+   "x2": 352.2,
+   "y2": 352.5,
+   "color": "#f6b400",
+   "wt": 4,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 358.2,
+   "y": 348.8,
+   "w": 57.6,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CAMINHO CRÍTICO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 436.8,
+   "y": 348.8,
+   "w": 12,
+   "h": 7.5,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 454.8,
+   "y": 348.8,
+   "w": 53.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "TENDÊNCIA-EIXO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}

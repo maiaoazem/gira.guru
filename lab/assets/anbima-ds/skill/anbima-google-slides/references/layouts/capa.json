@@ -1,0 +1,261 @@
+{
+ "layout": "capa",
+ "nome": "Capa",
+ "grupo": "Estrutura",
+ "titulo": "Capa do deck",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "text",
+   "x": 36,
+   "y": 15,
+   "w": 99.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DOSSIÊ PROSPECTIVO · Nº 01",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 584.2,
+   "y": 15,
+   "w": 99.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "RELATÓRIO FINAL · DEZ 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 36,
+   "y": 36,
+   "w": 648,
+   "h": 195,
+   "rot": 0,
+   "fill": "#111214",
+   "pattern": "grade-pontos"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 454.5,
+   "y": 120,
+   "w": 264,
+   "h": 27,
+   "rot": -32,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 454.5,
+   "y": 120,
+   "w": 264,
+   "h": 27,
+   "rot": 32,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "text",
+   "x": 54,
+   "y": 54,
+   "w": 184.3,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "IMG-00 · IMAGEM DE CAPA · RECORTE 1728×520 · P&B",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 54,
+   "y": 195,
+   "w": 83.6,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#f6b400",
+   "stroke": "#f6b400",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 59.3,
+   "y": 198.8,
+   "w": 73.1,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "RELATÓRIO FINAL",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 139.2,
+   "y": 195,
+   "w": 93.1,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#8ab418",
+   "stroke": "#8ab418",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 144.4,
+   "y": 198.8,
+   "w": 82.6,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FRENTE DE FUTUROS",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 255,
+   "w": 388,
+   "h": 99.4,
+   "lh": 0.92,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Futuros da",
+     "font": "Space Grotesk",
+     "w": 700,
+     "size": 54,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    },
+    {
+     "t": "\n"
+    },
+    {
+     "t": "Cibersegurança",
+     "font": "Space Grotesk",
+     "w": 700,
+     "size": 54,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png",
+   "x": 599.8,
+   "y": 262.5,
+   "w": 28.2,
+   "h": 36
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 643,
+   "y": 262.5,
+   "w": 1.1,
+   "h": 36,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png",
+   "x": 659.1,
+   "y": 270.8,
+   "w": 24.9,
+   "h": 19.5
+  },
+  {
+   "k": "text",
+   "x": 549.6,
+   "y": 354,
+   "w": 134.4,
+   "h": 15,
+   "lh": 1.25,
+   "linha": null,
+   "align": "END",
+   "runs": [
+    {
+     "t": "FRENTE DE FUTUROS DA CIBERSEGURANÇA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    },
+    {
+     "t": "\n"
+    },
+    {
+     "t": "SÃO PAULO · DEZ 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,521 @@
+{
+ "layout": "jornada",
+ "nome": "Jornada",
+ "grupo": "Abertura e destaque",
+ "titulo": "Jornada em raias (atores × etapas)",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "text",
+   "x": 36,
+   "y": 27,
+   "w": 86.7,
+   "h": 9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "JORNADA · EXEMPLO",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 7.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 90,
+   "y": 67.5,
+   "w": 1.1,
+   "h": 285,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 97.5,
+   "y": 71.3,
+   "w": 46.4,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[Ator 1]",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 270,
+   "y": 67.5,
+   "w": 1.1,
+   "h": 285,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 277.5,
+   "y": 71.3,
+   "w": 48.6,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[Ator 2]",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 450,
+   "y": 67.5,
+   "w": 1.1,
+   "h": 285,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 457.5,
+   "y": 71.3,
+   "w": 48.7,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[Ator 3]",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 630,
+   "y": 67.5,
+   "w": 1.1,
+   "h": 285,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 90,
+   "y": 150,
+   "w": 540,
+   "h": 97.5,
+   "rot": 0,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "text",
+   "x": 97.5,
+   "y": 157.5,
+   "w": 40.8,
+   "h": 9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "EVENTO #",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 7.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 97.5,
+   "y": 213.8,
+   "w": 157.5,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Evento que dispara a jornada",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 277.5,
+   "y": 213.8,
+   "w": 157.5,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "O que acontece aqui",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 457.5,
+   "y": 213.8,
+   "w": 157.5,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "O que acontece aqui",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 90,
+   "y": 247.5,
+   "w": 540,
+   "h": 37.5,
+   "rot": 0,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "text",
+   "x": 97.5,
+   "y": 258,
+   "w": 52.2,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Detecta",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 240,
+   "y": 258.8,
+   "w": 16.5,
+   "h": 21,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "→",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 16.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 277.5,
+   "y": 258,
+   "w": 50.5,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Contém",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 420,
+   "y": 258.8,
+   "w": 16.5,
+   "h": 21,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "→",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 16.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 457.5,
+   "y": 258,
+   "w": 64.3,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Comunica",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 90,
+   "y": 285,
+   "w": 180,
+   "h": 37.5,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 97.5,
+   "y": 295.5,
+   "w": 165,
+   "h": 17.3,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Recupera",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 13.5,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "line",
+   "x1": 540,
+   "y1": 266.3,
+   "x2": 645,
+   "y2": 266.3,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null,
+   "arrow": null
+  },
+  {
+   "k": "line",
+   "x1": 645,
+   "y1": 266.3,
+   "x2": 645,
+   "y2": 303.8,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null,
+   "arrow": null
+  },
+  {
+   "k": "line",
+   "x1": 645,
+   "y1": 303.8,
+   "x2": 277.5,
+   "y2": 303.8,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null,
+   "arrow": null
+  },
+  {
+   "k": "line",
+   "x1": 286.5,
+   "y1": 298.5,
+   "x2": 276.8,
+   "y2": 303.8,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null,
+   "arrow": null
+  },
+  {
+   "k": "line",
+   "x1": 276.8,
+   "y1": 303.8,
+   "x2": 286.5,
+   "y2": 309,
+   "color": "#111214",
+   "wt": 1,
+   "dash": null,
+   "arrow": null
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 90,
+   "y": 367.5,
+   "w": 10.5,
+   "h": 10.5,
+   "rot": 0,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "text",
+   "x": 105,
+   "y": 369,
+   "w": 23,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "EVENTO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 143,
+   "y": 367.5,
+   "w": 10.5,
+   "h": 10.5,
+   "rot": 0,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "text",
+   "x": 158,
+   "y": 369,
+   "w": 15.4,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "AÇÃO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 188.4,
+   "y": 367.5,
+   "w": 10.5,
+   "h": 10.5,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 203.4,
+   "y": 369,
+   "w": 30.7,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DESFECHO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}

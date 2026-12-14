@@ -1,0 +1,358 @@
+{
+ "layout": "numerosescada",
+ "nome": "NumerosEscada",
+ "grupo": "Abertura e destaque",
+ "titulo": "Ranking em blocos descendentes",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 0,
+   "w": 1.1,
+   "h": 405,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 252,
+   "y": 0,
+   "w": 1.1,
+   "h": 405,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 468,
+   "y": 0,
+   "w": 1.1,
+   "h": 405,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 684,
+   "y": 0,
+   "w": 1.1,
+   "h": 405,
+   "rot": 0,
+   "fill": "#d6d8db"
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 36,
+   "y": 36,
+   "w": 216,
+   "h": 174,
+   "rot": 180,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 60,
+   "y": 57,
+   "w": 168,
+   "h": 76.5,
+   "lh": 0.85,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "50",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 90,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    },
+    {
+     "t": "(%)",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 12,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": true
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 60,
+   "y": 148.5,
+   "w": 60,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "POSIÇÃO 01 /",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 120,
+   "y": 148.5,
+   "w": 108,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[CATEGORIA] · [RECORTE]",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 252,
+   "y": 112.5,
+   "w": 216,
+   "h": 172.5,
+   "rot": 180,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "text",
+   "x": 276,
+   "y": 133.5,
+   "w": 168,
+   "h": 76.5,
+   "lh": 0.85,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "26",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 90,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    },
+    {
+     "t": "(%)",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": true
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 276,
+   "y": 225,
+   "w": 60,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "POSIÇÃO 02 /",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 336,
+   "y": 225,
+   "w": 108,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[CATEGORIA] · [RECORTE]",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 468,
+   "y": 180,
+   "w": 216,
+   "h": 157.5,
+   "rot": 180,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "text",
+   "x": 492,
+   "y": 201,
+   "w": 168,
+   "h": 76.5,
+   "lh": 0.85,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "24",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 90,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    },
+    {
+     "t": "(%)",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 12,
+     "color": "#111214",
+     "hl": null,
+     "sup": true
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 492,
+   "y": 292.5,
+   "w": 60,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "POSIÇÃO 03 /",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 552,
+   "y": 292.5,
+   "w": 108,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[CATEGORIA] · [RECORTE]",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 60,
+   "y": 262.5,
+   "w": 172.5,
+   "h": 73.4,
+   "lh": 1.02,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Título da leitura em até três linhas",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 24,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 276,
+   "y": 337.5,
+   "w": 157.5,
+   "h": 15,
+   "lh": 1.25,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FONTE: [FONTE] · DADOS DE EXEMPLO · [DATA]",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 582.8,
+   "y": 15,
+   "w": 92.2,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ANBIMA × ECHOS · 23 / 48",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}

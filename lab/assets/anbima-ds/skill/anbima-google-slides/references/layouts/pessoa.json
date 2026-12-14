@@ -1,0 +1,701 @@
+{
+ "layout": "pessoa",
+ "nome": "Pessoa",
+ "grupo": "Pessoas e imagens",
+ "titulo": "Pessoas com foto recortada",
+ "fundo": "#ffffff",
+ "elementos": [
+  {
+   "k": "line",
+   "x1": 36,
+   "y1": 37.1,
+   "x2": 684,
+   "y2": 37.1,
+   "color": "#d6d8db",
+   "wt": 1,
+   "dash": null
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 22.5,
+   "w": 69.1,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "DOSSIÊ PROSPECTIVO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 294.4,
+   "y": 22.5,
+   "w": 138.2,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FUTUROS DA CIBERSEGURANÇA · DEZ 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/anbima-logo.png",
+   "x": 622,
+   "y": 15,
+   "w": 28.2,
+   "h": 15
+  },
+  {
+   "k": "img",
+   "src": "https://gira.guru/lab/assets/anbima-ds/assets/echos-logo.png",
+   "x": 659.1,
+   "y": 18.4,
+   "w": 24.9,
+   "h": 8.3
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 382.3,
+   "w": 57.6,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "CAP.01 — ESCUTA",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 349,
+   "y": 382.1,
+   "w": 52.8,
+   "h": 7.9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "//// // ///",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 657.1,
+   "y": 382.3,
+   "w": 26.9,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "06 / 48",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 75,
+   "w": 187.5,
+   "h": 9,
+   "lh": 1.2,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "PESSOAS",
+     "font": "JetBrains Mono",
+     "w": 500,
+     "size": 7.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 93,
+   "w": 187.5,
+   "h": 44.1,
+   "lh": 1.05,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Quem a gente escutou",
+     "font": "Space Grotesk",
+     "w": 500,
+     "size": 21,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 149.1,
+   "w": 187.5,
+   "h": 28.3,
+   "lh": 1.35,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Até 3 por slide neste formato; 6 em grade 2 × 3 com fotos menores.",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 36,
+   "y": 198.4,
+   "w": 187.5,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "COR DA ETIQUETA = PERFIL",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 211.9,
+   "w": 10.5,
+   "h": 10.5,
+   "rot": 0,
+   "fill": "#f6b400"
+  },
+  {
+   "k": "text",
+   "x": 51,
+   "y": 213.4,
+   "w": 76.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[PERFIL 1] · MERCADO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 228.4,
+   "w": 10.5,
+   "h": 10.5,
+   "rot": 0,
+   "fill": "#8ab418"
+  },
+  {
+   "k": "text",
+   "x": 51,
+   "y": 229.9,
+   "w": 99.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[PERFIL 2] · ESPECIALISTAS",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 36,
+   "y": 244.9,
+   "w": 10.5,
+   "h": 10.5,
+   "rot": 0,
+   "fill": "#111214"
+  },
+  {
+   "k": "text",
+   "x": 51,
+   "y": 246.4,
+   "w": 99.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "[PERFIL 3] · PODER PÚBLICO",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 255,
+   "y": 75,
+   "w": 136.5,
+   "h": 170.6,
+   "rot": 0,
+   "fill": "#d6d8db",
+   "pattern": "grade-pontos"
+  },
+  {
+   "k": "text",
+   "x": 261,
+   "y": 81,
+   "w": 53.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FOTO 4:5 · P&B",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 255,
+   "y": 232.1,
+   "w": 41.1,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#f6b400",
+   "stroke": "#f6b400",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 260.3,
+   "y": 235.9,
+   "w": 30.6,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENT-01",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 255,
+   "y": 258.8,
+   "w": 136.5,
+   "h": 34.6,
+   "lh": 1.05,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Nome Sobrenome",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 16.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 255,
+   "y": 297.9,
+   "w": 136.5,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Cargo · Organização",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 255,
+   "y": 319.6,
+   "w": 136.5,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENTREVISTA · NOV 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 400.5,
+   "y": 75,
+   "w": 136.5,
+   "h": 170.6,
+   "rot": 0,
+   "fill": "#d6d8db",
+   "pattern": "grade-pontos"
+  },
+  {
+   "k": "text",
+   "x": 406.5,
+   "y": 81,
+   "w": 53.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FOTO 4:5 · P&B",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 400.5,
+   "y": 232.1,
+   "w": 41.1,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#8ab418",
+   "stroke": "#8ab418",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 405.8,
+   "y": 235.9,
+   "w": 30.6,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENT-02",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 400.5,
+   "y": 258.8,
+   "w": 136.5,
+   "h": 34.6,
+   "lh": 1.05,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Nome Sobrenome",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 16.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 400.5,
+   "y": 297.9,
+   "w": 136.5,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Cargo · Organização",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 400.5,
+   "y": 319.6,
+   "w": 136.5,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENTREVISTA · NOV 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "SNIP_1_RECTANGLE",
+   "x": 546,
+   "y": 75,
+   "w": 136.5,
+   "h": 170.6,
+   "rot": 0,
+   "fill": "#d6d8db",
+   "pattern": "grade-pontos"
+  },
+  {
+   "k": "text",
+   "x": 552,
+   "y": 81,
+   "w": 53.8,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "FOTO 4:5 · P&B",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "shape",
+   "type": "RECTANGLE",
+   "x": 546,
+   "y": 232.1,
+   "w": 41.1,
+   "h": 16.5,
+   "rot": 0,
+   "fill": "#111214",
+   "stroke": "#111214",
+   "wt": 1
+  },
+  {
+   "k": "text",
+   "x": 551.3,
+   "y": 235.9,
+   "w": 30.6,
+   "h": 9,
+   "lh": 1,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENT-03",
+     "font": "JetBrains Mono",
+     "w": 600,
+     "size": 6.8,
+     "color": "#f2f1ec",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 546,
+   "y": 258.8,
+   "w": 136.5,
+   "h": 34.6,
+   "lh": 1.05,
+   "linha": null,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Nome Sobrenome",
+     "font": "Space Grotesk",
+     "w": 600,
+     "size": 16.5,
+     "color": "#111214",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 546,
+   "y": 297.9,
+   "w": 136.5,
+   "h": 14.2,
+   "lh": 1.35,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "Cargo · Organização",
+     "font": "Space Grotesk",
+     "w": 400,
+     "size": 10.5,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  },
+  {
+   "k": "text",
+   "x": 546,
+   "y": 319.6,
+   "w": 136.5,
+   "h": 7.5,
+   "lh": 1.25,
+   "linha": true,
+   "align": "START",
+   "runs": [
+    {
+     "t": "ENTREVISTA · NOV 2026",
+     "font": "JetBrains Mono",
+     "w": 400,
+     "size": 6,
+     "color": "#5c5e63",
+     "hl": null,
+     "sup": null
+    }
+   ]
+  }
+ ]
+}
