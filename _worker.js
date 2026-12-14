@@ -11,6 +11,7 @@ export default {
     if (url.pathname === '/lab/outlines/' && !SUBDOMINIOS[url.hostname]) return outlines(request, env, url);
     if (url.pathname === '/api/link' && !SUBDOMINIOS[url.hostname]) return lerLink(request, url);
     if (url.pathname === '/api/imagem' && !SUBDOMINIOS[url.hostname]) return imagemExterna(request, url);
+    if (url.pathname.startsWith('/api/slides/') && !SUBDOMINIOS[url.hostname]) return apiSlides(request, env, url);
     const pasta = SUBDOMINIOS[url.hostname];
     if (!pasta) return env.ASSETS.fetch(request);
 
@@ -221,4 +222,141 @@ async function imagemExterna(request, url) {
   } });
   try { await cache.put(chave, r.clone()); } catch (e) {}
   return r;
+}
+
+// Banco do criador de slides (/lab/slides/) no Cloudflare D1 (binding DB, banco gira-dados).
+// Cada coisa é guardada como um documento JSON (coluna dados), igual ao formato gira-slides do criador.
+// Ler e gravar pede a chave de edição (segredo EDITOR_CHAVE do Worker, nunca no repositório).
+// Abertos a todos: a lista de narrativas publicadas e cada narrativa publicada.
+//   GET  /api/slides/ping                    -> confere a chave
+//   GET  /api/slides/estado                  -> tudo (biblioteca gira-slides)
+//   POST /api/slides/sync     {upsert, remove} -> grava só o que mudou
+//   POST /api/slides/publicar {id, slug}     -> publica (slug) ou despublica (slug vazio) uma narrativa
+//   GET  /api/slides/publicadas              -> lista das publicadas
+//   GET  /api/slides/p/<slug>                -> a narrativa publicada, com seus slides, coleções e temas
+const SLIDES_TABELAS = { slides: 'slides_slides', collections: 'slides_colecoes', narratives: 'slides_narrativas', themes: 'slides_temas' };
+let slidesSchemaPronto = false;
+
+async function slidesSchema(db) {
+  if (slidesSchemaPronto) return;
+  await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS slides_slides (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS slides_colecoes (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS slides_narrativas (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL, slug TEXT UNIQUE)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS slides_temas (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+  ]);
+  slidesSchemaPronto = true;
+}
+
+function slidesJson(dados, status = 200, extra = {}) {
+  return new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
+}
+
+async function slidesChaveOk(request, env) {
+  const esperada = env.EDITOR_CHAVE || '';
+  const dada = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!esperada || !dada) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([crypto.subtle.digest('SHA-256', enc.encode(esperada)), crypto.subtle.digest('SHA-256', enc.encode(dada))]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
+const slidesSlugOk = s => /^[a-z0-9][a-z0-9-]{0,79}$/.test(s);
+const slidesIdOk = s => typeof s === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(s);
+
+async function apiSlides(request, env, url) {
+  if (!env.DB) return slidesJson({ erro: 'banco não ligado ao Worker' }, 503);
+  const rota = url.pathname.slice('/api/slides/'.length).replace(/\/+$/, '');
+  try {
+    await slidesSchema(env.DB);
+
+    // ---- abertos a todos ----
+    if (request.method === 'GET' && rota === 'publicadas') {
+      const { results } = await env.DB.prepare('SELECT slug, dados FROM slides_narrativas WHERE slug IS NOT NULL ORDER BY atualizado DESC').all();
+      const narratives = results.map(r => { const n = JSON.parse(r.dados); return { title: n.title, slug: r.slug, url: '/api/slides/p/' + r.slug, description: n.description || '' }; });
+      return slidesJson({ schema: 'gira-slides-publicadas', version: 1, narratives }, 200, { 'cache-control': 'public, max-age=30' });
+    }
+    if (request.method === 'GET' && rota.startsWith('p/')) {
+      const slug = decodeURIComponent(rota.slice(2));
+      if (!slidesSlugOk(slug)) return slidesJson({ erro: 'nome inválido' }, 400);
+      const linha = await env.DB.prepare('SELECT dados FROM slides_narrativas WHERE slug = ?').bind(slug).first();
+      if (!linha) return slidesJson({ erro: 'não encontrada' }, 404);
+      return slidesJson(await slidesPacote(env.DB, JSON.parse(linha.dados)), 200, { 'cache-control': 'public, max-age=30' });
+    }
+
+    // ---- só com a chave ----
+    if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+    if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
+
+    if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true });
+
+    if (request.method === 'GET' && rota === 'estado') {
+      const out = { schema: 'gira-slides', version: 1, kind: 'library', themes: {}, slides: {}, collections: {}, narratives: {} };
+      for (const [tipo, tabela] of Object.entries(SLIDES_TABELAS)) {
+        const { results } = await env.DB.prepare(`SELECT id, dados FROM ${tabela}`).all();
+        for (const r of results) out[tipo][r.id] = JSON.parse(r.dados);
+      }
+      return slidesJson(out);
+    }
+
+    if (request.method === 'POST' && rota === 'sync') {
+      const corpo = await request.json();
+      const agora = new Date().toISOString();
+      const ops = [];
+      for (const [tipo, tabela] of Object.entries(SLIDES_TABELAS)) {
+        for (const [id, dados] of Object.entries((corpo.upsert || {})[tipo] || {})) {
+          if (!slidesIdOk(id) || !dados || typeof dados !== 'object') continue;
+          const texto = JSON.stringify({ ...dados, id });
+          if (tipo === 'narratives') ops.push(env.DB.prepare('INSERT INTO slides_narrativas (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado').bind(id, texto, agora));
+          else ops.push(env.DB.prepare(`INSERT INTO ${tabela} (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado`).bind(id, texto, agora));
+        }
+        for (const id of (corpo.remove || {})[tipo] || []) if (slidesIdOk(id)) ops.push(env.DB.prepare(`DELETE FROM ${tabela} WHERE id = ?`).bind(id));
+      }
+      for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
+      return slidesJson({ ok: true, gravados: ops.length, em: agora });
+    }
+
+    if (request.method === 'POST' && rota === 'publicar') {
+      const { id, slug } = await request.json();
+      if (!slidesIdOk(id)) return slidesJson({ erro: 'narrativa inválida' }, 400);
+      const linha = await env.DB.prepare('SELECT dados FROM slides_narrativas WHERE id = ?').bind(id).first();
+      if (!linha) return slidesJson({ erro: 'narrativa ainda não está no banco' }, 404);
+      const n = JSON.parse(linha.dados);
+      if (!slug) { n.slug = null; await env.DB.prepare('UPDATE slides_narrativas SET slug = NULL, dados = ? WHERE id = ?').bind(JSON.stringify(n), id).run(); return slidesJson({ ok: true, slug: null }); }
+      if (!slidesSlugOk(slug)) return slidesJson({ erro: 'use só letras minúsculas, números e hífens' }, 400);
+      const dono = await env.DB.prepare('SELECT id FROM slides_narrativas WHERE slug = ?').bind(slug).first();
+      if (dono && dono.id !== id) return slidesJson({ erro: 'esse nome já é de outra narrativa' }, 409);
+      n.slug = slug;
+      await env.DB.prepare('UPDATE slides_narrativas SET slug = ?, dados = ? WHERE id = ?').bind(slug, JSON.stringify(n), id).run();
+      return slidesJson({ ok: true, slug });
+    }
+
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    return slidesJson({ erro: 'falha no banco: ' + (e && e.message || e) }, 500);
+  }
+}
+
+// junta numa narrativa publicada tudo o que ela usa
+async function slidesPacote(db, n) {
+  const pegar = async (tabela, ids) => {
+    const out = {}; const lista = [...new Set(ids)].filter(slidesIdOk);
+    for (let i = 0; i < lista.length; i += 90) {
+      const parte = lista.slice(i, i + 90);
+      const { results } = await db.prepare(`SELECT id, dados FROM ${tabela} WHERE id IN (${parte.map(() => '?').join(',')})`).bind(...parte).all();
+      for (const r of results) out[r.id] = JSON.parse(r.dados);
+    }
+    return out;
+  };
+  const blocos = n.blocks || [];
+  const collections = await pegar('slides_colecoes', blocos.filter(b => b.type === 'collection').map(b => b.ref));
+  const ids = [];
+  for (const b of blocos) {
+    if (b.type === 'slide') ids.push(b.ref);
+    else { const c = collections[b.ref]; if (c) ids.push(...(Array.isArray(b.items) ? c.items.filter(x => b.items.includes(x)) : c.items)); }
+  }
+  const slides = await pegar('slides_slides', ids);
+  const temasUsados = [n.theme, ...Object.values(slides).map(s => s.theme)].filter(Boolean);
+  const themes = await pegar('slides_temas', temasUsados);
+  return { schema: 'gira-slides', version: 1, kind: 'narrative', themes, slides, collections, narratives: { [n.id]: n } };
 }

@@ -57,6 +57,8 @@ button{cursor:pointer}
 .salvo{font:12px var(--mono);color:var(--suave);display:flex;align-items:center;gap:6px}
 .salvo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--turquesa-vivo)}
 .salvo.erro::before{background:var(--rosa-vivo)}
+.salvo.indo::before{background:var(--ouro-vivo)}
+.salvo.desligado::before{background:rgba(20,20,20,.25)}
 .corpo{flex:1;overflow:auto;padding:28px 28px 120px}
 
 /* ---------- tipo ---------- */
@@ -266,6 +268,7 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
       <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="busca" placeholder="Buscar por título ou tag" autocomplete="off"></label>
       <div class="sep"></div>
       <span class="salvo" id="salvo">salvo no navegador</span>
+      <span class="salvo" id="banco" hidden></span>
       <button class="btn p" id="btImportar"></button>
       <button class="btn p" id="btBaixarTudo"></button>
     </div>
@@ -380,6 +383,125 @@ async function salvar() {
   $('#salvo').textContent = ok ? 'salvo no navegador' : 'não salvou no navegador · baixe o .json';
   $('#salvo').classList.toggle('erro', !ok);
   if (salvarDeNovo) { salvarDeNovo = false; salvar(); }
+  if (BANCO.ok) { clearTimeout(BANCO.t); BANCO.t = setTimeout(enviarBanco, 1200); }
+}
+
+/* ---------- banco (Cloudflare D1, só em gira.guru) ----------
+   O navegador continua sendo a cópia de trabalho; o banco recebe só o que mudou e é de onde
+   tudo volta ao abrir em outro computador. A chave de edição fica só neste navegador (localStorage). */
+const BANCO_LOCAL = /(^|\.)gira\.guru$|^127\.0\.0\.1$|^localhost$/.test(location.hostname);
+const API = '/api/slides';
+const TIPOS = ['slides', 'collections', 'narratives', 'themes'];
+// temas do site sempre disponíveis
+const TEMAS_SITE = [{id: 'arcelormittal', name: 'ArcelorMittal', css: 'https://gira.guru/lab/slides/temas/arcelormittal.css'}];
+const lsLer = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const BANCO = {chave: lsLer('gira-slides-chave'), ok: false, sync: {}, enviando: false, pendente: false, t: 0};
+function statusBanco(txt, tipo = '') {
+  const b = $('#banco'); if (!b) return;
+  b.hidden = !txt; b.textContent = txt || ''; b.className = 'salvo' + (tipo ? ' ' + tipo : '');
+}
+async function api(caminho, opts = {}) {
+  const r = await fetch(API + caminho, {...opts, cache: 'no-store', headers: {'content-type': 'application/json', ...(BANCO.chave ? {Authorization: 'Bearer ' + BANCO.chave} : {}), ...(opts.headers || {})}});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.erro || 'erro ' + r.status); e.status = r.status; throw e; }
+  return j;
+}
+const hashTxt = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + t.length; };
+function retrato() { const m = {}; for (const t of TIPOS) for (const [id, o] of Object.entries(S[t] || {})) m[t + ':' + id] = hashTxt(JSON.stringify(o)); return m; }
+async function salvarSync() { await estOp('readwrite', st => st.put(JSON.stringify(BANCO.sync), 'sync')); }
+async function lerSync() { const r = await estOp('readonly', st => st.get('sync')); try { return r.ok && r.v ? JSON.parse(r.v) : {}; } catch (e) { return {}; } }
+// envia ao banco tudo o que mudou desde o último envio (em lotes de até ~1,5 MB)
+async function enviarBanco(soEstes) {
+  if (!BANCO.ok) return;
+  if (BANCO.enviando) { BANCO.pendente = true; return; }
+  BANCO.enviando = true;
+  try {
+    const novo = retrato(); const lotes = []; let atual = {upsert: {}, remove: {}}, tam = 0;
+    const fecha = () => { lotes.push(atual); atual = {upsert: {}, remove: {}}; tam = 0; };
+    for (const t of TIPOS) for (const [id, o] of Object.entries(S[t] || {})) {
+      const k = t + ':' + id;
+      if (BANCO.sync[k] === novo[k] || (soEstes && !soEstes.has(k))) continue;
+      const tamanho = JSON.stringify(o).length;
+      if (tam && tam + tamanho > 1500000) fecha();
+      (atual.upsert[t] ||= {})[id] = o; tam += tamanho;
+    }
+    let apagar = 0;
+    if (!soEstes) for (const k of Object.keys(BANCO.sync)) if (!(k in novo)) { const i = k.indexOf(':'); (atual.remove[k.slice(0, i)] ||= []).push(k.slice(i + 1)); apagar++; }
+    if (tam || apagar) fecha();
+    for (let i = 0; i < lotes.length; i++) {
+      statusBanco(lotes.length > 1 ? `enviando ao banco ${i + 1}/${lotes.length}` : 'enviando ao banco', 'indo');
+      await api('/sync', {method: 'POST', body: JSON.stringify(lotes[i])});
+      for (const t of TIPOS) { for (const id of Object.keys(lotes[i].upsert[t] || {})) BANCO.sync[t + ':' + id] = novo[t + ':' + id]; for (const id of lotes[i].remove[t] || []) delete BANCO.sync[t + ':' + id]; }
+    }
+    await salvarSync();
+    statusBanco('no banco');
+  } catch (e) {
+    statusBanco('banco: ' + e.message, 'erro');
+    if (e.status === 401) BANCO.ok = false;
+  } finally {
+    BANCO.enviando = false;
+    if (BANCO.pendente) { BANCO.pendente = false; setTimeout(enviarBanco, 300); }
+  }
+}
+// traz o banco e substitui a cópia deste navegador (o que estava aqui já foi enviado antes)
+async function puxarBanco() {
+  statusBanco('lendo o banco', 'indo');
+  const j = await api('/estado');
+  for (const t of TIPOS) S[t] = j[t] || {};
+  TEMAS_SITE.forEach(t => { if (!S.themes[t.id]) S.themes[t.id] = {...t}; });
+  BANCO.sync = {}; const r = retrato();
+  for (const t of TIPOS) for (const id of Object.keys(j[t] || {})) BANCO.sync[t + ':' + id] = r[t + ':' + id];
+  await salvarSync();
+  if (S.ui.view === 'narrativa' && !S.narratives[S.ui.id]) S.ui.view = 'narrativas';
+  if (S.ui.view === 'colecao' && !S.collections[S.ui.id]) S.ui.view = 'colecoes';
+  mudou(); statusBanco('no banco');
+}
+// ao abrir: envia o que mudou aqui e depois traz o banco
+async function abrirBanco() {
+  if (!BANCO_LOCAL || !BANCO.chave) return;
+  try {
+    await api('/ping'); BANCO.ok = true; BANCO.sync = await lerSync();
+    if (Object.keys(BANCO.sync).length) await enviarBanco();
+    await puxarBanco();
+  } catch (e) { BANCO.ok = false; statusBanco(e.status === 401 ? 'banco: chave inválida' : 'banco: ' + e.message, 'erro'); }
+}
+// primeira conexão neste navegador
+async function conectarBanco(chave, depois) {
+  BANCO.chave = chave.trim();
+  try { await api('/ping'); } catch (e) { BANCO.chave = ''; return toast(e.status === 401 ? 'chave inválida' : 'não deu para falar com o banco: ' + e.message, 4000); }
+  // a chave só fica guardada (e o envio automático só liga) depois que a primeira escolha termina
+  const ligar = () => { BANCO.ok = true; try { localStorage.setItem('gira-slides-chave', BANCO.chave); } catch (e) {} };
+  const j = await api('/estado');
+  const noBanco = TIPOS.reduce((q, t) => q + Object.keys(j[t] || {}).length, 0);
+  if (!noBanco) { ligar(); BANCO.sync = {}; await enviarBanco(); toast('tudo deste navegador foi para o banco'); depois && depois(); return; }
+  const fechar = modal('O banco já tem conteúdo', [el('p', {}, `O banco já tem ${Object.keys(j.narratives || {}).length} narrativas e ${Object.keys(j.slides || {}).length} slides. Você quer juntar o que está neste navegador ao banco, ou só usar o que está no banco?`), el('p', {class: 'cod'}, 'juntar: o que só existe aqui sobe; o que existe nos dois fica como está no banco')],
+    [bt('Só usar o banco', async () => { fechar(); ligar(); await puxarBanco(); depois && depois(); }, ''), bt('Juntar', async () => {
+      fechar(); ligar();
+      const so = new Set(); for (const t of TIPOS) for (const id of Object.keys(S[t] || {})) if (!(j[t] || {})[id]) so.add(t + ':' + id);
+      BANCO.sync = {}; await enviarBanco(so); await puxarBanco(); depois && depois();
+    }, 'escuro')]);
+}
+function desconectarBanco() { try { localStorage.removeItem('gira-slides-chave'); } catch (e) {} BANCO.chave = ''; BANCO.ok = false; statusBanco('banco desligado neste navegador', 'desligado'); }
+async function publicarNarrativa(n) {
+  if (!BANCO.ok) return toast('conecte o banco em Ajustes para publicar');
+  const campo = el('input', {class: 'campo', value: n.slug || slug(n.title)});
+  const link = el('p', {class: 'cod'});
+  const atual = () => link.textContent = LINK_BASE + '#p/' + (campo.value.trim() || '…');
+  campo.oninput = atual; atual();
+  const fechar = modal(n.slug ? 'Narrativa publicada' : 'Publicar narrativa', [
+    el('p', {}, 'Quem tiver o link vê esta narrativa só para leitura, sempre na versão atual do banco.'),
+    el('label', {}, el('span', {class: 'versal'}, 'Nome no link'), campo), link
+  ], [
+    n.slug ? bt('Despublicar', async () => { try { await api('/publicar', {method: 'POST', body: JSON.stringify({id: n.id, slug: ''})}); n.slug = null; pubCache = {}; fechar(); mudou(); toast('a narrativa saiu do ar'); } catch (e) { toast(e.message); } }, 'perigo') : null,
+    bt('Cancelar', () => fechar(), 'fantasma'),
+    bt(n.slug ? 'Salvar e copiar link' : 'Publicar e copiar link', async () => {
+      const sl = slug(campo.value.trim()); if (!sl) return toast('dê um nome ao link');
+      try {
+        clearTimeout(BANCO.t); await enviarBanco();
+        await api('/publicar', {method: 'POST', body: JSON.stringify({id: n.id, slug: sl})});
+        n.slug = sl; pubCache = {}; fechar(); mudou(); copiarTexto(LINK_BASE + '#p/' + sl, 'publicada · link copiado');
+      } catch (e) { toast(e.message, 4000); }
+    }, 'escuro')]);
 }
 addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); salvar(); } });
 function persist() { clearTimeout(saveT); saveT = setTimeout(salvar, 250); }
@@ -656,7 +778,7 @@ function novaNarrativa() {
 }
 function duplicarNarrativa(id) {
   const o = S.narratives[id]; const nid = uid('n');
-  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, logo: !!o.logo, theme: o.theme || '', blocks: [], updated: hoje()};
+  const n = {id: nid, title: o.title + ' (cópia)', color: o.color, logo: !!o.logo, theme: o.theme || '', slug: null, blocks: [], updated: hoje()};
   o.blocks.forEach(b => {
     if (b.type === 'slide' && S.slides[b.ref]?.owner === o.id) n.blocks.push({id: uid('b'), type: 'slide', ref: copiarSlide(S.slides[b.ref], nid).id});
     else n.blocks.push({...clone(b), id: uid('b')});
@@ -741,7 +863,7 @@ function vNarrativa(c) {
   c.append(el('div', {class: 'cab'},
     el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Narrativas</span>', onclick: () => ir('narrativas')}), tit,
       el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores, chaveLogo(n), temaNarrativa(n))),
-    el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0, optsNarr(n)), 'escuro', 'play'), bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
+    el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0, optsNarr(n)), 'escuro', 'play'), BANCO.ok ? bt(n.slug ? 'Publicada' : 'Publicar', () => publicarNarrativa(n), '', 'publicadas') : null, n.slug ? bt('Copiar link', () => copiarTexto(LINK_BASE + '#p/' + n.slug), '', 'vinculo') : null, bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
   c.append(ferramentas({alvo: 'narrativa', id: n.id}));
   if (!n.blocks.length) { c.append(el('div', {class: 'vazio', html: '<i>uma narrativa vazia</i>Insira HTML, traga coleções da biblioteca ou slides de outras narrativas.'})); return; }
   const seq = el('div', {class: 'seq' + (S.ui.layout === 'mosaico' ? ' mosaico' : '')});
@@ -1507,10 +1629,16 @@ function idsPublicada(d) {
   return ids;
 }
 async function listaPublicadas() {
-  const url = S.settings.publishedIndex; if (!url) return [];
+  const url = S.settings.publishedIndex;
   if (pubCache.lista && pubCache.url === url) return pubCache.lista;
-  const j = await (await fetch(url, {cache: 'no-cache'})).json();
-  const lista = Array.isArray(j) ? j : j.narratives && Array.isArray(j.narratives) ? j.narratives : j.schema === 'gira-slides' ? [{title: 'Biblioteca publicada', url, inline: j}] : [];
+  let lista = [];
+  // as publicadas pelo banco vêm primeiro; depois as da lista de arquivos do site
+  if (BANCO_LOCAL) { try { const j = await (await fetch(API + '/publicadas', {cache: 'no-cache'})).json(); lista.push(...(j.narratives || []).map(p => ({...p, url: new URL(p.url, location.href).href}))); } catch (e) {} }
+  if (url) { try {
+    const j = await (await fetch(url, {cache: 'no-cache'})).json();
+    const doSite = Array.isArray(j) ? j : j.narratives && Array.isArray(j.narratives) ? j.narratives : j.schema === 'gira-slides' ? [{title: 'Biblioteca publicada', url, inline: j}] : [];
+    doSite.forEach(p => { if (!lista.some(x => slugPub(x) === slugPub(p))) lista.push(p); });
+  } catch (e) { if (!lista.length) throw e; } }
   pubCache = {...pubCache, lista, url}; return lista;
 }
 function apresentarPublicada() {
@@ -1568,6 +1696,16 @@ function trazerTemporario(d) {
 }
 
 /* ---------- ajustes ---------- */
+function blocoBanco(depois) {
+  if (!BANCO_LOCAL) return el('p', {class: 'cod'}, 'banco de dados: disponível em gira.guru/lab/slides/');
+  if (BANCO.ok) return el('div', {style: {display: 'flex', flexDirection: 'column', gap: '8px'}}, el('div', {class: 'versal'}, 'Banco de dados (Cloudflare D1)'),
+    el('p', {}, 'Conectado. Cada mudança vai para o banco e, ao abrir em outro computador com a mesma chave, tudo volta de lá.'),
+    el('div', {class: 'acoes'}, bt('Enviar agora', () => enviarBanco(), 'p', 'subir'), bt('Trazer do banco', () => puxarBanco().catch(e => toast(e.message)), 'p', 'baixar'), bt('Desconectar deste navegador', () => { desconectarBanco(); depois && depois(); }, 'p perigo')));
+  const ch = el('input', {class: 'campo', type: 'password', autocomplete: 'off', placeholder: 'chave de edição (a mesma do segredo EDITOR_CHAVE)'});
+  return el('div', {style: {display: 'flex', flexDirection: 'column', gap: '8px'}}, el('div', {class: 'versal'}, 'Banco de dados (Cloudflare D1)'),
+    el('p', {}, 'Com a chave de edição, tudo passa a ser guardado também no banco e você pode publicar narrativas com link. A chave fica só neste navegador.'),
+    ch, el('div', {class: 'acoes'}, bt('Conectar', () => { if (ch.value.trim()) conectarBanco(ch.value, depois); }, 'p escuro', 'vinculo')));
+}
 function abrirAjustes() {
   const lista = el('div', {class: 'lista-p'});
   const desenha = () => {
@@ -1585,7 +1723,8 @@ function abrirAjustes() {
     lista, el('div', {class: 'acoes'}, bt('Novo tema', () => editarTema(null, desenha), 'p', 'mais')),
     el('label', {}, el('span', {class: 'versal'}, 'Tema padrão para slides novos'), padrao),
     el('label', {}, el('span', {class: 'versal'}, 'Lista de narrativas publicadas'), pub),
-    el('p', {class: 'cod'}, 'tudo fica salvo neste navegador · baixe o .json como backup'),
+    blocoBanco(() => { fechar(); render(); }),
+    el('p', {class: 'cod'}, BANCO.ok ? 'salvo neste navegador e no banco · o .json continua sendo um bom backup' : 'tudo fica salvo neste navegador · baixe o .json como backup'),
     el('div', {class: 'acoes'}, bt('Refazer miniaturas', async () => { await limparMiniaturas(true); toast('miniaturas serão refeitas'); render(); }, 'p', 'mosaico'), bt('Baixar tudo (.json)', () => baixarTudo(), 'p', 'json'), bt('Apagar tudo deste navegador', () => confirmar('Apagar tudo', 'Remove narrativas, coleções, slides e temas deste navegador. Baixe o .json antes se quiser guardar.', 'Apagar tudo', () => { S = novoEstado(); fechar(); mudou(); }), 'p perigo'))
   ], [bt('Pronto', () => { fechar(); render(); }, 'escuro')]);
   desenha();
@@ -1684,7 +1823,6 @@ if (!S.settings.publishedIndex) S.settings.publishedIndex = 'https://gira.guru/l
 fixarTudo(); // blocos antigos de coleção passam a guardar os slides que já tinham
 // tema outra-coisa: troca a versão embutida antiga pelo arquivo do site
 // temas do site sempre disponíveis
-const TEMAS_SITE = [{id: 'arcelormittal', name: 'ArcelorMittal', css: 'https://gira.guru/lab/slides/temas/arcelormittal.css'}];
 TEMAS_SITE.forEach(t => { if (!S.themes[t.id]) { S.themes[t.id] = {...t}; persist(); } });
 if (S.themes?.['outra-coisa'] && TEMA_OCP_ANTIGO.test(S.themes['outra-coisa'].css || '')) { S.themes['outra-coisa'].css = TEMA_OCP; Object.values(S.slides).forEach(sl => { if (sl.theme === 'outra-coisa') sl.rev++; }); persist(); }
 $('#btImportar').innerHTML = ICO.subir + '<span>Importar</span>';
@@ -1698,6 +1836,7 @@ setTimeout(() => limparMiniaturas(false), 4000); // apaga do navegador miniatura
 persist(); // grava no IndexedDB o que veio do localStorage
 abrirPeloLink();
 addEventListener('hashchange', abrirPeloLink);
+abrirBanco();
 })();
 </script>
 </body>

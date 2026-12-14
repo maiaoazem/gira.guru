@@ -2,5 +2,9 @@
   "name": "maia-oazem",
   "compatibility_date": "2025-09-01",
   "main": "_worker.js",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true }
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  // banco D1 do site (criador de slides primeiro; sinais, projetos etc. depois). O ID não é segredo.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "gira-dados", "database_id": "a880a18a-0c6b-4620-8755-8adbe5c5cafe" }
+  ]
 }
