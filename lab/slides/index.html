@@ -289,7 +289,7 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
    Criador de slides · gira-slides v1
    ========================================================= */
 // versão do criador: sobe a cada atualização publicada (aparece no canto, embaixo de "slides gira.")
-const VERSAO = '0.9';
+const VERSAO = '0.10';
 const LS = 'gira-slides-v1';
 const PASTEIS = ['rosa','ouro','turquesa','violeta','cobalto'];
 const COR = {rosa:'#ffc4e1',ouro:'#ffe78f',turquesa:'#9ff4ef',violeta:'#e0c9ff',cobalto:'#c7d0ff'};
@@ -1526,6 +1526,10 @@ function abrirExportar(ids, tipo, id) {
       el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.baixar}), el('div', {}, el('b', {}, 'PDF'), el('div', {class: 'cod'}, 'uma página por slide, em imagem')), bt('Baixar', () => rodar(() => exportarPDF(ids, nome, +escala.value, prog, o)), 'p escuro')),
       el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.mosaico}), el('div', {}, el('b', {}, 'Imagens PNG'), el('div', {class: 'cod'}, '.zip, uma por slide · para levar ao Google Slides')), bt('Baixar', () => rodar(() => exportarPNG(ids, nome, +escala.value, prog, o)), 'p')),
       el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.codigo}), el('div', {}, el('b', {}, 'Sequência de HTML'), el('div', {class: 'cod'}, '.zip com um arquivo por slide e index.html para apresentar')), bt('Baixar', () => rodar(() => exportarHTML(ids, nome, tipo, id, o)), 'p')),
+      el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.subir}), el('div', {}, el('b', {}, 'PowerPoint .pptx'), el('div', {class: 'cod'}, 'abre a página de exportação · texto editável ou imagem, slide a slide · serve para o Google Slides')), bt('Abrir', () => {
+        try { if (tipo === 'narrativa') localStorage.setItem('gira-export-ultimo', 'n:' + id); else if (tipo === 'colecao') localStorage.setItem('gira-export-ultimo', 'c:' + id); } catch (e) {}
+        const w = window.open('about:blank', '_blank'); clearTimeout(saveT); salvar().finally(() => { if (w) w.location.href = '/lab/slides/export/'; else location.href = '/lab/slides/export/'; });
+      }, 'p')),
       el('div', {class: 'op sem-thumb'}, el('span', {html: ICO.json}), el('div', {}, el('b', {}, 'Estrutura .json'), el('div', {class: 'cod'}, 'gira-slides, para importar aqui ou guardar')), bt('Baixar', () => {
         const p = tipo === 'narrativa' ? pacoteNarrativa(id) : tipo === 'colecao' ? pacoteColecao(id) : pacoteSelecao(ids);
         baixar(new Blob([JSON.stringify(p, null, 2)], {type: 'application/json'}), `${slug(nome)}.json`);

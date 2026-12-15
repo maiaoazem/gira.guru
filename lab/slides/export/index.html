@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>exportar · slides gira.</title>
+<meta name="description" content="Exporta narrativas e coleções do criador de slides da gira. para PowerPoint e Google Slides, em modo híbrido (texto editável) ou estático (imagem), slide a slide.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
+<style>
+:root{
+  --papel:#fbf8f4;--tinta:#141414;--suave:#5c5852;--linha:rgba(20,20,20,.1);
+  --rosa:#ffc4e1;--ouro:#ffe78f;--turquesa:#9ff4ef;--verde:#c3f5a6;--laranja:#ff8a3d;--ok:#1f9d55;
+  --grotesca:"Instrument Sans Variable","Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"Courier Prime","Courier New",monospace;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--grotesca);color:var(--tinta);background:var(--papel);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit}
+.cod{font-family:var(--mono);font-size:13px;color:var(--suave)}
+header{padding:28px 32px 8px;display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.marca{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.marca i{font-style:normal;font-family:var(--mono);font-size:16px;font-weight:400;margin-left:6px;color:var(--suave)}
+header p{margin:4px 0 0;max-width:720px;color:var(--suave)}
+header nav a{font-family:var(--mono);font-size:13px;text-decoration:none;border-bottom:1px solid currentColor}
+main{padding:12px 32px 80px}
+.painel{background:#fff;border:1px solid var(--linha);border-radius:var(--r);padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.painel+.painel{margin-top:12px}
+label.versal,.versal{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+select,button,.bt{font:inherit;border-radius:999px;border:1px solid var(--tinta);background:#fff;color:var(--tinta);padding:8px 16px;cursor:pointer}
+select{max-width:460px}
+button.p,.bt.p{background:var(--tinta);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button.fantasma{border-color:var(--linha)}
+.cresce{flex:1}
+.seg{display:inline-flex;border:1px solid var(--tinta);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px;font-size:13px}
+.seg button.on{background:var(--tinta);color:#fff}
+#prog{font-family:var(--mono);font-size:13px}
+.aviso{background:var(--ouro);border-radius:var(--r);padding:12px 16px;margin-top:12px}
+.aviso.erro{background:var(--rosa)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,384px);gap:20px;margin-top:20px}
+.card{background:#fff;border:1px solid var(--linha);border-radius:var(--r);overflow:hidden}
+.card.estatico{outline:2px solid var(--tinta)}
+.thumb{position:relative;width:384px;height:216px;overflow:hidden;background:#eee}
+.thumb .palco{position:absolute;left:0;top:0;width:1920px;height:1080px;transform:scale(.2);transform-origin:0 0}
+.thumb iframe{position:absolute;inset:0;width:1920px;height:1080px;border:0;pointer-events:none;background:#fff}
+.raiox{position:absolute;inset:0;pointer-events:none;display:none}
+body.com-raiox .raiox{display:block}
+.raiox i{position:absolute;border:6px solid var(--ok);background:rgba(31,157,85,.08)}
+.raiox i.img{border-color:var(--laranja);background:rgba(255,138,61,.28)}
+.raiox i.todo{inset:0;border-width:14px}
+.info{padding:10px 12px 12px;display:grid;gap:8px}
+.linha1{display:flex;gap:10px;align-items:baseline}
+.linha1 b{font-weight:600;font-size:14px;line-height:1.25;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.linha2{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.leg{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--suave)}
+.leg span::before{content:"";display:inline-block;width:12px;height:12px;border:3px solid var(--ok);margin-right:6px;vertical-align:-2px}
+.leg span.img::before{border-color:var(--laranja);background:rgba(255,138,61,.4)}
+.vazio{padding:48px 0;color:var(--suave)}
+details{margin-top:28px;max-width:820px}
+details summary{cursor:pointer;font-weight:600}
+details li{margin:6px 0}
+#relatorio table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+#relatorio td,#relatorio th{border-top:1px solid var(--linha);padding:6px 8px;text-align:left;vertical-align:top}
+.palco-exp{position:fixed;left:-30000px;top:0;width:1920px;height:1080px;border:0}
+</style>
+</head>
+<body>
+<nav class="lab-nav" aria-label="Navegação">
+<style>
+.lab-nav{position:relative;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));background:#fbf8f4;color:#141414;border-bottom:1px solid #141414;font:12px/1.2 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-sizing:border-box;width:100%}
+.lab-nav a{color:inherit;text-decoration:none;border:0;display:inline-flex;align-items:center;gap:8px}
+.lab-nav a:hover{opacity:.6}
+.lab-nav .lab-nav-trilha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab-nav .lab-nav-sep{opacity:.45}
+.lab-nav .lab-nav-atual{color:#5b5754}
+</style>
+<span class="lab-nav-trilha">
+<a href="/"><svg width="14" height="14" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M53 8L91 72H15Z"/><path fill="currentColor" d="M43 94L9 36H77Z"/></svg>Maia Oazem</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<a href="/lab/">lab aberto</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<a href="/lab/slides/">slides</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<span class="lab-nav-atual" aria-current="page">exportar</span>
+</span>
+</nav>
+<header>
+  <div>
+    <div class="marca">exportar<i>slides gira.</i></div>
+    <p>Leva uma narrativa ou coleção do criador de slides para <b>PowerPoint</b> ou <b>Google Slides</b>. No modo <b>híbrido</b>, textos e formas simples viram objetos editáveis e o resto entra como imagem. Se um slide ficar ruim, troque só ele para <b>estático</b> (o slide inteiro como imagem) e exporte de novo.</p>
+  </div>
+  <nav><a href="/lab/slides/">← voltar ao criador</a></nav>
+</header>
+<main>
+  <div class="painel">
+    <label class="versal" for="fonte">Exportar</label>
+    <select id="fonte"><option value="">carregando…</option></select>
+    <span class="cod">ou</span>
+    <label class="bt fantasma" for="arq" style="cursor:pointer">abrir .json</label>
+    <input id="arq" type="file" accept=".json,application/json" hidden>
+    <span class="cresce"></span>
+    <span class="cod" id="origem"></span>
+  </div>
+  <div class="painel" id="barra" hidden>
+    <span class="versal">Todos</span>
+    <div class="seg"><button data-todos="hybrid">híbrido</button><button data-todos="static">estático</button></div>
+    <label class="versal" for="escala">Imagens</label>
+    <select id="escala"><option value="1">HD · 1920×1080</option><option value="2" selected>nítidas · 2×</option></select>
+    <label class="cod"><input type="checkbox" id="raiox" checked> mostrar o que fica editável</label>
+    <span class="cresce"></span>
+    <span id="prog"></span>
+    <button class="p" id="exportar">Baixar .pptx</button>
+  </div>
+  <div id="avisos"></div>
+  <div class="leg" id="legenda" hidden style="margin-top:14px"><span>editável (texto ou forma)</span><span class="img">imagem</span></div>
+  <div class="grade" id="grade"></div>
+  <div id="relatorio"></div>
+  <details>
+    <summary>Como usar no Google Slides e no PowerPoint</summary>
+    <ul>
+      <li><b>Google Slides:</b> suba o .pptx no Google Drive e abra com Google Apresentações (ou, numa apresentação aberta, Arquivo › Importar slides). As fontes do Google, como Space Grotesk e JetBrains Mono, aparecem certas sem instalar nada.</li>
+      <li><b>PowerPoint / Keynote:</b> as fontes do slide precisam estar instaladas no computador. As fontes usadas aparecem abaixo da grade depois da primeira análise, com link para baixar.</li>
+      <li><b>Híbrido x estático:</b> o modo híbrido tenta reproduzir posição, tamanho e cor do texto, mas cada programa mede a fonte de um jeito. Se um texto quebrar diferente, encostar em outro ou um desenho sumir, marque o slide como estático. A escolha fica guardada neste navegador.</li>
+      <li>As anotações de cada slide vão para as notas do apresentador, com o id do slide no criador.</li>
+    </ul>
+  </details>
+  <p class="cod" id="fontes"></p>
+</main>
+
+<script src="vendor/pptxgen.bundle.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   exportar · slides gira.  (gira.guru/lab/slides/export/)
+   Lê o estado do criador (IndexedDB 'gira-slides-estado', mesma origem) ou um .json gira-slides,
+   monta cada slide num iframe 1920×1080 e gera .pptx com PptxGenJS.
+   Híbrido: texto e formas simples viram objetos nativos; o resto vira camada PNG (html-to-image).
+   Estático: o slide inteiro vira uma imagem.
+   ========================================================= */
+const W = 1920, H = 1080, IN = 1 / 144;          // 1920 px = 13,333 pol (LAYOUT_WIDE)
+const PT = 0.5;                                    // 1 px do slide = 0,5 pt no PowerPoint
+const LIB_IMG = new URL('vendor/html-to-image.js', location.href).href;
+const MODOS_LS = 'gira-export-modos';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const isFull = h => /<html[\s>]|<!doctype/i.test(h || '');
+const isUrl = s => /^(https?:)?\/\//i.test((s || '').trim()) || /^\/[^*]/.test((s || '').trim());
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+let S = null;            // estado no formato gira-slides
+let ATUAL = null;        // {tipo, id, titulo, ids, opts}
+let MODOS = {};
+try { MODOS = JSON.parse(localStorage.getItem(MODOS_LS) || '{}'); } catch (e) {}
+const salvarModos = () => { try { localStorage.setItem(MODOS_LS, JSON.stringify(MODOS)); } catch (e) {} };
+const modoDe = id => MODOS[id] === 'static' ? 'static' : 'hybrid';
+const ANALISE = {};      // id -> resultado da análise (para o raio-x)
+const FONTES = new Set();
+
+/* ---------- ler o estado do criador ---------- */
+function lerIDB() {
+  return new Promise(ok => {
+    try {
+      const r = indexedDB.open('gira-slides-estado', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('e');
+      r.onerror = r.onblocked = () => ok(null);
+      r.onsuccess = () => {
+        const db = r.result;
+        try { const q = db.transaction('e', 'readonly').objectStore('e').get('estado'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }
+        catch (e) { ok(null); }
+      };
+    } catch (e) { ok(null); }
+  });
+}
+async function carregarCriador() {
+  let txt = await lerIDB();
+  if (!txt) { try { txt = localStorage.getItem('gira-slides-v1'); } catch (e) {} }
+  if (!txt) return null;
+  try { return JSON.parse(txt); } catch (e) { return null; }
+}
+function normalizar(d) {
+  if (!d || d.schema !== 'gira-slides') throw new Error('o arquivo não é um .json gira-slides');
+  return {themes: d.themes || {}, slides: d.slides || {}, collections: d.collections || {}, narratives: d.narratives || {}, kind: d.kind || 'library'};
+}
+
+/* ---------- consultas (mesma lógica do criador) ---------- */
+function idsDoBloco(b) {
+  if (b.type === 'slide') return [b.ref];
+  const c = S.collections[b.ref]; if (!c) return [];
+  if (Array.isArray(b.items)) return c.items.filter(x => b.items.includes(x));
+  let items = c.items;
+  if (b.range) { const a = items.indexOf(b.range[0]), z = items.indexOf(b.range[1]); if (a > -1 && z > -1) items = items.slice(Math.min(a, z), Math.max(a, z) + 1); }
+  return items;
+}
+const slidesDaNarrativa = n => n.blocks.flatMap(idsDoBloco).filter(id => S.slides[id]);
+const optsNarr = n => ({logo: !!(n && n.logo), theme: (n && n.theme && S.themes[n.theme]) ? n.theme : ''});
+
+function temaTag(s) {
+  const t = s.theme && S.themes[s.theme]; if (!t) return '';
+  return isUrl(t.css) ? `<link rel="stylesheet" href="${esc(t.css.trim())}">` : `<style>\n${t.css}\n</style>`;
+}
+function temaNarrTag(o) {
+  const t = o.theme && S.themes[o.theme]; if (!t) return '';
+  return isUrl(t.css) ? `<link rel="stylesheet" href="${esc(t.css.trim())}">` : `<style>\n${t.css}\n</style>`;
+}
+const FAGULHA = '<svg viewBox="0 0 100 100" width="20" height="20" aria-label="laborateliê"><path d="M53 8L91 72H15Z" fill="#141414"/><path d="M43 94L9 36H77Z" fill="#141414"/></svg>';
+const LOGO = `<div id="gira-logo" style="position:absolute;left:12px;bottom:12px;width:34px;height:34px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:2147483647">${FAGULHA}</div>`;
+const BASE = `<style id="gira-base">html,body{margin:0;padding:0;width:${W}px;height:${H}px;overflow:hidden}body{position:relative;background:#fff;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}*,*::before,*::after{animation:none!important;transition:none!important}</style>`;
+// mesmo documento que o criador monta para exportar PDF, sem scripts
+function compor(s, o = {}) {
+  let doc;
+  if (isFull(s.html)) doc = new DOMParser().parseFromString(s.html, 'text/html');
+  else doc = new DOMParser().parseFromString(`<!doctype html><html lang="pt-BR"><head></head><body>${s.html}</body></html>`, 'text/html');
+  doc.querySelectorAll('script,iframe,object,embed,noscript,base,frame,frameset,meta[http-equiv]').forEach(n => n.remove());
+  doc.querySelectorAll('*').forEach(n => [...n.attributes].forEach(a => { if (a.name.toLowerCase().startsWith('on')) n.removeAttribute(a.name); }));
+  doc.head.insertAdjacentHTML('afterbegin', '<meta charset="utf-8">' + BASE + temaTag(s));
+  doc.body.insertAdjacentHTML('beforeend', temaNarrTag(o) + (o.logo ? LOGO : ''));
+  return '<!doctype html>\n' + doc.documentElement.outerHTML;
+}
+
+/* ---------- montar um slide num iframe e esperar fontes e imagens ---------- */
+async function montar(iframe, s, o) {
+  await new Promise(ok => { iframe.onload = ok; iframe.srcdoc = compor(s, o); });
+  const d = iframe.contentDocument;
+  try { await Promise.race([d.fonts.ready, espera(6000)]); } catch (e) {}
+  await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 6000); })));
+  await espera(80);
+  return d;
+}
+// imagens de outros sites passam pelo proxy do gira.guru, senão o canvas fica "sujo" e a captura falha
+function imagensPeloSite(d) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const ext = u => { try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) && x.origin !== location.origin ? x.href : null; } catch (e) { return null; } };
+  const via = u => location.origin + '/api/imagem?url=' + encodeURIComponent(u);
+  const pend = [];
+  d.querySelectorAll('img').forEach(im => { const u = ext(im.getAttribute('src') || ''); if (!u) return; im.removeAttribute('srcset'); im.src = via(u); pend.push(new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 6000); })); });
+  d.querySelectorAll('[style*="url("]').forEach(n => {
+    const st = n.getAttribute('style');
+    const novo = st.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => { const e = ext(u); return e ? `url("${via(e)}")` : m; });
+    if (novo !== st) n.setAttribute('style', novo);
+  });
+  return Promise.all(pend);
+}
+async function carregarLibImg(d) {
+  if (d.defaultView.htmlToImage) return d.defaultView.htmlToImage;
+  await new Promise((ok, erro) => { const sc = d.createElement('script'); sc.src = LIB_IMG; sc.onload = ok; sc.onerror = () => erro(new Error('não carregou html-to-image')); d.head.append(sc); });
+  return d.defaultView.htmlToImage;
+}
+
+/* ---------- análise: o que vira nativo e o que vira imagem ----------
+   Mesma regra do convert.py: só camadas simples (filhas diretas de .s) viram texto/forma nativos. */
+function analisar(d) {
+  const win = d.defaultView, cs = e => win.getComputedStyle(e), tr = 'rgba(0, 0, 0, 0)';
+  const root = d.querySelector('.s') || (d.body.children.length === 1 ? d.body.firstElementChild : d.body);
+  const R = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
+  const st = e => { const s = cs(e); return {color: s.color, bg: s.backgroundColor, font: s.fontFamily, fs: parseFloat(s.fontSize), weight: parseInt(s.fontWeight), italic: s.fontStyle === 'italic', lh: parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2, ls: parseFloat(s.letterSpacing) || 0, align: s.textAlign, upper: s.textTransform === 'uppercase', border: parseFloat(s.borderTopWidth) || 0, bc: s.borderTopColor, pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat), radius: parseFloat(s.borderRadius) || 0}; };
+  const runs = e => { const a = []; (function walk(n) { if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' '); if (t) a.push({t, ...st(n.parentElement)}); } else if (n.nodeName === 'BR') a.push({t: '\n', ...st(n.parentElement)}); else if (n.nodeType === 1) for (const c of n.childNodes) walk(c); })(e); if (a.length) { a[0].t = a[0].t.trimStart(); a[a.length - 1].t = a[a.length - 1].t.trimEnd(); } return a; };
+  const pseudo = e => ['::before', '::after'].some(p => !['none', 'normal'].includes(win.getComputedStyle(e, p).content));
+  const linhas = e => { const rg = d.createRange(); rg.selectNodeContents(e); const tops = new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))); return tops.size; };
+  const items = [], camadas = [];
+  // tudo o que está no body fora do .s (ex.: logo da narrativa) entra como imagem
+  const fora = root === d.body ? [] : [...d.body.children].filter(e => e !== root && !e.contains(root) && !['SCRIPT', 'STYLE', 'LINK', 'META'].includes(e.tagName));
+  const filhos = root === d.body ? [...d.body.children].filter(e => !['SCRIPT', 'STYLE', 'LINK', 'META'].includes(e.tagName)) : [...root.children];
+  filhos.concat(fora).forEach((e, i) => {
+    camadas.push(e);
+    const s = cs(e), r = R(e), a = st(e), z = fora.includes(e) ? 1e9 : (parseInt(s.zIndex) || 0), base = {i, r, z, ...a};
+    let why = '';
+    if (s.visibility === 'hidden' || s.display === 'none' || r[2] <= 0 || r[3] <= 0) return;
+    if (fora.includes(e)) why = 'fora do slide';
+    else if (s.transform !== 'none' || s.clipPath !== 'none' || s.filter !== 'none' || s.opacity !== '1' || s.mixBlendMode !== 'normal' || s.backgroundImage !== 'none' || s.textShadow !== 'none' || s.boxShadow !== 'none' || pseudo(e) || (s.backgroundColor.startsWith('rgba(') && s.backgroundColor !== tr)) why = 'efeito CSS';
+    else if (['Right', 'Bottom', 'Left'].some(v => s['border' + v + 'Width'] !== s.borderTopWidth || s['border' + v + 'Color'] !== s.borderTopColor || s['border' + v + 'Style'] !== s.borderTopStyle) || !['solid', 'none'].includes(s.borderTopStyle)) why = 'contorno especial';
+    else if (s.borderRadius !== '0px' && !(Math.abs(r[2] - r[3]) < 1 && (s.borderRadius === '50%' || a.radius >= r[2] / 2))) why = 'cantos especiais';
+    else if (r[0] < -.1 || r[1] < -.1 || r[0] + r[2] > W + .1 || r[1] + r[3] > H + .1) why = 'recorte';
+    else if (s.display.includes('flex') || s.display.includes('grid')) why = 'layout composto';
+    const kids = [...e.children];
+    if (!why && kids.length === 1 && kids[0].tagName.toLowerCase() === 'svg' && a.bg === tr && !a.border) {
+      const sv = svgNativo(kids[0], R(kids[0]));
+      if (sv) { items.push({...base, type: 'svg', r: R(kids[0]), shapes: sv}); return; }
+      why = 'SVG complexo';
+    }
+    if (!why && [...e.querySelectorAll('*')].some(k => { const t = cs(k); return !['SPAN', 'B', 'STRONG', 'I', 'EM', 'BR', 'SMALL'].includes(k.tagName) || t.display !== 'inline' || t.transform !== 'none' || t.backgroundColor !== tr || parseFloat(t.paddingLeft) || parseFloat(t.paddingRight) || t.position === 'absolute' || t.textDecorationLine !== 'none' || pseudo(k); })) why = 'composição ou grifo especial';
+    if (why) { items.push({...base, type: 'raster', why}); return; }
+    if (a.bg !== tr || a.border) items.push({...base, type: 'rect', oval: a.radius > 0});
+    if (e.innerText.trim()) items.push({...base, type: 'text', runs: runs(e), linhas: linhas(e)});
+  });
+  items.sort((a, b) => a.z - b.z || a.i - b.i);
+  const rs = cs(root), bs = cs(d.body);
+  let bg = rs.backgroundColor; if (bg === tr) bg = bs.backgroundColor;
+  let motivo = '';
+  if (!d.querySelector('.s') && root === d.body) motivo = 'slide sem .s';
+  else if (rs.backgroundImage !== 'none') motivo = 'fundo com imagem ou degradê';
+  else if (!hex(bg)) motivo = 'fundo transparente';
+  items.forEach(it => it.runs && it.runs.forEach(r => FONTES.add(fam1(r.font))));
+  return {root, camadas, items, bg, motivo};
+}
+// SVG só com line/rect/circle simples vira forma nativa
+function svgNativo(svg, r) {
+  try {
+    const ch = [...svg.children]; if (!ch.length || ch.length >= 80) return null;
+    const [x, y, w, h] = r; const vb = (svg.getAttribute('viewBox') || `0 0 ${w} ${h}`).trim().split(/[\s,]+/).map(Number);
+    const [vx, vy, vw, vh] = vb; const sx = w / vw, sy = h / vh; if (Math.abs(sx - sy) > .001) return null;
+    const ok = {line: ['x1', 'y1', 'x2', 'y2', 'stroke', 'stroke-width', 'fill'], rect: ['x', 'y', 'width', 'height', 'fill', 'stroke', 'stroke-width'], circle: ['cx', 'cy', 'r', 'fill', 'stroke', 'stroke-width']};
+    const out = [];
+    for (const e of ch) {
+      const n = e.tagName.toLowerCase(); if (!ok[n]) return null;
+      for (const at of e.attributes) { if (!ok[n].includes(at.name)) return null; if (['stroke', 'fill'].includes(at.name)) { if (at.value !== 'none' && !at.value.startsWith('#')) return null; } else if (isNaN(parseFloat(at.value))) return null; }
+      const v = (k, dflt = 0) => parseFloat(e.getAttribute(k) ?? dflt);
+      const X = a => x + (a - vx) * sx, Y = b => y + (b - vy) * sy;
+      const fill = e.getAttribute('fill') === 'none' ? null : (e.getAttribute('fill') || '#000000');
+      const stroke = e.getAttribute('stroke') && e.getAttribute('stroke') !== 'none' ? e.getAttribute('stroke') : null;
+      const sw = v('stroke-width', 1) * sx;
+      if (n === 'line') out.push({t: 'line', x1: X(v('x1')), y1: Y(v('y1')), x2: X(v('x2')), y2: Y(v('y2')), stroke: stroke || '#000000', sw});
+      else if (n === 'rect') out.push({t: 'rect', r: [X(v('x')), Y(v('y')), v('width') * sx, v('height') * sy], fill, stroke, sw});
+      else { const rad = v('r'); out.push({t: 'oval', r: [X(v('cx') - rad), Y(v('cy') - rad), 2 * rad * sx, 2 * rad * sy], fill, stroke, sw}); }
+    }
+    return out;
+  } catch (e) { return null; }
+}
+const fam1 = f => (f || '').split(',')[0].trim().replace(/^["']|["']$/g, '');
+function hex(c) {
+  if (!c) return null;
+  if (c.startsWith('#')) { let q = c.slice(1); if (q.length === 3) q = [...q].map(x => x + x).join(''); return q.slice(0, 6).toUpperCase(); }
+  const a = c.match(/[\d.]+/g); if (!a || a.length < 3 || !/^rgba?\(/.test(c)) return null;
+  if (a.length >= 4 && parseFloat(a[3]) === 0) return null;
+  return a.slice(0, 3).map(x => Math.round(parseFloat(x)).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+/* ---------- captura de imagens (dentro do próprio iframe) ---------- */
+async function capturarSlide(d, escala, fontCSS) {
+  const h2i = await carregarLibImg(d);
+  const c = await h2i.toCanvas(d.body, {width: W, height: H, canvasWidth: W, canvasHeight: H, pixelRatio: escala, backgroundColor: '#ffffff', fontEmbedCSS: fontCSS, cacheBust: false});
+  return c;
+}
+async function capturarCamada(d, an, idx, escala, fontCSS) {
+  const h2i = await carregarLibImg(d);
+  const alvo = an.camadas[idx], outras = new Set(an.camadas.filter(e => e !== alvo));
+  const fundo = [d.documentElement, d.body, an.root];
+  // as outras camadas ficam invisíveis mas continuam no lugar: tirá-las do documento mudaria o layout e a posição desta
+  const mexidos = [...fundo, ...outras];
+  const salvo = mexidos.map(e => e.getAttribute('style'));
+  fundo.forEach(e => e.style.setProperty('background', 'transparent', 'important'));
+  outras.forEach(e => e.style.setProperty('opacity', '0', 'important'));
+  let c;
+  try { c = await h2i.toCanvas(d.body, {width: W, height: H, canvasWidth: W, canvasHeight: H, pixelRatio: escala, fontEmbedCSS: fontCSS}); }
+  finally { mexidos.forEach((e, j) => salvo[j] === null ? e.removeAttribute('style') : e.setAttribute('style', salvo[j])); }
+  // recorta pelo que tem pixel
+  const ctx = c.getContext('2d'), px = ctx.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) { const o = y * c.width * 4; for (let x = 0; x < c.width; x++) if (px[o + x * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, out = d.createElement('canvas'); out.width = w; out.height = h;
+  const octx = out.getContext('2d'); octx.drawImage(c, x0, y0, w, h, 0, 0, w, h);
+  // camada sem transparência (foto, bloco cheio) vai em JPEG: o .pptx fica bem menor
+  const a = octx.getImageData(0, 0, w, h).data; let opaca = true;
+  for (let k = 3; k < a.length; k += 4) if (a[k] < 255) { opaca = false; break; }
+  return {data: opaca && w * h > 40000 ? out.toDataURL('image/jpeg', .92) : out.toDataURL('image/png'), r: [x0 / escala, y0 / escala, w / escala, h / escala]};
+}
+
+/* ---------- PptxGenJS ---------- */
+const P = v => +(v * IN).toFixed(4);
+function linhaOpc(cor, larg) { return cor && larg ? {color: cor, width: +(larg * PT).toFixed(2)} : {type: 'none'}; }
+function addRect(pptx, sl, r, fill, bc, bw, oval) {
+  const [x, y, w, h] = r;
+  sl.addShape(oval ? pptx.ShapeType.ellipse : pptx.ShapeType.rect, {x: P(x), y: P(y), w: P(Math.max(w, .1)), h: P(Math.max(h, .1)), fill: fill ? {color: fill} : {type: 'none'}, line: linhaOpc(bc, bw)});
+}
+function addTexto(sl, it) {
+  const [x, y, w, h] = it.r, pad = it.pad || [0, 0, 0, 0], fs = it.fs; if (!fs) return;
+  const lh = isFinite(it.lh) && it.lh ? it.lh : fs * 1.2;
+  const umaLinha = it.linhas <= 1;
+  const partes = [];
+  const fundoBloco = it.bg;
+  for (const a of it.runs) {
+    const t = a.upper ? a.t.toUpperCase() : a.t;
+    t.split('\n').forEach((parte, k) => {
+      if (k) { if (partes.length) partes[partes.length - 1].options.breakLine = true; else partes.push({text: '', options: {breakLine: true}}); }
+      if (!parte) return;
+      const o = {fontFace: fam1(a.font), fontSize: +(a.fs * PT).toFixed(2), bold: a.weight >= 600, italic: a.italic};
+      const cor = hex(a.color); if (cor) o.color = cor;
+      if (a.ls) o.charSpacing = +(a.ls * PT).toFixed(2);
+      const hl = hex(a.bg); if (hl && a.bg !== fundoBloco) o.highlight = hl;
+      partes.push({text: parte, options: o});
+    });
+  }
+  if (!partes.length) return;
+  const al = {center: 'center', right: 'right', end: 'right', justify: 'justify'}[it.align] || 'left';
+  sl.addText(partes, {
+    x: P(x + pad[3]), y: P(y + pad[0] + Math.max(0, (lh - fs) * .1)),
+    w: P(Math.max(1, w - pad[1] - pad[3] + (umaLinha ? 40 : 4))), h: P(Math.max(h - pad[0] - pad[2] + fs * .35, lh)),
+    margin: 0, valign: 'top', align: al, lineSpacing: +(lh * PT).toFixed(2), paraSpaceBefore: 0, paraSpaceAfter: 0,
+    wrap: !umaLinha, fit: 'none', isTextBox: true,
+  });
+}
+
+async function exportar() {
+  if (!ATUAL || !ATUAL.ids.length) return;
+  const bt = $('#exportar'); bt.disabled = true;
+  const escala = +$('#escala').value;
+  const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.title = ATUAL.titulo; pptx.author = 'slides gira.';
+  const f = document.createElement('iframe'); f.className = 'palco-exp'; document.body.append(f);
+  const rel = [];
+  try {
+    for (let i = 0; i < ATUAL.ids.length; i++) {
+      const id = ATUAL.ids[i], s = S.slides[id], pedido = modoDe(id);
+      $('#prog').textContent = `slide ${i + 1} de ${ATUAL.ids.length}…`;
+      const d = await montar(f, s, ATUAL.opts);
+      await imagensPeloSite(d);
+      // sombras em blocos com fundo/borda: o PowerPoint não tem; o convert.py também tira
+      d.querySelectorAll('body *').forEach(e => { const st = d.defaultView.getComputedStyle(e); if (st.boxShadow !== 'none' && (st.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(st.borderTopWidth) > 0 || parseFloat(st.borderRadius) > 0)) e.style.setProperty('box-shadow', 'none', 'important'); });
+      const h2i = await carregarLibImg(d);
+      let fontCSS = ''; try { fontCSS = await h2i.getFontEmbedCSS(d.body); } catch (e) {}
+      const an = analisar(d);
+      const sl = pptx.addSlide();
+      const cont = {texto: 0, forma: 0, imagem: 0};
+      const motivos = {};
+      let efetivo = pedido === 'static' || an.motivo ? 'static' : 'hybrid';
+      if (efetivo === 'hybrid') {
+        try {
+          sl.background = {color: hex(an.bg)};
+          for (const it of an.items) {
+            if (it.type === 'rect') { addRect(pptx, sl, it.r, hex(it.bg), hex(it.bc), it.border, it.oval); cont.forma++; }
+            else if (it.type === 'text') { addTexto(sl, it); cont.texto++; }
+            else if (it.type === 'svg') {
+              for (const g of it.shapes) {
+                if (g.t === 'line') { const x = Math.min(g.x1, g.x2), y = Math.min(g.y1, g.y2); sl.addShape(pptx.ShapeType.line, {x: P(x), y: P(y), w: P(Math.abs(g.x2 - g.x1)), h: P(Math.abs(g.y2 - g.y1)), flipV: (g.x2 - g.x1) * (g.y2 - g.y1) < 0, line: {color: hex(g.stroke) || '000000', width: +(g.sw * PT).toFixed(2)}}); }
+                else addRect(pptx, sl, g.r, hex(g.fill), hex(g.stroke), g.stroke ? g.sw : 0, g.t === 'oval');
+              }
+              cont.forma++;
+            } else {
+              const c = await capturarCamada(d, an, it.i, escala, fontCSS);
+              if (c) { sl.addImage({data: c.data, x: P(c.r[0]), y: P(c.r[1]), w: P(c.r[2]), h: P(c.r[3])}); cont.imagem++; }
+              motivos[it.why] = (motivos[it.why] || 0) + 1;
+            }
+          }
+        } catch (e) {
+          console.error(e); efetivo = 'static'; an.motivo = 'erro no híbrido: ' + e.message;
+        }
+      }
+      if (efetivo === 'static') {
+        const c = await capturarSlide(d, escala, fontCSS);
+        sl._slideObjects && (sl._slideObjects.length = 0);
+        sl.background = {color: 'FFFFFF'};
+        sl.addImage({data: c.toDataURL('image/jpeg', .92), x: 0, y: 0, w: P(W), h: P(H)});
+      }
+      sl.addNotes(`gira-slides: ${id} | ${s.title || ''} | ${efetivo}` + (s.notes ? '\n' + s.notes : ''));
+      rel.push({n: i + 1, id, titulo: s.title || '', pedido, efetivo, motivo: an.motivo, cont, motivos});
+      atualizarCard(id, an, efetivo);
+    }
+    $('#prog').textContent = 'gerando o arquivo…';
+    const nome = (ATUAL.titulo || 'slides').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'slides';
+    await pptx.writeFile({fileName: nome + '.pptx'});
+    $('#prog').textContent = `pronto · ${rel.length} slides`;
+    relatorio(rel);
+  } catch (e) {
+    console.error(e); aviso('Não deu para exportar: ' + e.message, true); $('#prog').textContent = '';
+  } finally { f.remove(); bt.disabled = false; mostrarFontes(); }
+}
+
+/* ---------- interface ---------- */
+function aviso(txt, erro) { $('#avisos').innerHTML = `<div class="aviso${erro ? ' erro' : ''}">${esc(txt)}</div>`; }
+function relatorio(rel) {
+  const est = rel.filter(r => r.efetivo === 'static');
+  $('#relatorio').innerHTML = `<details open><summary>Relatório da exportação · ${rel.length} slides · ${est.length} estáticos</summary><table><tr><th>#</th><th>slide</th><th>modo</th><th>editáveis</th><th>imagens</th><th>por quê</th></tr>${rel.map(r => `<tr><td>${r.n}</td><td>${esc(r.titulo)}</td><td>${r.efetivo === 'static' ? 'estático' : 'híbrido'}</td><td>${r.cont.texto + r.cont.forma}</td><td>${r.cont.imagem}</td><td class="cod">${esc(r.motivo || Object.entries(r.motivos).map(([k, v]) => `${v}× ${k}`).join(', '))}</td></tr>`).join('')}</table></details>`;
+}
+function mostrarFontes() {
+  const fs = [...FONTES].filter(Boolean);
+  $('#fontes').innerHTML = fs.length ? 'Fontes usadas nos textos editáveis: ' + fs.map(f => `<a href="https://fonts.google.com/?query=${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join(', ') + ' · instale no computador para abrir no PowerPoint ou Keynote.' : '';
+}
+function preencherFonte() {
+  const sel = $('#fonte'); sel.innerHTML = '';
+  const ns = Object.values(S.narratives), cs = Object.values(S.collections);
+  if (!ns.length && !cs.length && Object.keys(S.slides).length) sel.append(new Option(`todos os slides (${Object.keys(S.slides).length})`, 'tudo:'));
+  if (ns.length) { const g = document.createElement('optgroup'); g.label = 'Narrativas'; ns.sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).forEach(n => g.append(new Option(`${n.title} · ${slidesDaNarrativa(n).length} slides`, 'n:' + n.id))); sel.append(g); }
+  if (cs.length) { const g = document.createElement('optgroup'); g.label = 'Coleções'; cs.forEach(c => g.append(new Option(`${c.title} · ${c.items.filter(x => S.slides[x]).length} slides`, 'c:' + c.id))); sel.append(g); }
+  if (!sel.options.length) sel.append(new Option('nenhum slide encontrado', ''));
+  const ult = localStorage.getItem('gira-export-ultimo');
+  if (ult && [...sel.options].some(o => o.value === ult)) sel.value = ult;
+  escolher(sel.value);
+}
+function escolher(v) {
+  if (!v) { ATUAL = null; $('#grade').innerHTML = '<p class="vazio">Nada para exportar aqui.</p>'; $('#barra').hidden = true; return; }
+  try { localStorage.setItem('gira-export-ultimo', v); } catch (e) {}
+  const [t, id] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
+  if (t === 'n') { const n = S.narratives[id]; ATUAL = {tipo: t, id, titulo: n.title, ids: slidesDaNarrativa(n), opts: optsNarr(n)}; }
+  else if (t === 'c') { const c = S.collections[id]; ATUAL = {tipo: t, id, titulo: c.title, ids: c.items.filter(x => S.slides[x]), opts: {}}; }
+  else ATUAL = {tipo: 'tudo', id: '', titulo: 'slides', ids: Object.keys(S.slides), opts: {}};
+  $('#relatorio').innerHTML = '';
+  $('#barra').hidden = false; $('#legenda').hidden = false;
+  montarGrade();
+}
+let obs;
+function montarGrade() {
+  const g = $('#grade'); g.innerHTML = '';
+  if (obs) obs.disconnect();
+  obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { obs.unobserve(e.target); carregarThumb(e.target); } }), {rootMargin: '400px'});
+  ATUAL.ids.forEach((id, i) => {
+    const s = S.slides[id];
+    const card = document.createElement('div'); card.className = 'card'; card.dataset.id = id;
+    card.innerHTML = `<div class="thumb"><div class="palco"><iframe loading="lazy" title="${esc(s.title || '')}"></iframe><div class="raiox"></div></div></div>
+      <div class="info"><div class="linha1"><span class="cod">${String(i + 1).padStart(2, '0')}</span><b>${esc(s.title || 'sem título')}</b></div>
+      <div class="linha2"><div class="seg"><button data-m="hybrid">híbrido</button><button data-m="static">estático</button></div><span class="cod resumo"></span></div></div>`;
+    card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { MODOS[id] = b.dataset.m; if (b.dataset.m === 'hybrid') delete MODOS[id]; salvarModos(); pintarModo(card); });
+    pintarModo(card);
+    g.append(card); obs.observe(card);
+  });
+}
+function pintarModo(card) {
+  const id = card.dataset.id, m = modoDe(id), an = ANALISE[id];
+  const forcado = an && an.motivo;
+  card.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === (forcado ? 'static' : m)));
+  card.classList.toggle('estatico', m === 'static' || !!forcado);
+  pintarRaiox(card);
+}
+function pintarRaiox(card) {
+  const id = card.dataset.id, an = ANALISE[id], rx = card.querySelector('.raiox'), res = card.querySelector('.resumo');
+  if (!an) { rx.innerHTML = ''; res.textContent = ''; return; }
+  if (an.motivo || modoDe(id) === 'static') {
+    rx.innerHTML = '<i class="img todo"></i>';
+    res.textContent = an.motivo ? 'só estático · ' + an.motivo : 'imagem inteira';
+    return;
+  }
+  rx.innerHTML = an.items.map(it => `<i class="${it.type === 'raster' ? 'img' : ''}" title="${esc(it.why || '')}" style="left:${it.r[0]}px;top:${it.r[1]}px;width:${it.r[2]}px;height:${it.r[3]}px"></i>`).join('');
+  const ed = an.items.filter(i => i.type !== 'raster').length, im = an.items.length - ed;
+  res.textContent = `${ed} editáveis · ${im} imagens`;
+}
+function atualizarCard(id, an, efetivo) {
+  ANALISE[id] = {items: an.items.map(({i, r, type, why}) => ({i, r, type, why})), motivo: an.motivo};
+  const card = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`); if (card) pintarModo(card);
+}
+async function carregarThumb(card) {
+  const id = card.dataset.id, f = card.querySelector('iframe');
+  try {
+    const d = await montar(f, S.slides[id], ATUAL.opts);
+    const an = analisar(d);
+    atualizarCard(id, an);
+  } catch (e) { console.warn('miniatura', id, e); }
+}
+
+document.querySelectorAll('[data-todos]').forEach(b => b.onclick = () => {
+  if (!ATUAL) return;
+  ATUAL.ids.forEach(id => { if (b.dataset.todos === 'static') MODOS[id] = 'static'; else delete MODOS[id]; });
+  salvarModos(); document.querySelectorAll('.card').forEach(pintarModo);
+});
+$('#raiox').onchange = e => document.body.classList.toggle('com-raiox', e.target.checked);
+document.body.classList.add('com-raiox');
+$('#fonte').onchange = e => escolher(e.target.value);
+$('#exportar').onclick = exportar;
+$('#arq').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { S = normalizar(JSON.parse(await f.text())); $('#origem').textContent = 'do arquivo ' + f.name; $('#avisos').innerHTML = ''; preencherFonte(); }
+  catch (err) { aviso('Não consegui ler o arquivo: ' + err.message, true); }
+  e.target.value = '';
+};
+
+(async function inicio() {
+  if (typeof PptxGenJS === 'undefined') { aviso('Não carregou o gerador de PowerPoint (vendor/pptxgen.bundle.js).', true); return; }
+  const est = await carregarCriador();
+  if (est && est.slides && Object.keys(est.slides).length) { S = normalizar({schema: 'gira-slides', ...est}); $('#origem').textContent = 'do criador de slides, neste navegador'; preencherFonte(); }
+  else {
+    S = {themes: {}, slides: {}, collections: {}, narratives: {}};
+    $('#fonte').innerHTML = '<option value="">sem slides neste navegador</option>';
+    aviso('Não encontrei slides do criador neste navegador. Abra esta página no mesmo navegador em que você usa o criador, ou abra um .json exportado por ele.');
+  }
+  if (!/(^|\.)gira\.guru$/.test(location.hostname) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) aviso('Esta página precisa estar no gira.guru: fora dele, o navegador bloqueia as fontes e os logos dos temas na hora de gerar as imagens.', true);
+})();
+</script>
+</body>
+</html>
