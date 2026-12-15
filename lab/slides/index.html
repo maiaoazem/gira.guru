@@ -137,7 +137,11 @@ h1.titulo{font:500 56px/1 var(--grotesca);letter-spacing:-.04em;margin:0;text-wr
 .alca{cursor:grab;color:var(--suave)}
 
 .linha{display:grid;grid-template-columns:28px 44px minmax(220px,380px) 1fr;gap:14px;align-items:start;padding:12px;border-radius:var(--r-l);background:var(--vidro-forte);border:1px solid var(--borda)}
-.linha .num{font:13px var(--mono);color:var(--suave);padding-top:6px;text-align:right}
+.linha .num{font:13px var(--mono);color:var(--suave);padding-top:6px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.linha .num .daqui{opacity:.35;transition:opacity .2s,background .2s}
+.linha:hover .num .daqui,.linha .num .daqui:focus-visible{opacity:1}
+.linha .num .daqui:hover{background:var(--tinta);color:var(--papel)}
+.seq.mosaico .linha .num{flex-direction:row;align-items:center;justify-content:flex-start}
 .linha .chk{padding-top:4px}
 .linha .thumb{cursor:pointer}
 .linha .thumb:hover{box-shadow:0 0 0 2px var(--tinta)}
@@ -285,7 +289,7 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
    Criador de slides · gira-slides v1
    ========================================================= */
 // versão do criador: sobe a cada atualização publicada (aparece no canto, embaixo de "slides gira.")
-const VERSAO = '0.8';
+const VERSAO = '0.9';
 const LS = 'gira-slides-v1';
 const PASTEIS = ['rosa','ouro','turquesa','violeta','cobalto'];
 const COR = {rosa:'#ffc4e1',ouro:'#ffe78f',turquesa:'#9ff4ef',violeta:'#e0c9ff',cobalto:'#c7d0ff'};
@@ -867,7 +871,7 @@ function vNarrativa(c) {
     el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Narrativas</span>', onclick: () => ir('narrativas')}), tit,
       el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px'}}, el('span', {class: 'cod'}, `${ids.length} slides · ${n.blocks.length} blocos · ${dataCurta(n.updated)}`), cores, chaveLogo(n), temaNarrativa(n))),
     el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(ids, 0, optsNarr(n)), 'escuro', 'play'), BANCO.ok ? bt(n.slug ? 'Publicada' : 'Publicar', () => publicarNarrativa(n), '', 'publicadas') : null, n.slug ? bt('Copiar link', () => copiarTexto(LINK_BASE + '#p/' + n.slug), '', 'vinculo') : null, bt('Exportar', () => abrirExportar(ids, 'narrativa', n.id), '', 'baixar'), bt('Duplicar', () => duplicarNarrativa(n.id), '', 'duplicar'))));
-  c.append(ferramentas({alvo: 'narrativa', id: n.id}));
+  c.append(ferramentas({alvo: 'narrativa', id: n.id, pos: n.blocks.length ? 'inicio' : 'fim', rotulo: n.blocks.length ? 'no início' : ''}));
   if (!n.blocks.length) { c.append(el('div', {class: 'vazio', html: '<i>uma narrativa vazia</i>Insira HTML, traga coleções da biblioteca ou slides de outras narrativas.'})); return; }
   const seq = el('div', {class: 'seq' + (S.ui.layout === 'mosaico' ? ' mosaico' : '')});
   let num = 0;
@@ -899,6 +903,7 @@ function vNarrativa(c) {
     }
   });
   c.append(seq);
+  const fim = ferramentas({alvo: 'narrativa', id: n.id, pos: 'fim', rotulo: 'no final'}); fim.style.margin = '20px 0 0'; c.append(fim);
 }
 
 /* ----- Coleção ----- */
@@ -911,12 +916,13 @@ function vColecao(c) {
     el('div', {class: 'txt'}, el('button', {class: 'btn p fantasma', style: {marginBottom: '14px'}, html: ICO.voltar + '<span>Coleções</span>', onclick: () => ir('colecoes')}), tit,
       el('div', {style: {display: 'flex', gap: '14px', alignItems: 'center', marginTop: '10px'}}, el('span', {class: 'cod'}, `${col.items.length} slides · em ${usos.length} narrativa${usos.length === 1 ? '' : 's'}${usos.length ? ': ' + usos.map(u => u.title).join(', ') : ''}`), cores)),
     el('div', {class: 'acoes'}, bt('Apresentar', () => apresentar(col.items, 0), 'escuro', 'play'), bt('Exportar', () => abrirExportar(col.items, 'colecao', col.id), '', 'baixar'), bt('Duplicar', () => duplicarColecao(col.id), '', 'duplicar'))));
-  c.append(ferramentas({alvo: 'colecao', id: col.id}));
+  c.append(ferramentas({alvo: 'colecao', id: col.id, pos: col.items.length ? 'inicio' : 'fim', rotulo: col.items.length ? 'no início' : ''}));
   if (usos.length) c.append(el('p', {class: 'cod', style: {margin: '-8px 0 16px'}}, 'mudanças aqui aparecem em todas as narrativas que usam esta coleção'));
   if (!col.items.length) { c.append(el('div', {class: 'vazio', html: '<i>coleção vazia</i>Insira HTML ou traga slides da biblioteca e das narrativas.'})); return; }
   const seq = el('div', {class: 'seq' + (S.ui.layout === 'mosaico' ? ' mosaico' : '')});
   col.items.forEach((sid, i) => { const nodo = linhaSlide(sid, {tipo: 'colecao', n: i + 1, col, i, key: `${col.id}:${i}:${sid}`}); nodo.classList.add('bloco'); arrastavel(nodo, col.items, i); seq.append(nodo); });
   c.append(seq);
+  const fim = ferramentas({alvo: 'colecao', id: col.id, pos: 'fim', rotulo: 'no final'}); fim.style.margin = '20px 0 0'; c.append(fim);
 }
 
 function temaNarrativa(n) {
@@ -929,8 +935,11 @@ function chaveLogo(n) {
   ck.checked = !!n.logo;
   return el('label', {class: 'chave', title: 'Quadrado branco com a fagulha do laborateliê no canto inferior esquerdo de cada slide desta narrativa'}, ck, el('span', {class: 'trilho'}), el('span', {}, 'logo laborateliê'));
 }
+// onde entram os slides: a barra de cima insere no início, a de baixo no final
+function colocar(lista, novos, ctx) { if (ctx && ctx.pos === 'inicio') lista.unshift(...novos); else lista.push(...novos); }
 function ferramentas(ctx) {
   const f = el('div', {class: 'ferramentas'});
+  if (ctx.rotulo) f.append(el('span', {class: 'cod', style: {padding: '0 6px 0 10px'}}, ctx.rotulo));
   f.append(bt('Inserir HTML', () => inserirHTML(ctx), 'p escuro', 'codigo'));
   if (ctx.alvo === 'narrativa') {
     f.append(bt('Da biblioteca', () => pegarDaBiblioteca(ctx), 'p', 'colecoes'), bt('De outra narrativa', () => pegarDeNarrativa(ctx), 'p', 'narrativas'));
@@ -938,6 +947,7 @@ function ferramentas(ctx) {
     f.append(bt('Trazer slides', () => pegarSlidesParaColecao(ctx), 'p', 'biblioteca'));
   }
   f.append(bt('Importar arquivos', () => abrirArquivo(ctx), 'p', 'subir'));
+  if (ctx.pos === 'fim') return f;
   const p = el('div', {class: 'pilulas'});
   [['lista', 'lista'], ['mosaico', 'mosaico']].forEach(([k, ic]) => p.append(el('button', {class: S.ui.layout === k ? 'on' : '', title: k, html: ICO[ic].replace('<svg', '<svg width="16" height="16"'), onclick: () => { S.ui.layout = k; mudou(); }})));
   f.append(p);
@@ -967,7 +977,10 @@ function linhaSlide(sid, ctx) {
   chk.onchange = () => { chk.checked ? sel.set(ctx.key, sid) : sel.delete(ctx.key); atualizarSelbar(); };
   const linha = el('div', {class: 'linha', 'data-busca': s ? `${s.title} ${(s.tags || []).join(' ')}` : ''},
     el('div', {class: 'chk'}, chk),
-    el('div', {class: 'num'}, String(ctx.n).padStart(2, '0')));
+    el('div', {class: 'num'}, el('span', {}, String(ctx.n).padStart(2, '0')),
+      s && (ctx.narr || ctx.col) && ctx.tipo !== 'biblioteca' ? ib('play', 'Apresentar a partir deste slide', () => {
+        if (ctx.narr) apresentar(slidesDaNarrativa(ctx.narr), ctx.n - 1, optsNarr(ctx.narr)); else apresentar(ctx.col.items, ctx.n - 1);
+      }, 'daqui') : null));
   const th = thumb(sid, ctx.narr ? optsNarr(ctx.narr) : {}); th.title = 'Editar código'; if (s) th.onclick = () => editarSlide(sid);
   linha.append(th);
   if (!s) { linha.append(el('div', {class: 'info'}, el('span', {class: 'cod'}, 'este slide foi apagado'), el('div', {class: 'acoes'}, ib('lixo', 'Tirar daqui', () => removerDaqui(ctx, sid), 'perigo')))); return linha; }
@@ -1259,11 +1272,10 @@ function adicionarSlides(lista, ctx) {
   const criados = [];
   lista.forEach(x => {
     const owner = ctx.alvo === 'narrativa' ? ctx.id : null;
-    const s = novoSlide({title: x.title, html: x.html, owner, theme: x.theme});
-    criados.push(s);
-    if (ctx.alvo === 'narrativa') S.narratives[ctx.id].blocks.push({id: uid('b'), type: 'slide', ref: s.id});
-    if (ctx.alvo === 'colecao') S.collections[ctx.id].items.push(s.id);
+    criados.push(novoSlide({title: x.title, html: x.html, owner, theme: x.theme}));
   });
+  if (ctx.alvo === 'narrativa') colocar(S.narratives[ctx.id].blocks, criados.map(s => ({id: uid('b'), type: 'slide', ref: s.id})), ctx);
+  if (ctx.alvo === 'colecao') colocar(S.collections[ctx.id].items, criados.map(s => s.id), ctx);
   if (ctx.alvo === 'narrativa') tocarNarrativa(S.narratives[ctx.id]);
   toast(`${criados.length} slide${criados.length === 1 ? '' : 's'} inserido${criados.length === 1 ? '' : 's'}`);
   mudou();
@@ -1295,12 +1307,12 @@ function pegarDaBiblioteca(ctx) {
         const de = el('select', {class: 'campo'}, c.items.map((x, i) => el('option', {value: x}, `${String(i + 1).padStart(2, '0')} · ${S.slides[x]?.title || '—'}`)));
         const ate = el('select', {class: 'campo'}, c.items.map((x, i) => el('option', {value: x, selected: i === c.items.length - 1}, `${String(i + 1).padStart(2, '0')} · ${S.slides[x]?.title || '—'}`)));
         const trecho = el('div', {class: 'acoes', style: {display: 'none', gridColumn: '1/-1'}}, el('span', {class: 'cod'}, 'de'), de, el('span', {class: 'cod'}, 'até'), ate,
-          bt('Inserir trecho', () => { n.blocks.push(fixarBloco({id: uid('b'), type: 'collection', ref: c.id, range: [de.value, ate.value]})); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro'));
+          bt('Inserir trecho', () => { colocar(n.blocks, [fixarBloco({id: uid('b'), type: 'collection', ref: c.id, range: [de.value, ate.value]})], ctx); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro'));
         corpo.append(el('div', {class: 'op', style: {gridTemplateColumns: '120px 1fr auto'}},
           c.items[0] ? thumb(c.items[0]) : el('div', {class: 'thumb falta'}, '—'),
           el('div', {}, el('b', {}, c.title), el('div', {class: 'cod'}, `${c.items.length} slides`)),
           el('div', {class: 'acoes'}, bt('Trecho…', () => trecho.style.display = trecho.style.display === 'none' ? 'flex' : 'none', 'p'),
-            bt('Inserir inteira', () => { n.blocks.push(fixarBloco({id: uid('b'), type: 'collection', ref: c.id})); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro')),
+            bt('Inserir inteira', () => { colocar(n.blocks, [fixarBloco({id: uid('b'), type: 'collection', ref: c.id})], ctx); tocarNarrativa(n); fechar(); mudou(); }, 'p escuro')),
           trecho));
       });
     } else {
@@ -1310,7 +1322,7 @@ function pegarDaBiblioteca(ctx) {
     }
   };
   const fechar = modal('Da biblioteca', [el('p', {}, 'Entram vinculados: se o original mudar, muda aqui também.'), tabs, corpo],
-    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir selecionados', () => { [...marcados].forEach(sid => n.blocks.push({id: uid('b'), type: 'slide', ref: sid})); tocarNarrativa(n); fechar(); mudou(); }, 'escuro')], 'largo');
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir selecionados', () => { colocar(n.blocks, [...marcados].map(sid => ({id: uid('b'), type: 'slide', ref: sid})), ctx); tocarNarrativa(n); fechar(); mudou(); }, 'escuro')], 'largo');
   desenha();
 }
 function pegarDeNarrativa(ctx) {
@@ -1323,7 +1335,7 @@ function pegarDeNarrativa(ctx) {
     [...new Set(slidesDaNarrativa(m))].forEach(sid => { if (!S.slides[sid]) return; const ck = el('input', {type: 'checkbox', class: 'ck'}); ck.onchange = () => ck.checked ? marcados.add(sid) : marcados.delete(sid); corpo.append(opSlide(sid, ck)); });
   });
   const fechar = modal('De outra narrativa', [el('p', {}, 'Os slides entram vinculados à narrativa de origem.'), corpo],
-    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir selecionados', () => { [...marcados].forEach(sid => n.blocks.push({id: uid('b'), type: 'slide', ref: sid})); tocarNarrativa(n); fechar(); mudou(); }, 'escuro')], 'largo');
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Inserir selecionados', () => { colocar(n.blocks, [...marcados].map(sid => ({id: uid('b'), type: 'slide', ref: sid})), ctx); tocarNarrativa(n); fechar(); mudou(); }, 'escuro')], 'largo');
 }
 function pegarSlidesParaColecao(ctx) {
   const col = S.collections[ctx.id]; const marcados = new Set(); const corpo = el('div', {class: 'lista-p'});
@@ -1332,7 +1344,7 @@ function pegarSlidesParaColecao(ctx) {
   Object.values(S.narratives).forEach(m => grupo(m.title, Object.values(S.slides).filter(s => s.owner === m.id).map(s => s.id)));
   if (!corpo.children.length) corpo.append(el('p', {class: 'cod'}, 'nenhum slide disponível'));
   const fechar = modal('Trazer slides', [el('p', {}, 'Slides exclusivos de narrativas são promovidos para esta coleção e continuam vinculados lá.'), corpo],
-    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Adicionar', () => { [...marcados].forEach(sid => { col.items.push(sid); S.slides[sid].owner = null; }); col.updated = hoje(); fechar(); mudou(); }, 'escuro')], 'largo');
+    [bt('Cancelar', () => fechar(), 'fantasma'), bt('Adicionar', () => { colocar(col.items, [...marcados], ctx); [...marcados].forEach(sid => { S.slides[sid].owner = null; }); col.updated = hoje(); fechar(); mudou(); }, 'escuro')], 'largo');
 }
 
 /* ---------- arquivos ---------- */
@@ -1396,11 +1408,11 @@ function importarJSON(obj, ctx = {alvo: 'biblioteca'}) {
     if (ctx.alvo === 'narrativa' && S.narratives[ctx.id] && !Object.keys(inc.narratives).length) {
       const n = S.narratives[ctx.id];
       const cols = Object.values(inc.collections);
-      if (cols.length) cols.forEach(c => n.blocks.push(fixarBloco({id: uid('b'), type: 'collection', ref: c.id})));
-      else Object.values(inc.slides).forEach(s => { s.owner = n.id; n.blocks.push({id: uid('b'), type: 'slide', ref: s.id}); });
+      if (cols.length) colocar(n.blocks, cols.map(c => fixarBloco({id: uid('b'), type: 'collection', ref: c.id})), ctx);
+      else { Object.values(inc.slides).forEach(s => { s.owner = n.id; }); colocar(n.blocks, Object.values(inc.slides).map(s => ({id: uid('b'), type: 'slide', ref: s.id})), ctx); }
       tocarNarrativa(n);
     } else if (ctx.alvo === 'colecao' && S.collections[ctx.id] && !Object.keys(inc.collections).length) {
-      Object.values(inc.slides).forEach(s => { s.owner = null; S.collections[ctx.id].items.push(s.id); });
+      Object.values(inc.slides).forEach(s => { s.owner = null; }); colocar(S.collections[ctx.id].items, Object.values(inc.slides).map(s => s.id), ctx);
     }
     const q = Object.keys(inc.slides).length;
     toast(`importado: ${q} slides · ${Object.keys(inc.collections).length} coleções · ${Object.keys(inc.narratives).length} narrativas`, 3400);
