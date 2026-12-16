@@ -289,7 +289,7 @@ select.campo{height:30px;padding:0 8px;width:auto;font-size:12px;font-family:var
    Criador de slides · gira-slides v1
    ========================================================= */
 // versão do criador: sobe a cada atualização publicada (aparece no canto, embaixo de "slides gira.")
-const VERSAO = '0.10';
+const VERSAO = '0.11';
 const LS = 'gira-slides-v1';
 const PASTEIS = ['rosa','ouro','turquesa','violeta','cobalto'];
 const COR = {rosa:'#ffc4e1',ouro:'#ffe78f',turquesa:'#9ff4ef',violeta:'#e0c9ff',cobalto:'#c7d0ff'};
@@ -1850,7 +1850,8 @@ $('#btImportar').onclick = () => abrirArquivo(S.ui.view === 'narrativa' ? {alvo:
 $('#btBaixarTudo').innerHTML = ICO.json + '<span>Baixar .json</span>';
 $('#btBaixarTudo').onclick = baixarTudo;
 $('#busca').addEventListener('input', aplicarBusca);
-if (S.ui.view === 'publicada') S.ui.view = 'publicadas';
+// ao abrir, sempre começa na lista de narrativas (não volta ao último slide/narrativa aberto); links #p/ abrem a publicada logo abaixo
+S.ui.view = 'narrativas'; S.ui.id = null;
 render();
 setTimeout(() => limparMiniaturas(false), 4000); // apaga do navegador miniaturas de versões antigas
 persist(); // grava no IndexedDB o que veio do localStorage
