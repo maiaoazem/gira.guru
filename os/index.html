@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gira OS · v0.1</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M53 8L91 72H15Z'/%3E%3Cpath d='M43 94L9 36H77Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Instrument+Sans:wght@400;500;600&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/os/os.css">
+</head>
+<body>
+
+<!-- entrada: pede a senha do banco; a sessão vale 12 h e some ao fechar o navegador -->
+<section id="entrar" class="entrar" hidden>
+  <form class="entrar-caixa vidro" id="form-entrar" autocomplete="off">
+    <svg class="fagulha grande" viewBox="0 0 100 100" aria-hidden="true"><path d="M53 8L91 72H15Z"/><path d="M43 94L9 36H77Z"/></svg>
+    <h1>gira <em>OS</em> <span class="versao">v0.1</span></h1>
+    <label for="senha" class="versal">senha do banco</label>
+    <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit">entrar</button>
+    <p class="entrar-msg" id="entrar-msg" role="status"></p>
+    <p class="entrar-nota">A sessão vale 12 horas e termina quando o navegador fecha.</p>
+  </form>
+</section>
+
+<div id="os" class="os" hidden>
+  <header class="barra vidro">
+    <div class="barra-marca">
+      <svg class="fagulha" viewBox="0 0 100 100" aria-label="laborateliê"><path d="M53 8L91 72H15Z"/><path d="M43 94L9 36H77Z"/></svg>
+      <strong>OS</strong><span class="versao">v0.1</span>
+    </div>
+    <div class="busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2"/></svg>
+      <input id="busca" type="search" placeholder="buscar arquivo" autocomplete="off" aria-label="Buscar arquivo">
+      <ul id="busca-res" class="busca-res vidro" hidden></ul>
+    </div>
+    <div class="barra-dir">
+      <span id="sessao" class="sessao" title="A sessão termina neste horário"></span>
+      <span id="relogio" class="relogio"></span>
+      <button id="sair" class="sair" type="button">sair</button>
+    </div>
+  </header>
+
+  <main id="mesa" class="mesa" aria-label="Área de trabalho"></main>
+
+  <nav id="dock" class="dock vidro" aria-label="Apps"></nav>
+
+  <div id="janelas"></div>
+  <ul id="menu" class="menu vidro" role="menu" hidden></ul>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+  <input id="subir-fundo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+</div>
+
+<script src="/os/icones.js"></script>
+<script src="/os/os.js"></script>
+</body>
+</html>
