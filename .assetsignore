@@ -9,3 +9,6 @@ poly.xml
 .env
 scripts
 .wrangler
+docs
+.dev.vars
+.dev.vars.*

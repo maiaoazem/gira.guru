@@ -5,7 +5,7 @@ if git diff --cached -U0 | grep -E '^\+' | grep -qE 'glpat-[A-Za-z0-9._-]{10,}|g
   echo "BLOQUEADO: este commit contém algo parecido com uma chave de acesso. Remova antes de enviar." >&2
   exit 1
 fi
-if git diff --cached --name-only | grep -qiE '(^|/)poly\.xml$|\.token$|\.key$|\.pem$|(^|/)\.env'; then
+if git diff --cached --name-only | grep -qiE '(^|/)poly\.xml$|\.token$|\.key$|\.pem$|(^|/)\.env|(^|/)\.dev\.vars'; then
   echo "BLOQUEADO: arquivo de chave no commit." >&2
   exit 1
 fi

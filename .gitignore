@@ -10,3 +10,7 @@ chave*
 
 # Cache local da Cloudflare (wrangler dev): nunca entra no repositório nem no site
 .wrangler
+
+# Segredos de teste do wrangler dev: nunca entram no repositório
+.dev.vars
+.dev.vars.*
