@@ -185,10 +185,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* fagulha: abre a documentação */
 .fagulha-bt{display:grid;place-items:center;width:24px;height:22px;margin-left:-4px;border:0;border-radius:6px;background:none;padding:0}
 .fagulha-bt:hover,.fagulha-bt[aria-expanded="true"]{background:rgba(20,20,20,.1)}
-.docs-busca{flex:1;max-width:260px;padding:4px 9px;border-radius:7px;border:1px solid rgba(20,20,20,.18);background:rgba(255,255,255,.7);font:inherit}
-.lista td.pasta-doc{font-family:var(--mono);font-size:11px;opacity:.6}
 .lista tr.doc{cursor:pointer}
-.lista tr.aviso-docs td{white-space:normal;font-size:12px;opacity:.7;padding:10px}
 /* leitor de .md */
 .md-barra{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid rgba(20,20,20,.08);font-size:12px}
 .md-barra .caminho{font-family:var(--mono);font-size:11px;opacity:.6;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

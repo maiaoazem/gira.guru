@@ -385,78 +385,43 @@
     pintar();
   }
 
-  // ---------- fagulha: documentação (.md) do sistema ----------
-  // Os .md públicos vêm direto do repositório gira.guru no GitHub (sempre a versão atual da main).
-  // Os do repositório privado gira-docs passam pelo servidor, se ele tiver acesso.
-  const REPO = 'maiaoazem/gira.guru';
-  const GRUPOS = [
-    ['sistema', 'sistema e documentação'],
-    ['ds', 'design systems'],
-    ['skill', 'skills para IA'],
-    ['privado', 'gira-docs · documentação técnica (privada)'],
-  ];
-  function grupoDoc(c) {
-    if (/(^|\/)SKILL\.md$|\/skills?\/|\/references\//i.test(c)) return 'skill';
-    if (/design-system|-ds[\/.]|regras-ia|\/temas\//i.test(c)) return 'ds';
-    return 'sistema';
-  }
+  // ---------- fagulha: documentação do OS (os .md da pasta os/ do repositório) ----------
+  // A lista vem direto do GitHub: um .md novo em os/ aparece sozinho.
+  const REPO = 'maiaoazem/gira.guru', PASTA_DOCS = 'os/';
   async function listarDocs() {
-    const guardado = JSON.parse(sessionStorage.getItem('gira-os-docs') || 'null');
-    if (guardado && Date.now() - guardado.em < 10 * 60 * 1000) return guardado.docs;
-    const docs = [];
-    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/main?recursive=1`, { headers: { accept: 'application/vnd.github+json' } });
+    const guardado = JSON.parse(sessionStorage.getItem('gira-os-docs2') || 'null');
+    if (guardado && Date.now() - guardado.em < 5 * 60 * 1000) return guardado.docs;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${PASTA_DOCS}?ref=main`, { headers: { accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error('GitHub respondeu ' + r.status);
-    for (const t of (await r.json()).tree || []) if (t.type === 'blob' && /\.md$/i.test(t.path)) docs.push({ fonte: 'publico', caminho: t.path, tamanho: t.size, grupo: grupoDoc(t.path) });
-    let privados = { disponivel: false };
-    try { privados = await api('docs/privados'); } catch (e) {}
-    if (privados.disponivel) for (const a of privados.arquivos) docs.push({ fonte: 'privado', caminho: a.caminho, tamanho: a.tamanho, grupo: 'privado' });
-    else docs.push({ fonte: 'aviso', grupo: 'privado' });
-    sessionStorage.setItem('gira-os-docs', JSON.stringify({ em: Date.now(), docs }));
+    const docs = (await r.json()).filter(t => t.type === 'file' && /\.md$/i.test(t.name)).map(t => ({ caminho: t.path, tamanho: t.size }));
+    sessionStorage.setItem('gira-os-docs2', JSON.stringify({ em: Date.now(), docs }));
     return docs;
   }
   const tamanhoTxt = n => n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
   async function janelaDocs() {
-    const { j, existia, corpo } = janela({ titulo: 'Sistema · documentação', chave: 'docs', largura: 720, altura: 560 });
+    const { existia, corpo } = janela({ titulo: 'gira OS · documentação', chave: 'docs', largura: 520, altura: 360 });
     if (existia) return;
     corpo.innerHTML = '<p class="lista-vazia">Lendo a documentação…</p>';
     let docs;
     try { docs = await listarDocs(); } catch (e) { corpo.innerHTML = `<p class="lista-vazia">Não foi possível ler a lista: ${esc(e.message)}</p>`; return; }
-    const pintar = filtro => {
-      const q = sem(filtro || '');
-      const vis = docs.filter(d => d.fonte === 'aviso' || !q || sem(d.caminho).includes(q));
-      let linhas = '';
-      for (const [g, nome] of GRUPOS) {
-        const doGrupo = vis.filter(d => d.grupo === g).sort((a, b) => coll.compare(a.caminho.split('/').pop(), b.caminho.split('/').pop()) || coll.compare(a.caminho, b.caminho));
-        if (!doGrupo.length) continue;
-        linhas += `<tr class="grupo"><td colspan="4">${esc(nome)}</td></tr>`;
-        for (const d of doGrupo) {
-          if (d.fonte === 'aviso') { linhas += `<tr class="aviso-docs"><td colspan="4">Os documentos técnicos do repositório privado gira-docs ainda não aparecem aqui: o servidor precisa de um token de leitura do GitHub (segredo GIRA_DOCS_TOKEN).</td></tr>`; continue; }
-          const partes = d.caminho.split('/'), arq = partes.pop();
-          linhas += `<tr class="doc" data-fonte="${d.fonte}" data-caminho="${esc(d.caminho)}"><td class="ic">${I.arquivo({ cor: d.grupo === 'ds' ? 'rosa' : d.grupo === 'skill' ? 'roxo' : d.grupo === 'privado' ? 'amarelo' : 'azul', marca: d.grupo === 'ds' ? 'losangos' : d.grupo === 'skill' ? 'avanco' : 'edicao' })}</td>
-            <td>${esc(arq)}</td><td class="pasta-doc">${esc(partes.join('/') || '/')}</td><td class="cod">${tamanhoTxt(d.tamanho || 0)}</td></tr>`;
-        }
-      }
-      const n = vis.filter(d => d.fonte !== 'aviso').length;
-      corpo.querySelector('tbody').innerHTML = linhas || '<tr><td colspan="4" class="lista-vazia">Nada encontrado.</td></tr>';
-      corpo.querySelector('.conta').textContent = `${n} ${n === 1 ? 'arquivo .md' : 'arquivos .md'}`;
-    };
-    corpo.innerHTML = `<div class="jan-barra"><input class="docs-busca" type="search" placeholder="filtrar"><span class="conta"></span></div>
-      <table class="lista"><thead><tr><th class="ic"></th><th>arquivo</th><th>pasta</th><th>tamanho</th></tr></thead><tbody></tbody></table>`;
-    corpo.querySelector('.docs-busca').addEventListener('input', ev => pintar(ev.target.value));
-    corpo.addEventListener('click', ev => { const tr = ev.target.closest('tr.doc'); if (tr) lerDoc(tr.dataset.fonte, tr.dataset.caminho); });
-    pintar('');
+    docs.sort((a, b) => (a.caminho.endsWith('sistema.md') ? -1 : 0) - (b.caminho.endsWith('sistema.md') ? -1 : 0) || coll.compare(a.caminho, b.caminho));
+    corpo.innerHTML = `<div class="jan-barra"><span class="versal">pasta os/</span><span class="conta">${docs.length} ${docs.length === 1 ? 'arquivo .md' : 'arquivos .md'}</span></div>` +
+      (docs.length ? `<table class="lista"><thead><tr><th class="ic"></th><th>arquivo</th><th>tamanho</th></tr></thead><tbody>${docs.map(d =>
+        `<tr class="doc" data-caminho="${esc(d.caminho)}"><td class="ic">${I.arquivo({ cor: 'amarelo', marca: 'edicao' })}</td><td>${esc(d.caminho.split('/').pop())}</td><td class="cod">${tamanhoTxt(d.tamanho || 0)}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="lista-vazia">Nenhum .md na pasta os/ ainda.</p>');
+    corpo.addEventListener('click', ev => { const tr = ev.target.closest('tr.doc'); if (tr) lerDoc(tr.dataset.caminho); });
   }
-  async function lerDoc(fonte, caminho) {
-    const { existia, corpo } = janela({ titulo: caminho.split('/').pop(), chave: 'md:' + fonte + ':' + caminho, largura: 760, altura: 620 });
+  async function lerDoc(caminho) {
+    const { existia, corpo } = janela({ titulo: caminho.split('/').pop(), chave: 'md:' + caminho, largura: 760, altura: 620 });
     if (existia) return;
-    const cru = fonte === 'privado' ? API + 'docs/privado?caminho=' + encodeURIComponent(caminho) : `https://raw.githubusercontent.com/${REPO}/main/${caminho.split('/').map(encodeURIComponent).join('/')}`;
-    const github = fonte === 'privado' ? '' : `https://github.com/${REPO}/blob/main/${caminho.split('/').map(encodeURIComponent).join('/')}`;
-    corpo.innerHTML = `<div class="md-barra"><span class="caminho">${esc(fonte === 'privado' ? 'gira-docs/' + caminho : caminho)}</span>
-      ${github ? `<a class="botao claro" href="${esc(github)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}<button class="botao" type="button" data-baixar>baixar .md</button></div>
+    const enc = caminho.split('/').map(encodeURIComponent).join('/');
+    const cru = `https://raw.githubusercontent.com/${REPO}/main/${enc}`, github = `https://github.com/${REPO}/blob/main/${enc}`;
+    corpo.innerHTML = `<div class="md-barra"><span class="caminho">${esc(caminho)}</span>
+      <a class="botao claro" href="${esc(github)}" target="_blank" rel="noopener">GitHub ↗</a><button class="botao" type="button" data-baixar>baixar .md</button></div>
       <article class="md"><p class="lista-vazia">Abrindo…</p></article>`;
     let texto = '';
     try {
-      const r = await fetch(cru, { cache: 'no-store', credentials: fonte === 'privado' ? 'same-origin' : 'omit' });
+      const r = await fetch(cru, { cache: 'no-store', credentials: 'omit' });
       if (!r.ok) throw new Error('erro ' + r.status);
       texto = await r.text();
       corpo.querySelector('.md').innerHTML = markdown(texto);

@@ -441,12 +441,10 @@ async function apiRoteiros(request, env, url) {
 //   POST /api/os/apps   {upsert:[…], remove:[ids]}   -> apps do dock e seus ícones
 //   POST /api/os/fundo  {tipo:'url', url} | {tipo:'upload', imagem:dataURL} | {tipo:'padrao'}
 //   GET  /api/os/fundo/imagem               -> a imagem subida
-//   GET  /api/os/docs/privados, /api/os/docs/privado?caminho=  -> .md do gira-docs (se houver GIRA_DOCS_TOKEN)
 const OS_SESSAO_MS = 12 * 60 * 60 * 1000;
 const OS_COOKIE = 'gira_os';
 const OS_PASTA_CSV = 'pasta-2026';
 const OS_CSV_REPO = 'https://raw.githubusercontent.com/maiaoazem/gira.guru/main/lab/itens.csv';
-const OS_DOCS_PRIVADOS = 'maiaoazem/gira-docs';
 const OS_FUNDO_MAX = 1900000; // limite de linha do D1 é 2 MB
 let osSchemaPronto = false;
 
@@ -633,27 +631,6 @@ async function apiOS(request, env, url) {
       } else fundo = { tipo: 'padrao' };
       await env.DB.prepare("INSERT OR REPLACE INTO os_config (chave, valor, atualizado) VALUES ('fundo', ?, ?)").bind(JSON.stringify(fundo), agora).run();
       return slidesJson({ ok: true, fundo });
-    }
-
-    // documentação privada (repo maiaoazem/gira-docs): só aparece se o Worker tiver o segredo GIRA_DOCS_TOKEN
-    // (token do GitHub só de leitura, só desse repositório). Os .md públicos o navegador lê direto do GitHub.
-    if (request.method === 'GET' && (rota === 'docs/privados' || rota === 'docs/privado')) {
-      if (!env.GIRA_DOCS_TOKEN) return slidesJson({ disponivel: false });
-      const gh = (caminho, aceita) => fetch('https://api.github.com/repos/' + OS_DOCS_PRIVADOS + caminho, { headers: {
-        'user-agent': 'gira-os', 'accept': aceita || 'application/vnd.github+json', 'authorization': 'Bearer ' + env.GIRA_DOCS_TOKEN, 'x-github-api-version': '2022-11-28',
-      } });
-      if (rota === 'docs/privados') {
-        const r = await gh('/git/trees/HEAD?recursive=1');
-        if (!r.ok) return slidesJson({ disponivel: false, erro: 'GitHub respondeu ' + r.status });
-        const arvore = await r.json();
-        const arquivos = (arvore.tree || []).filter(t => t.type === 'blob' && /\.md$/i.test(t.path)).map(t => ({ caminho: t.path, tamanho: t.size }));
-        return slidesJson({ disponivel: true, repo: OS_DOCS_PRIVADOS, arquivos });
-      }
-      const caminho = url.searchParams.get('caminho') || '';
-      if (!/^[\w\-. /]+\.md$/i.test(caminho) || caminho.includes('..')) return slidesJson({ erro: 'caminho inválido' }, 400);
-      const r = await gh('/contents/' + caminho.split('/').map(encodeURIComponent).join('/'), 'application/vnd.github.raw');
-      if (!r.ok) return slidesJson({ erro: 'GitHub respondeu ' + r.status }, 502);
-      return new Response(await r.text(), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' } });
     }
 
     if (request.method === 'GET' && rota === 'fundo/imagem') {
