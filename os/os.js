@@ -65,7 +65,6 @@
   function relogio() {
     const agora = Date.now();
     $('#relogio').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hora(agora);
-    $('#sessao').textContent = E.expira ? 'sessão até ' + hora(E.expira) : '';
     if (E.expira && agora > E.expira && !$('#os').hidden) { fecharTudo(); pedirSenha('A sessão expirou. Entre de novo.'); }
   }
   setInterval(relogio, 20000);
