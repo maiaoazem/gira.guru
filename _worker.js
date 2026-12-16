@@ -12,6 +12,7 @@ export default {
     if (url.pathname === '/api/link' && !SUBDOMINIOS[url.hostname]) return lerLink(request, url);
     if (url.pathname === '/api/imagem' && !SUBDOMINIOS[url.hostname]) return imagemExterna(request, url);
     if (url.pathname.startsWith('/api/slides/') && !SUBDOMINIOS[url.hostname]) return apiSlides(request, env, url);
+    if (url.pathname.startsWith('/api/roteiros/') && !SUBDOMINIOS[url.hostname]) return apiRoteiros(request, env, url);
     const pasta = SUBDOMINIOS[url.hostname];
     if (!pasta) return env.ASSETS.fetch(request);
 
@@ -359,4 +360,68 @@ async function slidesPacote(db, n) {
   const temasUsados = [n.theme, ...Object.values(slides).map(s => s.theme)].filter(Boolean);
   const themes = await pegar('slides_temas', temasUsados);
   return { schema: 'gira-slides', version: 1, kind: 'narrative', themes, slides, collections, narratives: { [n.id]: n } };
+}
+
+// Banco do editor de roteiro (/lab/roteiros/) no mesmo D1 (gira-dados), com a mesma chave de edição.
+// Cada roteiro e cada versão é guardado como um documento JSON (coluna dados), no formato do editor.
+// Tudo pede a chave:
+//   GET  /api/roteiros/ping                     -> confere a chave
+//   GET  /api/roteiros/estado                   -> { scripts: {id: roteiro}, versions: {id: versão} }
+//   POST /api/roteiros/sync  {upsert, remove}   -> grava só o que mudou (scripts, versions)
+const ROTEIROS_TABELAS = { scripts: 'roteiros_roteiros', versions: 'roteiros_versoes' };
+let roteirosSchemaPronto = false;
+
+async function roteirosSchema(db) {
+  if (roteirosSchemaPronto) return;
+  await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS roteiros_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS roteiros_versoes (id TEXT PRIMARY KEY, roteiro TEXT, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+  ]);
+  roteirosSchemaPronto = true;
+}
+
+async function apiRoteiros(request, env, url) {
+  if (!env.DB) return slidesJson({ erro: 'banco não ligado ao Worker' }, 503);
+  if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+  if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
+  const rota = url.pathname.slice('/api/roteiros/'.length).replace(/\/+$/, '');
+  try {
+    await roteirosSchema(env.DB);
+
+    if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true });
+
+    if (request.method === 'GET' && rota === 'estado') {
+      const out = { schema: 'gira-roteiro-banco', version: 1, scripts: {}, versions: {} };
+      for (const [tipo, tabela] of Object.entries(ROTEIROS_TABELAS)) {
+        const { results } = await env.DB.prepare(`SELECT id, dados FROM ${tabela}`).all();
+        for (const r of results) out[tipo][r.id] = JSON.parse(r.dados);
+      }
+      return slidesJson(out);
+    }
+
+    if (request.method === 'POST' && rota === 'sync') {
+      const corpo = await request.json();
+      const agora = new Date().toISOString();
+      const ops = [];
+      for (const [id, dados] of Object.entries((corpo.upsert || {}).scripts || {})) {
+        if (!slidesIdOk(id) || !dados || typeof dados !== 'object' || !Array.isArray(dados.blocks)) continue;
+        ops.push(env.DB.prepare('INSERT INTO roteiros_roteiros (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado').bind(id, JSON.stringify({ ...dados, id }), agora));
+      }
+      for (const [id, dados] of Object.entries((corpo.upsert || {}).versions || {})) {
+        if (!slidesIdOk(id) || !dados || typeof dados !== 'object' || !slidesIdOk(dados.sid || '')) continue;
+        ops.push(env.DB.prepare('INSERT INTO roteiros_versoes (id, roteiro, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET roteiro = excluded.roteiro, dados = excluded.dados, atualizado = excluded.atualizado').bind(id, dados.sid, JSON.stringify({ ...dados, id }), agora));
+      }
+      for (const id of (corpo.remove || {}).scripts || []) if (slidesIdOk(id)) {
+        ops.push(env.DB.prepare('DELETE FROM roteiros_roteiros WHERE id = ?').bind(id));
+        ops.push(env.DB.prepare('DELETE FROM roteiros_versoes WHERE roteiro = ?').bind(id));
+      }
+      for (const id of (corpo.remove || {}).versions || []) if (slidesIdOk(id)) ops.push(env.DB.prepare('DELETE FROM roteiros_versoes WHERE id = ?').bind(id));
+      for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
+      return slidesJson({ ok: true, gravados: ops.length, em: agora });
+    }
+
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    return slidesJson({ erro: 'falha no banco: ' + (e && e.message || e) }, 500);
+  }
 }

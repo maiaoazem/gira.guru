@@ -432,6 +432,7 @@ kbd{border-color:#141414}
 .cvprev .cvt{padding-top:32%;text-transform:uppercase;text-decoration:underline;font-weight:700}
 .cvprev .cvc{margin-top:2em}.cvprev .cva{margin-top:1em}
 .cvprev .cvk{position:absolute;left:15%;bottom:9%;text-align:left;white-space:pre-wrap}
+@media (max-width:1440px){.menus{flex-wrap:nowrap;gap:3px}.menus .rb{padding:7px 11px}}
 @media (max-width:1240px){.brand .logo,.brand .app{display:none}.tl,.menus{max-width:calc(50% - 110px)}}
 @media (max-width:1000px){.save span{display:none}.brand{display:none}.tl,.menus{max-width:none}}
 @media (max-width:700px){.menus .rb{padding:7px 10px;font-size:13px}.tl{flex-basis:100%}.top{flex-wrap:wrap}.menus{flex-basis:100%;justify-content:flex-start}}
@@ -821,7 +822,7 @@ function snapshotDoc(){flush();DOC.blocks=readDOM();DOC.s=S;return DOC}
 async function saveDoc(){clearTimeout(saveT);if(!DOC||isSample)return;snapshotDoc();DOC.updated=Date.now();store.scripts[DOC.id]=DOC;store.cur=DOC.id;dirty=false;
   const vs=store.versions.filter(v=>v.sid===DOC.id);const last=vs.reduce((m,v)=>Math.max(m,v.at),0);
   if(Date.now()-last>10*60*1000){const lk=vs.sort((p,q)=>q.at-p.at)[0];if(!lk||JSON.stringify(lk.blocks)!==JSON.stringify(DOC.blocks))makeVersion('auto',vs.length?L('Autossalva','Autosaved'):L('Primeiro rascunho salvo','First draft saved'),true)}
-  saveLocal();if(!db){setSave('ok',L('salvo neste navegador','saved in this browser'));return}
+  saveLocal();if(BK.ok){enviarLogo();return}if(!db){setSave('ok',L('salvo neste navegador','saved in this browser'));return}
   try{await cloudSet(sPath(DOC.id),JSON.parse(JSON.stringify(DOC)));setSave('ok',L('salvo na sua conta','saved to your account'))}catch(e){setSave('err',L('salvo só neste navegador','saved in this browser only'))}}
 function makeVersion(kind,name,noSave){snapshotDoc();const pgs=exactLayout(DOC.blocks,annotate(DOC.blocks,S),S).length;
   const v={id:uid(),sid:DOC.id,name:name||L('Versão sem nome','Untitled version'),kind,at:Date.now(),words:DOC.blocks.reduce((p,b)=>p+(b.x.match(/\S+/g)||[]).length,0),pages:pgs,blocks:JSON.parse(JSON.stringify(DOC.blocks))};
@@ -847,6 +848,54 @@ function loadIntoEditor(){$('#title').value=DOC.title||'';render(DOC.blocks.leng
 function startNew(blocks,meta,silent){if(DOC&&!isSample&&dirty)saveDoc();DOC=newDoc(blocks||[{id:uid(),t:'scene',x:''}],meta);S=DOC.s;isSample=false;$('#sampleNote').hidden=true;
   store.scripts[DOC.id]=DOC;store.cur=DOC.id;loadIntoEditor();saveDoc();if(!silent)toast(L('Novo roteiro aberto','New script opened'))}
 
+/* ---------- banco do site (Cloudflare D1 gira-dados, só em gira.guru) ----------
+   O navegador continua sendo a cópia de trabalho; o banco recebe só o que mudou e é de onde tudo volta
+   em outro computador. A chave de edição (a mesma do criador de slides) fica só neste navegador. */
+const BANCO_SITE=/(^|\.)gira\.guru$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)&&!(window.claude&&window.claude.use);
+const API_R='/api/roteiros',LS_SYNC=LS+'-banco';
+const BK={chave:'',ok:false,sync:{},enviando:false,pendente:false,t:null};
+try{const k=localStorage.getItem('gira-roteiro-chave');BK.chave=k==='-'?'':(k||localStorage.getItem('gira-slides-chave')||'');BK.sync=JSON.parse(localStorage.getItem(LS_SYNC)||'{}')}catch(e){}
+async function bapi(path,opts={}){const r=await fetch(API_R+path,{...opts,cache:'no-store',headers:{'content-type':'application/json',Authorization:'Bearer '+BK.chave}});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.erro||'erro '+r.status);e.status=r.status;throw e}return j}
+const hashTxt=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+t.length};
+function retrato(){const m={};Object.values(store.scripts).forEach(d=>m['scripts:'+d.id]=hashTxt(JSON.stringify(d)));store.versions.forEach(v=>m['versions:'+v.id]=hashTxt(JSON.stringify(v)));return m}
+const salvarSync=()=>{try{localStorage.setItem(LS_SYNC,JSON.stringify(BK.sync))}catch(e){}};
+const bankMsg=()=>L('salvo no banco do site','saved to the site database');
+const bankErr=e=>e.status===401?L('banco: chave inválida','database: invalid key'):L('banco fora do ar · salvo neste navegador','database unreachable · saved in this browser');
+async function enviarBanco(){if(!BK.ok)return;if(BK.enviando){BK.pendente=true;return}BK.enviando=true;
+  try{const novo=retrato();const lotes=[];let at=null,tam=0,n=0;
+    const novoLote=()=>{at={upsert:{scripts:{},versions:{}},remove:{scripts:[],versions:[]}};tam=0;n=0};novoLote();
+    const fecha=()=>{lotes.push(at);novoLote()};
+    const por=(tipo,id,o)=>{const k=tipo+':'+id;if(BK.sync[k]===novo[k])return;const t=JSON.stringify(o).length;if(tam&&tam+t>1500000)fecha();at.upsert[tipo][id]=o;tam+=t;n++};
+    Object.values(store.scripts).forEach(d=>por('scripts',d.id,d));store.versions.forEach(v=>por('versions',v.id,v));
+    Object.keys(BK.sync).forEach(k=>{if(!(k in novo)){const i=k.indexOf(':');(at.remove[k.slice(0,i)]||[]).push(k.slice(i+1));n++}});
+    if(n)fecha();
+    for(let i=0;i<lotes.length;i++){setSave('busy',lotes.length>1?L('enviando ao banco ','sending to the database ')+(i+1)+'/'+lotes.length:L('enviando ao banco…','sending to the database…'));
+      await bapi('/sync',{method:'POST',body:JSON.stringify(lotes[i])});
+      ['scripts','versions'].forEach(t=>{Object.keys(lotes[i].upsert[t]).forEach(id=>BK.sync[t+':'+id]=novo[t+':'+id]);lotes[i].remove[t].forEach(id=>delete BK.sync[t+':'+id])})}
+    salvarSync();setSave('ok',bankMsg())}
+  catch(e){setSave('err',bankErr(e));if(e.status===401)BK.ok=false}
+  finally{BK.enviando=false;if(BK.pendente){BK.pendente=false;setTimeout(enviarBanco,400)}}}
+const enviarLogo=()=>{clearTimeout(BK.t);BK.t=setTimeout(enviarBanco,1200)};
+// junta o banco com este navegador: vale o mais recente de cada roteiro; o que foi apagado em outro computador sai daqui
+async function puxarBanco(){setSave('busy',L('lendo o banco…','reading the database…'));const j=await bapi('/estado');const rs=j.scripts||{},rv=j.versions||{};let reopen=false,apagouAberto=false;
+  Object.values(rs).forEach(r=>{const l=store.scripts[r.id];if(!l||(r.updated||0)>(l.updated||0)){store.scripts[r.id]=r;if(DOC&&DOC.id===r.id&&!dirty)reopen=true}});
+  Object.keys(store.scripts).forEach(id=>{if(!rs[id]&&BK.sync['scripts:'+id]){delete store.scripts[id];delete BK.sync['scripts:'+id];store.versions=store.versions.filter(v=>v.sid!==id);if(DOC&&DOC.id===id)apagouAberto=true}});
+  const temV=new Set(store.versions.map(v=>v.id));Object.values(rv).forEach(v=>{if(!temV.has(v.id))store.versions.push(v)});
+  store.versions=store.versions.filter(v=>{if(!rv[v.id]&&BK.sync['versions:'+v.id]){delete BK.sync['versions:'+v.id];return false}return true});
+  const agora=retrato();Object.values(rs).forEach(r=>{const k='scripts:'+r.id;if(store.scripts[r.id]&&agora[k]===hashTxt(JSON.stringify(r)))BK.sync[k]=agora[k]});
+  Object.values(rv).forEach(v=>{const k='versions:'+v.id;if(agora[k]===hashTxt(JSON.stringify(v)))BK.sync[k]=agora[k]});
+  salvarSync();saveLocal();
+  const recente=()=>Object.values(store.scripts).sort((p,q)=>(q.updated||0)-(p.updated||0))[0];
+  if((isSample||apagouAberto)&&recente())openDoc(recente().id);else if(apagouAberto)startNew(null,null,true);else if(reopen)openDoc(DOC.id);
+  if(panel==='scripts')pScripts()}
+async function abrirBanco(){if(!BANCO_SITE||!BK.chave)return;try{await bapi('/ping');BK.ok=true;await puxarBanco();await enviarBanco();setSave('ok',bankMsg())}
+  catch(e){BK.ok=false;setSave('err',bankErr(e))}}
+async function conectarBanco(k){BK.chave=String(k||'').trim();if(!BK.chave)return;try{await bapi('/ping')}catch(e){BK.chave='';return toast(e.status===401?L('Chave inválida','Invalid key'):L('Não deu para falar com o banco: ','Could not reach the database: ')+e.message)}
+  try{localStorage.setItem('gira-roteiro-chave',BK.chave)}catch(e){}BK.ok=true;if(DOC&&!isSample&&dirty)await saveDoc();
+  try{await puxarBanco();await enviarBanco();toast(L('Banco conectado. Os roteiros deste navegador e os do banco foram juntados.','Database connected. Scripts from this browser and the database were merged.'))}catch(e){setSave('err',bankErr(e));toast(e.message)}if(panel==='scripts')pScripts()}
+function desconectarBanco(){try{localStorage.setItem('gira-roteiro-chave','-')}catch(e){}BK.chave='';BK.ok=false;setSave('ok',L('salvo neste navegador','saved in this browser'));toast(L('Banco desligado neste navegador. Os roteiros continuam aqui e no banco.','Database disconnected in this browser. Scripts stay here and in the database.'));if(panel==='scripts')pScripts()}
+
 /* ---------- panels ---------- */
 const drawer=$('#drawer');let panel=null;
 const LEFT={scripts:1,cover:1};
@@ -862,10 +911,14 @@ function pScripts(){const list=Object.values(store.scripts).sort((p,q)=>q.update
   body(L('Roteiros','Scripts'),'<div class="row"><button class="btn red" id="pNew">'+L('Novo roteiro','New script')+'</button><button class="btn ghost" id="pDup"'+(isSample?' disabled':'')+'>'+L('Duplicar este','Duplicate this one')+'</button></div>'+
   (isSample?'<p class="note">'+L('O roteiro aberto é um exemplo. Ele passa a ser salvo assim que você escrever nele.','The open script is a sample. It is saved as soon as you write in it.')+'</p>':'')+
   '<h3>'+L('Seus roteiros','Your scripts')+'</h3>'+(list.length?'<ul class="list">'+list.map(d=>'<li class="'+(DOC&&d.id===DOC.id?'cur':'')+'"><span class="nm">'+esc(d.title||L('Roteiro sem título','Untitled script'))+'</span><span class="mt">'+L('editado ','edited ')+when(d.updated)+'</span><span class="ac"><button class="btn ghost" data-open="'+esc(d.id)+'">'+L('Abrir','Open')+'</button><button class="btn ghost" data-del="'+esc(d.id)+'">'+L('Excluir','Delete')+'</button></span></li>').join('')+'</ul>':'<p class="note">'+L('Nenhum roteiro salvo ainda.','No saved scripts yet.')+'</p>')+
-  '<p class="note">'+(db?L('Os roteiros ficam na sua conta e aparecem em qualquer aparelho.','Scripts are kept in your account and show up on any device.'):L('Os roteiros ficam guardados neste navegador. Exporte em Fountain para ter uma cópia.','Scripts are kept in this browser. Export to Fountain to keep a copy.'))+'</p>');
+  (BANCO_SITE?'<h3>'+L('Banco do site','Site database')+'</h3>'+(BK.ok?'<p class="note">'+L('Conectado ao banco gira-dados. Cada mudança vai para o banco, e os roteiros aparecem em qualquer computador com a chave.','Connected to the gira-dados database. Every change goes to the database, and scripts show up on any computer with the key.')+'</p><div class="row"><button class="btn ghost" id="bkUp">'+L('Enviar agora','Send now')+'</button><button class="btn ghost" id="bkDown">'+L('Trazer do banco','Bring from database')+'</button><button class="btn ghost" id="bkOff">'+L('Desconectar deste navegador','Disconnect this browser')+'</button></div>'
+   :'<p class="note">'+L('Com a chave de edição (a mesma do criador de slides), os roteiros vão para o banco do site e aparecem em qualquer computador. Sem ela, ficam só neste navegador.','With the edit key (the same as the slide creator), scripts go to the site database and show up on any computer. Without it, they stay in this browser only.')+'</p><div class="row"><input class="in" id="bkKey" type="password" autocomplete="off" placeholder="'+L('chave de edição','edit key')+'"><button class="btn red" id="bkOn">'+L('Conectar','Connect')+'</button></div>')
+   :'<p class="note">'+(db?L('Os roteiros ficam na sua conta e aparecem em qualquer aparelho.','Scripts are kept in your account and show up on any device.'):L('Os roteiros ficam guardados neste navegador. Exporte em Fountain para ter uma cópia.','Scripts are kept in this browser. Export to Fountain to keep a copy.'))+'</p>'));
+  if($('#bkOn')){$('#bkOn').onclick=()=>conectarBanco($('#bkKey').value);$('#bkKey').onkeydown=e=>{if(e.key==='Enter')$('#bkOn').click()}}
+  if($('#bkUp')){$('#bkUp').onclick=()=>enviarBanco();$('#bkDown').onclick=()=>puxarBanco().then(()=>{setSave('ok',bankMsg());toast(L('Banco lido','Database read'))}).catch(e=>toast(e.message));$('#bkOff').onclick=desconectarBanco}
   $('#pNew').onclick=()=>{startNew();closePanel()};$('#pDup').onclick=()=>{snapshotDoc();const c=JSON.parse(JSON.stringify(DOC));startNew(c.blocks,{title:(c.title||L('Roteiro','Script'))+L(' (cópia)',' (copy)'),author:c.author,credit:c.credit,contact:c.contact});closePanel()};
   $$('[data-open]').forEach(b=>b.onclick=()=>{openDoc(b.dataset.open);closePanel()});
-  $$('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.armed){const id=b.dataset.del;delete store.scripts[id];store.versions=store.versions.filter(v=>{if(v.sid===id){if(db)cloudDel(vPath(v.id));return false}return true});if(db)cloudDel(sPath(id));saveLocal();
+  $$('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.armed){const id=b.dataset.del;delete store.scripts[id];store.versions=store.versions.filter(v=>{if(v.sid===id){if(db)cloudDel(vPath(v.id));return false}return true});if(db)cloudDel(sPath(id));saveLocal();if(BK.ok)enviarLogo();
       if(DOC&&DOC.id===id){const r=Object.values(store.scripts).sort((p,q)=>q.updated-p.updated)[0];if(r)openDoc(r.id);else startNew(null,null,true)}pScripts();toast(L('Roteiro excluído','Script deleted'))}
     else{b.dataset.armed=1;b.textContent=L('Confirmar','Confirm');b.classList.add('red')}})}
 function pVersions(){const vs=store.versions.filter(v=>DOC&&v.sid===DOC.id).sort((p,q)=>q.at-p.at);const opts='<option value="cur">'+L('Texto atual','Current text')+'</option>'+vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+' · '+when(v.at)+'</option>').join('');
@@ -1038,7 +1091,7 @@ function applyLang(){document.documentElement.lang=LANG==='en'?'en':'pt-BR';ed.s
   $$('[data-tx]').forEach(e=>e.textContent=pick(e.dataset.tx));$$('[data-tt]').forEach(e=>e.title=pick(e.dataset.tt));$$('[data-al]').forEach(e=>e.setAttribute('aria-label',pick(e.dataset.al)));$$('[data-tp]').forEach(e=>e.placeholder=pick(e.dataset.tp));
   $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
   fillType();$$(':scope>.b',ed).forEach(e=>e.dataset.ph=tph(e.dataset.t));lastSig='';
-  const sv=$('#save');if(sv&&!sv.classList.contains('busy')&&!sv.classList.contains('err'))sv.lastElementChild.textContent=db?L('salvo na sua conta','saved to your account'):L('salvo neste navegador','saved in this browser');}
+  const sv=$('#save');if(sv&&!sv.classList.contains('busy')&&!sv.classList.contains('err'))sv.lastElementChild.textContent=BK.ok?bankMsg():db?L('salvo na sua conta','saved to your account'):L('salvo neste navegador','saved in this browser');}
 function setLang(l){if(l===LANG)return;LANG=l;try{localStorage.setItem('lab-lang',l)}catch(e){}store.ui.lang=l;saveLocal();applyLang();
   if(isSample){loadSample()}else{layoutNow();exactNow()}syncUI();if(panel)openPanel(panel)}
 $$('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
@@ -1053,7 +1106,7 @@ const zo=$('#zoom');if(![...zo.options].some(o=>+o.value===z)){const o=document.
 if(store.ui.nav===false||(store.ui.nav==null&&innerWidth<900))toggleNav(false);
 if(store.cur&&store.scripts[store.cur])openDoc(store.cur);
 else loadSample();
-initCloud();
+initCloud();abrirBanco();
 addEventListener('beforeunload',()=>{if(dirty)saveDoc()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)saveDoc()});
 }
