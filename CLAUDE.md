@@ -14,9 +14,9 @@ Histórico: GitLab `laboratelie-group/site2028` (8 a 26 nov. 2026); antes, GitHu
 - Nunca colocar chaves, tokens ou senhas em arquivos do repositório nem na conversa. O repositório é público: tudo nele, inclusive o histórico, pode ser lido por qualquer pessoa.
 - `.gitignore` ignora `poly.xml`, `.env`, `.wrangler` e outros arquivos de chave ou cache; `.assetsignore` impede que sejam publicados no site.
 
-## Documentação para IA (`docs/`)
+## Documentação para IA (privada)
 
-Antes de mexer no banco (D1), no `_worker.js` ou no criador de slides, ler `docs/README.md` e o doc da área. Toda mudança de comportamento, esquema, rota ou chave de armazenamento atualiza o doc correspondente no mesmo commit. `docs/` é público no GitHub (não sai no site): nunca escrever ali segredos nem falhas ainda abertas.
+A documentação técnica (banco D1, Worker, segurança, criador de slides, como documentar sistemas novos) fica no repositório PRIVADO `maiaoazem/gira-docs`, não aqui. Antes de mexer no banco, no `_worker.js` ou no criador de slides, ler `banco.md` e o doc do sistema lá. Mudou o código, atualiza o doc no mesmo trabalho. Nunca escrever neste repositório (público) arquitetura de segurança, falhas abertas ou segredos.
 
 ## Lab aberto (`/lab`)
 
