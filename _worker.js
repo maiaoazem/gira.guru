@@ -13,6 +13,8 @@ export default {
     if (url.pathname === '/api/imagem' && !SUBDOMINIOS[url.hostname]) return imagemExterna(request, url);
     if (url.pathname.startsWith('/api/slides/') && !SUBDOMINIOS[url.hostname]) return apiSlides(request, env, url);
     if (url.pathname.startsWith('/api/roteiros/') && !SUBDOMINIOS[url.hostname]) return apiRoteiros(request, env, url);
+    if (url.pathname.startsWith('/api/os/') && !SUBDOMINIOS[url.hostname]) return apiOS(request, env, url);
+    if ((url.pathname === '/OS' || url.pathname === '/OS/' || url.pathname === '/os') && !SUBDOMINIOS[url.hostname]) return Response.redirect(url.origin + '/os/' + url.search, 301);
     const pasta = SUBDOMINIOS[url.hostname];
     if (!pasta) return env.ASSETS.fetch(request);
 
@@ -418,6 +420,225 @@ async function apiRoteiros(request, env, url) {
       for (const id of (corpo.remove || {}).versions || []) if (slidesIdOk(id)) ops.push(env.DB.prepare('DELETE FROM roteiros_versoes WHERE id = ?').bind(id));
       for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
       return slidesJson({ ok: true, gravados: ops.length, em: agora });
+    }
+
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    return slidesJson({ erro: 'falha no banco: ' + (e && e.message || e) }, 500);
+  }
+}
+
+// gira OS (/os/, também /OS): área de trabalho da gira no mesmo D1 (gira-dados).
+// Entrar pede a chave de edição (segredo EDITOR_CHAVE, a "senha do banco"). O servidor confere a chave
+// e devolve só um cookie de sessão assinado (HttpOnly, Secure, SameSite=Strict, caminho /api/os):
+// a chave nunca fica no navegador. A sessão vale 12 horas e some ao fechar o navegador.
+// Trocar a EDITOR_CHAVE derruba todas as sessões abertas.
+//   POST /api/os/entrar  {senha}            -> abre a sessão (cookie)
+//   POST /api/os/sair                       -> fecha a sessão
+//   GET  /api/os/sessao                     -> { ok, expira }
+//   GET  /api/os/estado                     -> { itens, apps, fundo } (puxa o lab/itens.csv para a pasta 2026)
+//   POST /api/os/itens  {upsert:[…], remove:[ids]}   -> arquivos e pastas
+//   POST /api/os/apps   {upsert:[…], remove:[ids]}   -> apps do dock e seus ícones
+//   POST /api/os/fundo  {tipo:'url', url} | {tipo:'upload', imagem:dataURL} | {tipo:'padrao'}
+//   GET  /api/os/fundo/imagem               -> a imagem subida
+const OS_SESSAO_MS = 12 * 60 * 60 * 1000;
+const OS_COOKIE = 'gira_os';
+const OS_PASTA_CSV = 'pasta-2026';
+const OS_CSV_REPO = 'https://raw.githubusercontent.com/maiaoazem/gira.guru/main/lab/itens.csv';
+const OS_FUNDO_MAX = 1900000; // limite de linha do D1 é 2 MB
+let osSchemaPronto = false;
+
+async function osSchema(db) {
+  if (osSchemaPronto) return;
+  await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS os_itens (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS os_apps (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS os_config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+  ]);
+  osSchemaPronto = true;
+}
+
+const osB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const osDeB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function osChaveSessao(env) {
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gira-os-sessao:' + env.EDITOR_CHAVE));
+  return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+async function osNovaSessao(env) {
+  const expira = Date.now() + OS_SESSAO_MS;
+  const nonce = osB64(crypto.getRandomValues(new Uint8Array(12)));
+  const corpo = `${expira}.${nonce}`;
+  const sig = await crypto.subtle.sign('HMAC', await osChaveSessao(env), new TextEncoder().encode(corpo));
+  return { token: `${corpo}.${osB64(sig)}`, expira };
+}
+
+async function osSessao(request, env) {
+  const cookie = request.headers.get('Cookie') || '';
+  const m = cookie.match(new RegExp('(?:^|;\\s*)' + OS_COOKIE + '=([^;]+)'));
+  if (!m) return null;
+  const partes = m[1].split('.');
+  if (partes.length !== 3) return null;
+  const expira = Number(partes[0]);
+  if (!Number.isFinite(expira) || expira < Date.now() || expira > Date.now() + OS_SESSAO_MS + 60000) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await osChaveSessao(env), osDeB64(partes[2]), new TextEncoder().encode(`${partes[0]}.${partes[1]}`));
+    return ok ? { expira } : null;
+  } catch (e) { return null; }
+}
+
+const osCookie = (valor, apagar) => `${OS_COOKIE}=${valor}; Path=/api/os; HttpOnly; Secure; SameSite=Strict` + (apagar ? '; Max-Age=0' : '');
+
+async function osSenhaOk(dada, env) {
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([crypto.subtle.digest('SHA-256', enc.encode(env.EDITOR_CHAVE)), crypto.subtle.digest('SHA-256', enc.encode(dada))]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
+function osUrlOk(u, aceitaCaminho) {
+  if (typeof u !== 'string' || !u || u.length > 2000 || /[\s"'\\<>]/.test(u)) return false;
+  if (aceitaCaminho && /^\/(?!\/)/.test(u)) return true;
+  try { return /^https?:$/.test(new URL(u).protocol); } catch (e) { return false; }
+}
+
+// apps que já existem na gira: entram no dock na primeira vez
+const OS_APPS_INICIAIS = [
+  { id: 'app-slides', nome: 'Slides', url: '/lab/slides/', ordem: 1,
+    icone: { fundo: 'tinta', cor: 'rosa', forma: 'quadrado', arranjo: 'empilhado', estilo: 'solido', transparencia: true } },
+  { id: 'app-roteiros', nome: 'Roteiros', url: '/lab/roteiros/', ordem: 2,
+    icone: { fundo: 'amarelo', cor: 'tinta', forma: 'quadrado+circulo', arranjo: 'par', estilo: 'contorno', transparencia: true } },
+];
+
+// lab/itens.csv -> arquivos da pasta 2026
+async function osLerCSV(env, url) {
+  let txt = '';
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL('/lab/itens.csv', url)));
+    if (r.ok && !(r.headers.get('content-type') || '').includes('html')) txt = await r.text();
+  } catch (e) {}
+  if (!txt) { try { txt = await lerTexto(OS_CSV_REPO); } catch (e) { return null; } }
+  if (txt.charCodeAt(0) === 0xfeff) txt = txt.slice(1);
+  const sep = (txt.split('\n')[0].match(/;/g) || []).length > (txt.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  const linhas = lerCSV(sep === ',' ? txt : txt.replace(/;/g, ',')).filter(l => l.some(c => c.trim()));
+  const cab = (linhas.shift() || []).map(c => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
+  const col = n => cab.indexOf(n);
+  const v = (l, n) => { const i = col(n); const x = i >= 0 ? (l[i] || '').trim() : ''; return x === '-' ? '' : x; };
+  return linhas.filter(l => v(l, '#')).map(l => ({
+    id: 'csv-' + v(l, '#').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 70),
+    codigo: v(l, '#'), nome: v(l, 'titulo') || v(l, '#'), categoria: v(l, 'categoria'), fase: v(l, 'fase'),
+    descricao: v(l, 'descricao'), subtitulo: v(l, 'subtitulo'), reconhecimentos: v(l, 'reconhecimentos'),
+    link: osUrlOk(v(l, 'link'), true) ? v(l, 'link') : '',
+    imagem: v(l, 'imagem') ? (/^https?:\/\//i.test(v(l, 'imagem')) ? v(l, 'imagem') : '/lab/images/' + v(l, 'imagem').replace(/^\/+/, '')) : '',
+  }));
+}
+
+async function osSincronizarCSV(env, url, itens, agora) {
+  const ops = [];
+  if (!itens[OS_PASTA_CSV]) {
+    itens[OS_PASTA_CSV] = { id: OS_PASTA_CSV, tipo: 'pasta', nome: '2026', pai: null, x: 0.06, y: 0.12, cor: 'tinta', folhas: 'verde', origem: 'csv' };
+    ops.push(['os_itens', itens[OS_PASTA_CSV]]);
+  }
+  const linhas = await osLerCSV(env, url);
+  if (!linhas) return ops;
+  for (const l of linhas) {
+    const antigo = itens[l.id];
+    const meta = { tipo: 'arquivo', ext: 'link', origem: 'csv', ...l };
+    if (!antigo) { itens[l.id] = { ...meta, pai: OS_PASTA_CSV }; ops.push(['os_itens', itens[l.id]]); continue; }
+    const mudou = Object.keys(meta).some(k => (antigo[k] || '') !== (meta[k] || ''));
+    if (mudou) { itens[l.id] = { ...antigo, ...meta }; ops.push(['os_itens', itens[l.id]]); }
+  }
+  return ops;
+}
+
+async function apiOS(request, env, url) {
+  if (!env.DB) return slidesJson({ erro: 'banco não ligado ao Worker' }, 503);
+  if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+  const rota = url.pathname.slice('/api/os/'.length).replace(/\/+$/, '');
+  // escrita só do próprio site (o cookie já é SameSite=Strict; isto é uma segunda trava)
+  if (request.method === 'POST') {
+    const origem = request.headers.get('Origin');
+    if (origem && origem !== url.origin) return slidesJson({ erro: 'origem não permitida' }, 403);
+    if (!(request.headers.get('content-type') || '').includes('application/json')) return slidesJson({ erro: 'envie JSON' }, 415);
+  }
+  try {
+    if (request.method === 'POST' && rota === 'entrar') {
+      const { senha } = await request.json().catch(() => ({}));
+      if (typeof senha !== 'string' || !senha || senha.length > 500 || !(await osSenhaOk(senha, env))) {
+        await new Promise(r => setTimeout(r, 900)); // freia tentativas em série
+        return slidesJson({ erro: 'senha incorreta' }, 401);
+      }
+      const { token, expira } = await osNovaSessao(env);
+      return slidesJson({ ok: true, expira }, 200, { 'set-cookie': osCookie(token) });
+    }
+    if (request.method === 'POST' && rota === 'sair') return slidesJson({ ok: true }, 200, { 'set-cookie': osCookie('', true) });
+
+    const sessao = await osSessao(request, env);
+    if (!sessao) return slidesJson({ erro: 'sessão expirada' }, 401, { 'set-cookie': osCookie('', true) });
+    if (request.method === 'GET' && rota === 'sessao') return slidesJson({ ok: true, expira: sessao.expira });
+
+    await osSchema(env.DB);
+    const agora = new Date().toISOString();
+    const gravar = ops => {
+      const stmts = ops.map(([tabela, d]) => env.DB.prepare(`INSERT INTO ${tabela} (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado`).bind(d.id, JSON.stringify(d), agora));
+      return (async () => { for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50)); })();
+    };
+
+    if (request.method === 'GET' && rota === 'estado') {
+      const itens = {}, apps = {};
+      for (const r of (await env.DB.prepare('SELECT dados FROM os_itens').all()).results) { const d = JSON.parse(r.dados); itens[d.id] = d; }
+      for (const r of (await env.DB.prepare('SELECT dados FROM os_apps').all()).results) { const d = JSON.parse(r.dados); apps[d.id] = d; }
+      const ops = await osSincronizarCSV(env, url, itens, agora);
+      const iniciados = await env.DB.prepare("SELECT valor FROM os_config WHERE chave = 'apps_iniciais'").first();
+      if (!iniciados) {
+        for (const a of OS_APPS_INICIAIS) if (!apps[a.id]) { apps[a.id] = a; ops.push(['os_apps', a]); }
+        await env.DB.prepare("INSERT OR REPLACE INTO os_config (chave, valor, atualizado) VALUES ('apps_iniciais', '1', ?)").bind(agora).run();
+      }
+      if (ops.length) await gravar(ops);
+      const f = await env.DB.prepare("SELECT valor FROM os_config WHERE chave = 'fundo'").first();
+      return slidesJson({ schema: 'gira-os', version: 1, expira: sessao.expira, itens: Object.values(itens), apps: Object.values(apps), fundo: f ? JSON.parse(f.valor) : { tipo: 'padrao' } });
+    }
+
+    if (request.method === 'POST' && (rota === 'itens' || rota === 'apps')) {
+      const tabela = rota === 'itens' ? 'os_itens' : 'os_apps';
+      const corpo = await request.json();
+      const ops = [];
+      for (const d of Array.isArray(corpo.upsert) ? corpo.upsert : []) {
+        if (!d || typeof d !== 'object' || !slidesIdOk(d.id) || JSON.stringify(d).length > 20000) continue;
+        if (tabela === 'os_apps' && !osUrlOk(d.url, true)) continue;
+        if (tabela === 'os_itens' && !['pasta', 'arquivo'].includes(d.tipo)) continue;
+        if (tabela === 'os_itens' && d.link && !osUrlOk(d.link, true)) d.link = '';
+        ops.push([tabela, d]);
+      }
+      await gravar(ops);
+      const remove = (Array.isArray(corpo.remove) ? corpo.remove : []).filter(slidesIdOk);
+      if (remove.length) await env.DB.batch(remove.map(id => env.DB.prepare(`DELETE FROM ${tabela} WHERE id = ?`).bind(id)));
+      return slidesJson({ ok: true, gravados: ops.length, removidos: remove.length, em: agora });
+    }
+
+    if (request.method === 'POST' && rota === 'fundo') {
+      const corpo = await request.json();
+      let fundo;
+      if (corpo.tipo === 'url') {
+        if (!osUrlOk(corpo.url)) return slidesJson({ erro: 'link de imagem inválido' }, 400);
+        fundo = { tipo: 'url', url: corpo.url };
+      } else if (corpo.tipo === 'upload') {
+        const img = corpo.imagem;
+        if (typeof img !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) return slidesJson({ erro: 'imagem inválida' }, 400);
+        if (img.length > OS_FUNDO_MAX) return slidesJson({ erro: 'imagem grande demais' }, 413);
+        await env.DB.prepare("INSERT OR REPLACE INTO os_config (chave, valor, atualizado) VALUES ('fundo_imagem', ?, ?)").bind(img, agora).run();
+        fundo = { tipo: 'upload', url: '/api/os/fundo/imagem?v=' + Date.now() };
+      } else fundo = { tipo: 'padrao' };
+      await env.DB.prepare("INSERT OR REPLACE INTO os_config (chave, valor, atualizado) VALUES ('fundo', ?, ?)").bind(JSON.stringify(fundo), agora).run();
+      return slidesJson({ ok: true, fundo });
+    }
+
+    if (request.method === 'GET' && rota === 'fundo/imagem') {
+      const linha = await env.DB.prepare("SELECT valor FROM os_config WHERE chave = 'fundo_imagem'").first();
+      if (!linha) return new Response('sem imagem', { status: 404 });
+      const m = linha.valor.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+      if (!m) return new Response('sem imagem', { status: 404 });
+      return new Response(Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)), { headers: { 'content-type': m[1], 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
     }
 
     return slidesJson({ erro: 'rota desconhecida' }, 404);
