@@ -19,7 +19,10 @@ CREATE TABLE slides_slides     (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atuali
 CREATE TABLE slides_colecoes   (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL);
 CREATE TABLE slides_narrativas (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL, slug TEXT UNIQUE);
 CREATE TABLE slides_temas      (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL);
+CREATE TABLE roteiros_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL);
+CREATE TABLE roteiros_versoes  (id TEXT PRIMARY KEY, roteiro TEXT, dados TEXT NOT NULL, atualizado TEXT NOT NULL);
 ```
+- Roteiros (`/api/roteiros/*`, `ROTEIROS_TABELAS = {scripts, versions}`): ver `roteiros/api.md`.
 - Mapa tipo do cliente → tabela: `SLIDES_TABELAS = {slides, collections, narratives, themes}`.
 - `slides_narrativas.slug`: não nulo = publicada. Também é espelhado em `dados.slug`. As duas cópias MUST andar juntas; a rota `publicar` grava as duas.
 - Formato de `dados`: ver `slides/modelo.md`.

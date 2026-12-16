@@ -23,6 +23,7 @@ Idioma: português (o código, os nomes e a dona do projeto usam português).
 | Criador de slides: código do navegador | `slides/cliente.md` |
 | Criador de slides: API HTTP | `slides/api.md` |
 | Criador de slides: comportamento validado com a dona (não quebrar) | `slides/produto.md` |
+| Editor de roteiro: API, banco e sincronização | `roteiros/api.md` |
 | Segurança, rotas novas, chaves | `seguranca.md` |
 | Passo a passo de mudanças (campo novo, tabela nova, rota nova, release) | `evoluir.md` |
 | Por que as coisas são como são | `decisoes.md` |
