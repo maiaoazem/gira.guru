@@ -4,128 +4,420 @@
   "nota": "Base inicial do Acervo-Ateliê (documento de sistema v0.1, 2026-12-17). Usada enquanto a rota /api/sinais/publico não existe. Só blocos liberados para visualização; apontamentos nunca entram aqui.",
   "listas": {
     "tipo_fonte": [
-      { "valor": "pesquisa", "pt": "Pesquisa", "en": "Research" },
-      { "valor": "noticia", "pt": "Notícia", "en": "News" },
-      { "valor": "report", "pt": "Report", "en": "Report" }
+      {
+        "valor": "pesquisa",
+        "pt": "Pesquisa",
+        "en": "Research"
+      },
+      {
+        "valor": "noticia",
+        "pt": "Notícia",
+        "en": "News"
+      },
+      {
+        "valor": "report",
+        "pt": "Report",
+        "en": "Report"
+      }
     ],
     "subtipo_aat": [
-      { "valor": "pesquisa-cientifica", "pt": "Pesquisa Científica", "en": "Scientific Research" },
-      { "valor": "preprint", "pt": "Preprint", "en": "Preprint" }
+      {
+        "valor": "pesquisa-cientifica",
+        "pt": "Pesquisa Científica",
+        "en": "Scientific Research"
+      },
+      {
+        "valor": "preprint",
+        "pt": "Preprint",
+        "en": "Preprint"
+      }
     ],
     "tipo_ator": [
-      { "valor": "universidade", "pt": "Universidade", "en": "University" }
+      {
+        "valor": "universidade",
+        "pt": "Universidade",
+        "en": "University"
+      }
     ]
   },
   "blocos": [
     {
-      "id": "RSP-0001", "tipo": "responsavel", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
-      "dados": { "nome": "Maia Oazem", "cargo": { "pt": "artista temporal", "en": "time artist", "en_status": "revisado" }, "imagem_url": "/lab/repo/images/maia-oazem.gif" }
+      "id": "RSP-0001",
+      "tipo": "responsavel",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "nome": "Maia Oazem",
+        "cargo": {
+          "pt": "artista temporal",
+          "en": "time artist",
+          "en_status": "revisado"
+        },
+        "imagem_url": "/lab/repo/images/maia-oazem.gif"
+      }
     },
     {
-      "id": "FNT-0001", "tipo": "fonte", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "FNT-0001",
+      "tipo": "fonte",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
         "titulo": "AI Assistance Reduces Persistence and Hurts Independent Performance",
         "tipo_fonte": "pesquisa",
-        "atores": ["ATR-0001", "ATR-0002", "ATR-0003", "ATR-0004", "ATR-0005"],
-        "consultado_em": "2026-06-17",
+        "atores": [
+          "ATR-0001",
+          "ATR-0002",
+          "ATR-0003",
+          "ATR-0004",
+          "ATR-0005"
+        ],
+        "consultado_em": "2026-12-17",
         "ano": 2026,
         "url": "https://arxiv.org/abs/2604.04721",
         "tags": [],
-        "responsaveis": ["RSP-0001"]
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "AAT-0001", "tipo": "ato_artefato", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "AAT-0001",
+      "tipo": "ato_artefato",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
         "natureza": "artefato",
-        "subtipos": ["pesquisa-cientifica", "preprint"],
-        "fontes": ["FNT-0001"],
+        "subtipos": [
+          "pesquisa-cientifica",
+          "preprint"
+        ],
+        "fontes": [
+          "FNT-0001"
+        ],
         "atores": [],
-        "titulo": { "pt": "Redução na capacidade cognitiva humana após o uso de IA" },
-        "descricao": { "pt": "Realização de três experimentos controlados e randomizados sobre efeitos da assistência de IA na persistência e no desempenho independente em tarefas matemáticas e de compreensão textual." },
-        "responsaveis": ["RSP-0001"]
+        "titulo": {
+          "pt": "Redução na capacidade cognitiva humana após o uso de IA",
+          "en": "Reduction in human cognitive capacity after AI use",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "Realização de três experimentos controlados e randomizados sobre efeitos da assistência de IA na persistência e no desempenho independente em tarefas matemáticas e de compreensão textual.",
+          "en": "Three controlled, randomized experiments on the effects of AI assistance on persistence and independent performance in math and reading comprehension tasks.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "EVD-0001", "tipo": "evidencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "EVD-0001",
+      "tipo": "evidencia",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
-        "artefatos": ["AAT-0001"],
-        "titulo": { "pt": "Redução da persistência cognitiva após uso de IA" },
-        "descricao": { "pt": "Após a retirada da assistência de IA, os participantes de uma pesquisa apresentaram maior propensão a abandonar tarefas." },
-        "logica": { "pt": "Aumento de 11% de desistência para 20% em um grupo." },
-        "comentarios": { "pt": "A comparação de 7% para 10% foi retirada deste registro porque não atingiu significância estatística no segundo experimento. Os percentuais descrevem grupos: o controle funciona como referência do cenário sem a intervenção, não como medição individual de cada participante antes dela." },
+        "artefatos": [
+          "AAT-0001"
+        ],
+        "titulo": {
+          "pt": "Redução da persistência cognitiva após uso de IA",
+          "en": "Reduced cognitive persistence after AI use",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "Após a retirada da assistência de IA, os participantes de uma pesquisa apresentaram maior propensão a abandonar tarefas.",
+          "en": "After AI assistance was withdrawn, participants in a study were more likely to give up on tasks.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "logica": {
+          "pt": "Aumento de 11% de desistência para 20% em um grupo.",
+          "en": "Dropout rose from 11% to 20% in one group.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "comentarios": {
+          "pt": "A comparação de 7% para 10% foi retirada deste registro porque não atingiu significância estatística no segundo experimento. Os percentuais descrevem grupos: o controle funciona como referência do cenário sem a intervenção, não como medição individual de cada participante antes dela.",
+          "en": "The 7% to 10% comparison was removed from this record because it did not reach statistical significance in the second experiment. The percentages describe groups: the control works as a reference for the scenario without the intervention, not as an individual measurement of each participant before it.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
         "tags": [],
-        "responsaveis": ["RSP-0001"]
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "EVD-0002", "tipo": "evidencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "EVD-0002",
+      "tipo": "evidencia",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
-        "artefatos": ["AAT-0001"],
-        "titulo": { "pt": "Redução do desempenho cognitivo independente após uso de IA" },
-        "descricao": { "pt": "Após uso de IA para resolver tarefas (frações e textos), o grupo apresentou menor desempenho nos testes, agora sem IA, em relação ao grupo de controle." },
-        "logica": { "pt": "Em um dos grupos, a queda foi de 17 pontos percentuais. Um desempenho de 57% de acerto contra 74% do grupo controle." },
-        "comentarios": { "pt": "Os resultados dizem respeito ao desempenho após exposição breve. Não demonstram, por si, perda permanente de capacidade cognitiva." },
+        "artefatos": [
+          "AAT-0001"
+        ],
+        "titulo": {
+          "pt": "Redução do desempenho cognitivo independente após uso de IA",
+          "en": "Reduced independent cognitive performance after AI use",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "Após uso de IA para resolver tarefas (frações e textos), o grupo apresentou menor desempenho nos testes, agora sem IA, em relação ao grupo de controle.",
+          "en": "After using AI to solve tasks (fractions and texts), the group performed worse on the tests, now without AI, than the control group.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "logica": {
+          "pt": "Em um dos grupos, a queda foi de 17 pontos percentuais. Um desempenho de 57% de acerto contra 74% do grupo controle.",
+          "en": "In one of the groups, the drop was 17 percentage points. A performance of 57% accuracy against 74% for the control group.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "comentarios": {
+          "pt": "Os resultados dizem respeito ao desempenho após exposição breve. Não demonstram, por si, perda permanente de capacidade cognitiva.",
+          "en": "The results concern performance after brief exposure. On their own, they do not demonstrate a permanent loss of cognitive capacity.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
         "tags": [],
-        "responsaveis": ["RSP-0001"]
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "EVD-0003", "tipo": "evidencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "EVD-0003",
+      "tipo": "evidencia",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
-        "artefatos": ["AAT-0001"],
-        "titulo": { "pt": "Ganho de desempenho humano-máquina condicionado à disponibilidade da IA" },
-        "descricao": { "pt": "Nos primeiros problemas (com a barra lateral do GPT-5 ativa), os participantes do grupo de assistência de IA acertaram significativamente mais questões do que os participantes do grupo controle. E, enquanto podiam consultar a IA, eles também pularam menos problemas (skip rate menor) do que o controle. Esse imediato aumento do desempenho humano durante assistência da IA foi sucedido por desempenho independente (sem a máquina) inferior. A capacidade cognitiva basal de execução de uma tarefa ganha um acréscimo com a IA, mas perde uma parte sem a IA." },
-        "logica": { "pt": "Em apenas 10 ou 15 minutos de exposição já foi possível perceber essa queda de capacidade cognitiva de resolução de 6 até 17 pontos percentuais." },
-        "comentarios": { "pt": "Esta evidência articula achados também presentes em EVD-0001 e EVD-0002. Não constitui uma confirmação independente." },
+        "artefatos": [
+          "AAT-0001"
+        ],
+        "titulo": {
+          "pt": "Ganho de desempenho humano-máquina condicionado à disponibilidade da IA",
+          "en": "Human-machine performance gain conditioned on AI availability",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "Nos primeiros problemas (com a barra lateral do GPT-5 ativa), os participantes do grupo de assistência de IA acertaram significativamente mais questões do que os participantes do grupo controle. E, enquanto podiam consultar a IA, eles também pularam menos problemas (skip rate menor) do que o controle. Esse imediato aumento do desempenho humano durante assistência da IA foi sucedido por desempenho independente (sem a máquina) inferior. A capacidade cognitiva basal de execução de uma tarefa ganha um acréscimo com a IA, mas perde uma parte sem a IA.",
+          "en": "In the first problems (with the GPT-5 sidebar active), participants in the AI-assistance group answered significantly more questions correctly than those in the control group. And, while they could consult the AI, they also skipped fewer problems (lower skip rate) than the control. This immediate rise in human performance during AI assistance was followed by lower independent performance (without the machine). The baseline cognitive capacity to carry out a task gains a boost with AI, but loses part of it without AI.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "logica": {
+          "pt": "Em apenas 10 ou 15 minutos de exposição já foi possível perceber essa queda de capacidade cognitiva de resolução de 6 até 17 pontos percentuais.",
+          "en": "After only 10 or 15 minutes of exposure, this drop in problem-solving cognitive capacity was already noticeable, from 6 to 17 percentage points.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "comentarios": {
+          "pt": "Esta evidência articula achados também presentes em EVD-0001 e EVD-0002. Não constitui uma confirmação independente.",
+          "en": "This evidence brings together findings also present in EVD-0001 and EVD-0002. It is not an independent confirmation.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
         "tags": [],
-        "responsaveis": ["RSP-0001"]
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "SNL-0001", "tipo": "sinal", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "SNL-0001",
+      "tipo": "sinal",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
-        "evidencias": ["EVD-0001", "EVD-0002", "EVD-0003"],
+        "evidencias": [
+          "EVD-0001",
+          "EVD-0002",
+          "EVD-0003"
+        ],
         "correlacoes": [],
-        "titulo": { "pt": "Dependência Cognitiva e Executiva da IA" },
-        "descricao": { "pt": "Parte da nossa capacidade de execução de tarefas passa a já estar condicionada à disponibilidade de sistemas de inteligência artificial. Esse acoplamento humano-máquina amplia nossa capacidade de realização, mas sua interrupção pode gerar uma redução do desempenho independente (sem assistência da máquina) e da disposição humana para sustentar o esforço cognitivo (o stress de execução autônoma). Cada tarefa que fazemos com o suporte da máquina é, de forma subjetiva, paga com parte de nossa capacidade de fazermos a tarefa sem a máquina." },
+        "titulo": {
+          "pt": "Dependência Cognitiva e Executiva da IA",
+          "en": "Cognitive and Executive Dependence on AI",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "Parte da nossa capacidade de execução de tarefas passa a já estar condicionada à disponibilidade de sistemas de inteligência artificial. Esse acoplamento humano-máquina amplia nossa capacidade de realização, mas sua interrupção pode gerar uma redução do desempenho independente (sem assistência da máquina) e da disposição humana para sustentar o esforço cognitivo (o stress de execução autônoma). Cada tarefa que fazemos com o suporte da máquina é, de forma subjetiva, paga com parte de nossa capacidade de fazermos a tarefa sem a máquina.",
+          "en": "Part of our capacity to carry out tasks is already conditioned on the availability of artificial intelligence systems. This human-machine coupling expands our capacity to achieve, but its interruption can reduce independent performance (without machine assistance) and the human willingness to sustain cognitive effort (the stress of autonomous execution). Every task we do with the machine's support is, subjectively, paid for with part of our capacity to do the task without the machine.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
         "distancia": "plausivel",
         "steep": [],
         "tags": [],
-        "comentarios": { "pt": "Interpretação prospectiva autoral, não conclusão empírica assumida como verdade universal." },
-        "responsaveis": ["RSP-0001"]
+        "comentarios": {
+          "pt": "Interpretação prospectiva autoral, não conclusão empírica assumida como verdade universal.",
+          "en": "An authorial prospective interpretation, not an empirical conclusion taken as universal truth.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "SNL-0002", "tipo": "sinal", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "SNL-0002",
+      "tipo": "sinal",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
-        "evidencias": ["EVD-0003"],
-        "correlacoes": ["SNL-0001"],
-        "titulo": { "pt": "Aumento da Média de Capacidade Cognitiva e Executiva Humana com IA" },
-        "descricao": { "pt": "A média de capacidade executiva e cognitiva humana já é considerada a partir do cenário de acoplamento com sistemas de inteligência artificial. Um humano já é comparado a outro humano na condição basal de humano-máquina. E um ecossistema já é esperado que esteja parcialmente biônico, humanos e máquinas em interação simbiótica. Por exemplo, em teoria, todo humano hoje é, em potencial, um programador, um designer, um editor de vídeos, pois a Inteligência Artificial facilita o acesso a essas cognições e execuções. Assim como estamos vendo a proliferação de ataques hackers, pois houve, com essa democratização das cognições e capacidades executivas, o aumento da capacidade de elaborar e realizar um ataque. Todos são, em potencial, quase tanto designers quanto hackers." },
+        "evidencias": [
+          "EVD-0003"
+        ],
+        "correlacoes": [
+          "SNL-0001"
+        ],
+        "titulo": {
+          "pt": "Aumento da Média de Capacidade Cognitiva e Executiva Humana com IA",
+          "en": "Rise in Average Human Cognitive and Executive Capacity with AI",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "A média de capacidade executiva e cognitiva humana já é considerada a partir do cenário de acoplamento com sistemas de inteligência artificial. /p Um humano já é comparado a outro humano na condição basal de humano-máquina. E um ecossistema já é esperado que esteja parcialmente biônico, humanos e máquinas em interação simbiótica. /p Por exemplo, em teoria, todo humano hoje é, em potencial, um programador, um designer, um editor de vídeos, pois a Inteligência Artificial facilita o acesso a essas cognições e execuções. /p __Assim como estamos vendo a proliferação de ataques hackers, pois houve, com essa democratização das cognições e capacidades executivas, o aumento da capacidade de elaborar e realizar um ataque.__ /p Todos são, em potencial, quase tanto designers quanto hackers.",
+          "en": "The average human executive and cognitive capacity is already considered from the scenario of coupling with artificial intelligence systems. /p One human is already compared to another in the baseline human-machine condition. And an ecosystem is already expected to be partly bionic, with humans and machines in symbiotic interaction. /p For example, in theory, every human today is potentially a programmer, a designer, a video editor, since Artificial Intelligence eases access to these cognitions and executions. /p __Just as we are seeing the proliferation of hacker attacks, because this democratization of cognitive and executive capacities has increased the capacity to plan and carry out an attack.__ /p Everyone is, potentially, almost as much a designer as a hacker.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
         "distancia": "possivel",
         "steep": [],
         "tags": [],
-        "comentarios": { "pt": "Interpretação prospectiva autoral, não conclusão empírica assumida como verdade universal." },
-        "responsaveis": ["RSP-0001"]
+        "comentarios": {
+          "pt": "Interpretação prospectiva autoral, não conclusão empírica assumida como verdade universal.",
+          "en": "An authorial prospective interpretation, not an empirical conclusion taken as universal truth.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
     {
-      "id": "TND-0001", "tipo": "tendencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "id": "TND-0001",
+      "tipo": "tendencia",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
       "dados": {
-        "sinais": ["SNL-0001", "SNL-0002"],
-        "titulo": { "pt": "Emergência do Humano Biônico, o Humano-Máquina" },
-        "descricao": { "pt": "A capacidade de atuação humana e a referência desse potencial de capacidades começam a se constituir a partir do cenário de integração funcional entre capacidades biológicas e computacionais. O humano hoje, que executa suas funções de cognição em parceria com sistemas de inteligência artificial, já emerge como um humano-máquina ao final desse processo, dependente dessa estrutura, portanto biônico. Uma dependência, potencialmente, cognitiva, mas também social identitária, pois a capacidade de função (arte, contabilidade, redação, programação) está atrelada ao contato e a disponibilidade do sistema. Essas máquinas e suas capacidades passam a participar da definição e redefinição das capacidades dos próprios indivíduos, pré e pós máquina, e de sua percepção de valor social dentro do sistema." },
+        "sinais": [
+          "SNL-0001",
+          "SNL-0002"
+        ],
+        "titulo": {
+          "pt": "Emergência do Humano Biônico, o Humano-Máquina",
+          "en": "Emergence of the Bionic Human, the Human-Machine",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "descricao": {
+          "pt": "A capacidade de atuação humana e a referência desse potencial de capacidades começam a se constituir a partir do cenário de integração funcional entre capacidades biológicas e computacionais. O humano hoje, que executa suas funções de cognição em parceria com sistemas de inteligência artificial, já emerge como um humano-máquina ao final desse processo, dependente dessa estrutura, portanto biônico. Uma dependência, potencialmente, cognitiva, mas também social identitária, pois a capacidade de função (arte, contabilidade, redação, programação) está atrelada ao contato e a disponibilidade do sistema. Essas máquinas e suas capacidades passam a participar da definição e redefinição das capacidades dos próprios indivíduos, pré e pós máquina, e de sua percepção de valor social dentro do sistema.",
+          "en": "Human capacity for action, and the benchmark for that potential, begin to take shape from a scenario of functional integration between biological and computational capacities. Today's human, who performs cognitive functions in partnership with artificial intelligence systems, already emerges as a human-machine at the end of this process, dependent on this structure, and therefore bionic. A dependence that is potentially cognitive, but also social and identity-related, since the capacity to function (art, accounting, writing, programming) is tied to contact with and the availability of the system. These machines and their capacities come to take part in defining and redefining the capacities of individuals themselves, before and after the machine, and their perception of social value within the system.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
         "imagens": [],
-        "comentarios": { "pt": "Os dois sinais compartilham a mesma investigação como origem empírica. A tendência poderá ser fortalecida pela incorporação de novos sinais e fontes." },
-        "responsaveis": ["RSP-0001"]
+        "comentarios": {
+          "pt": "Os dois sinais compartilham a mesma investigação como origem empírica. A tendência poderá ser fortalecida pela incorporação de novos sinais e fontes.",
+          "en": "Both signals share the same study as their empirical origin. The trend may be strengthened by adding new signals and sources.",
+          "en_status": "auto",
+          "en_modelo": "Claude Opus 5.5"
+        },
+        "responsaveis": [
+          "RSP-0001"
+        ]
       }
     },
-    { "id": "ATR-0001", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "Carnegie Mellon", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
-    { "id": "ATR-0002", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "UC Berkeley", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
-    { "id": "ATR-0003", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "Oxford", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
-    { "id": "ATR-0004", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "MIT", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
-    { "id": "ATR-0005", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "UCLA", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } }
+    {
+      "id": "ATR-0001",
+      "tipo": "ator",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "nome": "Carnegie Mellon",
+        "tipo_ator": "universidade",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    },
+    {
+      "id": "ATR-0002",
+      "tipo": "ator",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "nome": "UC Berkeley",
+        "tipo_ator": "universidade",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    },
+    {
+      "id": "ATR-0003",
+      "tipo": "ator",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "nome": "Oxford",
+        "tipo_ator": "universidade",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    },
+    {
+      "id": "ATR-0004",
+      "tipo": "ator",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "nome": "MIT",
+        "tipo_ator": "universidade",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    },
+    {
+      "id": "ATR-0005",
+      "tipo": "ator",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "nome": "UCLA",
+        "tipo_ator": "universidade",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    }
   ],
   "relacoes": [],
   "ocultos": {}
