@@ -659,7 +659,7 @@ async function apiOS(request, env, url) {
 //   PUT  bloco/COD {dados, base?}                   atualiza (base = 'atualizado' lido; diferente -> 409)
 //   POST estado {codigos:[...], estado}             rascunho | salvo | publico | arquivado
 //   POST lote {formato:'gira-sinais', versao:1, blocos:[...], simular?, criar_tags?}
-//   POST imagem (multipart: arquivo, credito, fonte?, fonte_url?, legenda?)
+//   POST imagem (multipart: arquivo, credito, fonte?, fonte_url?, titulo?, legenda?)
 //   PUT  relacao/ID {porque} · PUT listas/ID {itens} · POST traduzir/COD {forcar?} · POST semente
 // ======================================================================
 const SN_PREFIXO = { fonte: 'FNT', ato_artefato: 'AAT', evidencia: 'EVD', sinal: 'SNL', tendencia: 'TND', ator: 'ATR', responsavel: 'RSP', tag: 'TAG', imagem: 'IMG', apontamento: 'APT' };
@@ -674,14 +674,14 @@ const SN_IMG_MAX = 8 * 1024 * 1024;
 // campos por tipo: texto bilíngue, referências (múltiplas e únicas), texto simples, números, listas, objetos e obrigatórios para "salvo"
 const SN_CAMPOS = {
   fonte:        { texto: [], refs: { atores: 'ATR', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['titulo', 'tipo_fonte', 'url', 'consultado_em'], num: ['ano'], arr: [], obj: [], obrig: ['titulo', 'tipo_fonte', 'ano', 'url', 'atores'] },
-  ato_artefato: { texto: ['titulo', 'descricao'], refs: { fontes: 'FNT', atores: 'ATR', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['natureza'], num: [], arr: ['subtipos'], obj: [], obrig: ['natureza', 'subtipos', 'fontes', 'titulo', 'descricao'] },
-  evidencia:    { texto: ['titulo', 'descricao', 'logica', 'comentarios'], refs: { artefatos: 'AAT', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['logica_tipo'], num: [], arr: [], obj: ['logica_dados'], obrig: ['artefatos', 'titulo', 'descricao', 'logica'] },
-  sinal:        { texto: ['titulo', 'descricao', 'comentarios'], refs: { evidencias: 'EVD', correlacoes: 'SNL', tags: 'TAG', responsaveis: 'RSP' }, ref1: { derivado_de: 'SNL' }, str: ['distancia'], num: [], arr: ['steep'], obj: [], obrig: ['evidencias', 'titulo', 'descricao', 'distancia', 'steep'] },
-  tendencia:    { texto: ['titulo', 'descricao', 'comentarios'], refs: { sinais: 'SNL', imagens: 'IMG', tags: 'TAG', responsaveis: 'RSP' }, ref1: { banner: 'IMG', capa: 'IMG' }, str: [], num: [], arr: [], obj: [], obrig: ['sinais', 'titulo', 'descricao', '#imagem'] },
+  ato_artefato: { texto: ['titulo', 'descricao'], refs: { fontes: 'FNT', atores: 'ATR', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['natureza'], num: [], arr: ['subtipos'], obj: [], obrig: ['natureza', 'subtipos', 'fontes', 'titulo', 'descricao'] },
+  evidencia:    { texto: ['titulo', 'descricao', 'logica', 'comentarios'], refs: { artefatos: 'AAT', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['logica_tipo'], num: [], arr: [], obj: ['logica_dados'], obrig: ['artefatos', 'titulo', 'descricao', 'logica'] },
+  sinal:        { texto: ['titulo', 'descricao', 'comentarios'], refs: { evidencias: 'EVD', correlacoes: 'SNL', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: { derivado_de: 'SNL' }, str: ['distancia'], num: [], arr: ['steep'], obj: [], obrig: ['evidencias', 'titulo', 'descricao', 'distancia', 'steep'] },
+  tendencia:    { texto: ['titulo', 'descricao', 'comentarios'], refs: { sinais: 'SNL', imagens: 'IMG', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: { banner: 'IMG', capa: 'IMG' }, str: [], num: [], arr: [], obj: [], obrig: ['sinais', 'titulo', 'descricao', '#imagem'] },
   ator:         { texto: [], refs: { responsaveis: 'RSP' }, ref1: {}, str: ['nome', 'tipo_ator'], num: [], arr: [], obj: [], obrig: ['nome', 'tipo_ator'] },
   responsavel:  { texto: ['cargo'], refs: {}, ref1: { imagem: 'IMG' }, str: ['nome', 'imagem_url'], num: [], arr: [], obj: [], obrig: ['nome', 'cargo'] },
   tag:          { texto: ['nome'], refs: {}, ref1: {}, str: [], num: [], arr: [], obj: [], obrig: ['nome'] },
-  imagem:       { texto: ['legenda'], refs: { responsaveis: 'RSP' }, ref1: {}, str: ['url', 'chave', 'tipo_mime', 'credito', 'fonte', 'fonte_url'], num: [], arr: [], obj: [], obrig: ['credito', '#arquivo'] },
+  imagem:       { texto: ['titulo', 'legenda'], refs: { responsaveis: 'RSP' }, ref1: {}, str: ['url', 'chave', 'tipo_mime', 'credito', 'fonte', 'fonte_url'], num: [], arr: [], obj: [], obrig: ['credito', '#arquivo'] },
   apontamento:  { texto: [], refs: {}, ref1: {}, str: ['nota', 'status', 'contexto'], num: [], arr: [], obj: [], obrig: ['nota', 'contexto'] },
 };
 const SN_TEXTO_MAX = 20000;
@@ -853,14 +853,28 @@ async function snProximosCodigos(db, prefixo, n) {
   return Array.from({ length: n }, () => `${prefixo}-${String(++k).padStart(4, '0')}`);
 }
 async function snMapaExistentes(db) {
-  const { results } = await db.prepare('SELECT id, tipo, estado, dados, atualizado FROM sinais_blocos').all();
+  const { results } = await db.prepare('SELECT id, tipo, estado, dados, criado, atualizado FROM sinais_blocos').all();
   return new Map(results.map(r => [r.id, r]));
 }
 function snEstadoFinal(pedido, faltando, tipo) {
   let e = SN_ESTADOS.includes(pedido) ? pedido : 'salvo';
   if (tipo === 'apontamento' && e === 'publico') e = 'salvo';                 // apontamento NUNCA público
   if (faltando.length && (e === 'salvo' || e === 'publico')) e = 'rascunho';  // incompleto não publica
+  if (tipo === 'tag' && !faltando.length && e !== 'arquivado') e = 'publico';  // tags são públicas desde a criação
   return e;
+}
+
+// tags efetivas: as próprias + as herdadas de quem vem antes na cadeia (fonte → ato/artefato → evidência → sinal → tendência),
+// menos as retiradas em 'tags_fora'. Herda também de blocos privados (a tag é pública; o bloco de origem não aparece).
+const SN_PAIS = { ato_artefato: 'fontes', evidencia: 'artefatos', sinal: 'evidencias', tendencia: 'sinais' };
+function snTagsEfetivas(cod, pega, memo = new Map(), pilha = new Set()) {
+  if (memo.has(cod)) return memo.get(cod);
+  const b = pega(cod); if (!b || pilha.has(cod) || b.estado === 'arquivado') return [];
+  pilha.add(cod);
+  const d = b.dados || {}, campo = SN_PAIS[b.tipo], fora = new Set(snLista(d.tags_fora));
+  const herd = campo ? snLista(d[campo]).flatMap(p => snTagsEfetivas(p, pega, memo, pilha)) : [];
+  const r = [...new Set([...herd.filter(t => !fora.has(t)), ...snLista(d.tags)])];
+  pilha.delete(cod); memo.set(cod, r); return r;
 }
 
 // pacote público: blocos públicos + auxiliares usados por eles + relações entre visíveis
@@ -871,10 +885,17 @@ async function snPublico(db) {
   // auxiliares (atores, responsáveis, tags, imagens) entram se algum visível os usa
   const usados = new Set();
   for (const id of vis) { const r = mapa.get(id), d = JSON.parse(r.dados); snDerivar(id, r.tipo, d).forEach(x => { usados.add(x.de); usados.add(x.para); }); }
+  // tags herdadas (carregadas pela cadeia) também entram
+  const dadosDe = new Map(), memo = new Map();
+  const pega = c => { const r = mapa.get(c); if (!r) return null; if (!dadosDe.has(c)) dadosDe.set(c, JSON.parse(r.dados)); return { tipo: r.tipo, estado: r.estado, dados: dadosDe.get(c) }; };
+  const herdadas = new Map();
+  for (const id of vis) { const r = mapa.get(id); if (!SN_PAIS[r.tipo]) continue; const proprias = new Set(snLista(pega(id).dados.tags)); const h = snTagsEfetivas(id, pega, memo).filter(t => !proprias.has(t) && mapa.has(t)); if (h.length) { herdadas.set(id, h); h.forEach(t => usados.add(t)); } }
+  // tags são públicas desde a criação: todas as não arquivadas entram
+  for (const [id, r] of mapa) if (r.tipo === 'tag' && r.estado !== 'arquivado') vis.add(id);
   for (const id of usados) { const r = mapa.get(id); if (r && SN_AUX.has(r.tipo) && r.estado !== 'arquivado') vis.add(id); }
   // responsáveis puxam a própria imagem
   for (const id of [...vis]) { const r = mapa.get(id); if (r.tipo === 'responsavel') { const d = JSON.parse(r.dados); if (d.imagem && mapa.has(d.imagem)) vis.add(d.imagem); } }
-  const blocos = [...vis].map(id => { const r = mapa.get(id); return { id, tipo: r.tipo, publico: 1, dados: JSON.parse(r.dados), criado: r.criado, atualizado: r.atualizado }; });
+  const blocos = [...vis].map(id => { const r = mapa.get(id), d = JSON.parse(r.dados); delete d.tags_fora; if (herdadas.has(id)) d.tags_herdadas = herdadas.get(id); return { id, tipo: r.tipo, publico: 1, dados: d, criado: r.criado, atualizado: r.atualizado }; });
   const { results } = await db.prepare('SELECT id, de, para, tipo, dados FROM sinais_relacoes').all();
   const relacoes = results.filter(x => vis.has(x.de) && vis.has(x.para)).map(x => ({ id: x.id, de: x.de, para: x.para, tipo: x.tipo, dados: JSON.parse(x.dados) }));
   const listas = {};
@@ -1052,7 +1073,7 @@ async function apiSinais(request, env, url) {
       const chave = `sinais/${cod}.${ext}`;
       await env.IMAGENS.put(chave, bytes, { httpMetadata: { contentType: mime } });
       const mapa = await snMapaExistentes(db);
-      const v = snValidar('imagem', { chave, tipo_mime: mime, credito, fonte: form.get('fonte') || '', fonte_url: form.get('fonte_url') || '', legenda: form.get('legenda') || '' }, c => mapa.has(c));
+      const v = snValidar('imagem', { chave, tipo_mime: mime, credito, fonte: form.get('fonte') || '', fonte_url: form.get('fonte_url') || '', titulo: form.get('titulo') || '', legenda: form.get('legenda') || '' }, c => mapa.has(c));
       if (v.erros.length) { await env.IMAGENS.delete(chave); return slidesJson({ erro: 'dados inválidos', erros: v.erros }, 400); }
       await snTraduzirBloco(env, 'imagem', v.dados, null);
       const ops = [db.prepare('INSERT INTO sinais_blocos (id, tipo, estado, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?)').bind(cod, 'imagem', 'salvo', JSON.stringify(v.dados), agora, agora), ...(await snRelacoesOps(db, cod, 'imagem', v.dados, agora))];

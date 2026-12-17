@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.8 (2026-12-17) */
+/* versão: v0.1.9 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -79,6 +79,8 @@ strong{font-weight:600}
 .sel.pequena > *{padding:6px 10px}
 .idioma{font-size:12px;letter-spacing:.12em;font-weight:500}
 .idioma > *{padding:5px 10px;height:29px}
+.edicao{display:inline-flex;align-items:center;height:31px;padding:0 12px;border:1px solid currentColor;font-size:12px;letter-spacing:.12em;font-weight:500;text-transform:uppercase;text-decoration:none;color:inherit}
+.edicao:hover,.edicao:focus-visible{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata);outline:none}
 
 /* ---------- cartaz das tendências (topo da home e da página da tendência) ---------- */
 .cartaz{background:var(--mata);color:var(--ouro-vivo);padding:var(--passo-2) var(--passo-3)}
@@ -730,9 +732,27 @@ async function carregar() {
 function preparar(pkg) {
   dados = pkg; idx = new Map();
   for (const b of pkg.blocos) { if (b.tipo === "apontamento" || b.arquivado) continue; idx.set(b.id, b); }
+  herdarTags();
   derivar();
 }
 const refs = (d, campo) => { const v = d?.[campo]; return Array.isArray(v) ? v : v ? [v] : []; };
+// tags carregadas pela cadeia (fonte → ato/artefato → evidência → sinal → tendência), menos as retiradas ('tags_fora').
+// O servidor já manda 'tags_herdadas' (inclui as que vêm de blocos privados); sem elas (semente), calcula aqui.
+const PAIS = { ato_artefato: "fontes", evidencia: "artefatos", sinal: "evidencias", tendencia: "sinais" };
+function herdarTags() {
+  const memo = new Map(), pilha = new Set();
+  const ef = c => {
+    if (memo.has(c)) return memo.get(c);
+    const b = idx.get(c); if (!b || pilha.has(c)) return [];
+    pilha.add(c);
+    const d = b.dados || {}, fora = new Set(refs(d, "tags_fora"));
+    const h = Array.isArray(d.tags_herdadas) ? d.tags_herdadas : PAIS[b.tipo] ? refs(d, PAIS[b.tipo]).flatMap(ef).filter(t => !fora.has(t)) : [];
+    const r = [...new Set([...h, ...refs(d, "tags")])];
+    pilha.delete(c); memo.set(c, r); return r;
+  };
+  for (const b of idx.values()) if (PAIS[b.tipo]) { const proprias = new Set(refs(b.dados, "tags")); b.dados.tags_herdadas = ef(b.id).filter(t => !proprias.has(t) && idx.has(t)); }
+}
+const todasTags = d => [...refs(d, "tags"), ...refs(d, "tags_herdadas")];
 function derivar() {
   const porque = new Map((dados.relacoes || []).map(r => [r.id, r.dados?.porque]));
   const out = [], vistos = new Set();
@@ -754,7 +774,7 @@ function derivar() {
   for (const b of idx.values()) {
     const d = b.dados || {}, c = b.id;
     refs(d, "responsaveis").forEach(r => add(r, "documenta", c, c));
-    refs(d, "tags").forEach(t => add(t, "classifica", c, c));
+    todasTags(d).forEach(t => add(t, "classifica", c, c));
     if (b.tipo === "fonte") refs(d, "atores").forEach(a => add(a, "participa_de", c, c));
     if (b.tipo === "ato_artefato") { refs(d, "fontes").forEach(f => add(f, "revela", c, c)); refs(d, "atores").forEach(a => add(a, "participa_de", c, c)); }
     if (b.tipo === "evidencia") refs(d, "artefatos").forEach(a => add(a, "carrega", c, c));
@@ -905,7 +925,7 @@ function bannerDe(b) { const d = b.dados; return [d.banner, d.capa, ...refs(d, "
 // faixa interna: banner e capa entram junto com as imagens de referência, sem repetir
 function carrosselDe(b) { const d = b.dados; return [...new Set([d.banner, d.capa, ...refs(d, "imagens")].filter(temImg))]; }
 function srcImg(cod) { const d = idx.get(cod).dados; return d.url || "/api/sinais/img/" + encodeURIComponent(cod); }
-function creditoImg(cod) { const d = idx.get(cod).dados; return [d.credito, d.fonte || (d.fonte_url ? dominio(d.fonte_url) : "")].filter(Boolean).join(" · "); }
+function creditoImg(cod) { const d = idx.get(cod).dados; return [ts(d.titulo), d.credito, d.fonte || (d.fonte_url ? dominio(d.fonte_url) : "")].filter(Boolean).join(" · "); }
 function imagemDe(b, cols, linhas, escolhida) {
   const capa = escolhida || b.dados.capa || refs(b.dados, "imagens")[0];
   const img = capa && idx.get(capa);
@@ -1074,6 +1094,7 @@ function moldura() {
   <div class="botoes" id="botoes">
     <label class="busca"><span class="busca-campo"><input type="search" id="busca" autocomplete="off" placeholder="${esc(t.buscar)}" aria-label="${esc(t.buscar)}" value="${esc(busca)}"><button type="button" id="limpar" aria-label="${esc(t.limpar)}">×</button></span></label>
     ${idiomaHTML()}
+    <a class="edicao" href="/lab/sinais/edit/" title="${lang === "en" ? "Editing area (asks for the key)" : "Área de edição (pede a chave)"}">${lang === "en" ? "Edit" : "Edição"}</a>
   </div>
   <div class="abas-linha" id="abas-linha">
     <div class="abas" role="tablist">${Object.keys(ABA_TIPO).map(k => {
@@ -1093,7 +1114,7 @@ function moldura() {
     <i style="background:var(--rosa-vivo)"></i><i style="background:var(--ouro-vivo)"></i><i style="background:var(--turquesa)"></i>
     <i style="background:var(--violeta-vivo)"></i><i style="background:var(--rosa)"></i><i style="background:var(--cobalto-vivo)"></i>
   </div>
-  <p class="rod-meta">${idx.size} ${esc(t.blocos)}${ult ? ` · ${esc(t.atualizado)} ${esc(data(ult))}` : ""}</p>`;
+  <p class="rod-meta">${["fonte", "ato_artefato", "evidencia", "sinal", "tendencia"].reduce((n, tp) => n + doTipo(tp).length, 0)} ${esc(t.blocos)}${ult ? ` · ${esc(t.atualizado)} ${esc(data(ult))}` : ""}</p>`;
   if (!$("#app").dataset.ligado) $("#app").dataset.ligado = "1", $("#app").addEventListener("click", e => {
     const bl = e.target.closest("[data-lang]"); if (!bl) return;
     lang = bl.dataset.lang; document.documentElement.lang = lang === "en" ? "en" : "pt-BR"; atualizarURL(); moldura(); rota(false);
@@ -1201,7 +1222,7 @@ const normal = s => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCas
 function textoBusca(b) {
   const d = b.dados || {};
   const partes = [b.id, d.nome, d.titulo, d.descricao, d.logica, d.comentarios, d.cargo, d.url, d.logica_dados?.destaque].map(v => typeof v === "string" ? v : v ? `${v.pt || ""} ${v.en || ""}` : "");
-  refs(d, "tags").forEach(t => { const tb = idx.get(t); if (tb) partes.push(ts(tb.dados.nome)); });
+  todasTags(d).forEach(t => { const tb = idx.get(t); if (tb) partes.push(ts(tb.dados.nome)); });
   refs(d, "subtipos").forEach(s => partes.push(lista("subtipo_aat", s)));
   if (d.tipo_fonte) partes.push(lista("tipo_fonte", d.tipo_fonte));
   return normal(limpo(partes.join(" ")));
@@ -1357,12 +1378,12 @@ function fichaDe(b) {
   if (b.tipo === "ato_artefato") { f += linhaFicha(t.natureza, esc(d.natureza === "ato" ? t.ato : t.artefato)); f += linhaFicha(t.subtipos, refs(d, "subtipos").map(etSub).join("")); }
   if (b.tipo === "sinal") { f += linhaFicha(t.distancia, etDist(d.distancia)); f += linhaFicha(t.steep, refs(d, "steep").map(etSteep).join("") || `<span class="mono">${esc(t.semSteep)}</span>`); }
   if (b.tipo === "ator") f += linhaFicha(t.tipos.ator, esc(lista("tipo_ator", d.tipo_ator)));
-  const tags = refs(d, "tags").filter(x => idx.has(x));
+  const tags = refs(d, "tags").filter(x => idx.has(x)), herd = refs(d, "tags_herdadas").filter(x => idx.has(x));
   if (tags.length) f += linhaFicha(t.tags, tags.map(etTag).join(""));
+  if (herd.length) f += linhaFicha(t.tagsHerdadas, herd.map(etTag).join(""));
   if (b.tipo === "tendencia") {
     const h = herdado(cod);
     f += linhaFicha(t.steepHerdado, h.steep.map(etSteep).join("") || `<span class="mono">${esc(t.semSteep)}</span>`);
-    if (h.tags.length) f += linhaFicha(t.tagsHerdadas, h.tags.map(etTag).join(""));
   }
   if (ocultos[cod]) f += linhaFicha(t.relacoes, rotuloOcultos(cod));
   if (b.tipo !== "responsavel") {
@@ -1480,7 +1501,7 @@ function detalheTendencia(b) {
         <dl class="ficha">${fichaDe(b)}</dl>
       </aside>
     </div>
-    ${imgs.length ? `<div class="tn-imagens marquee"><div class="trilho">${imgs.map((im, i) => `<button class="tn-img" type="button" data-slide="${i}" aria-label="${esc(ts(idx.get(im).dados.legenda) || im)}"><img src="${esc(srcImg(im))}" alt="" loading="lazy"><span class="tn-cred">${esc(im)} · ${esc(creditoImg(im))}</span></button>`).join("")}</div></div>` : ""}
+    ${imgs.length ? `<div class="tn-imagens marquee"><div class="trilho">${imgs.map((im, i) => `<button class="tn-img" type="button" data-slide="${i}" aria-label="${esc(ts(idx.get(im).dados.titulo) || ts(idx.get(im).dados.legenda) || im)}"><img src="${esc(srcImg(im))}" alt="" loading="lazy"><span class="tn-cred">${esc(im)} · ${esc(creditoImg(im))}</span></button>`).join("")}</div></div>` : ""}
     ${momento("sinais", "violeta", t.abas.sinais, sinais.length, `<div class="tn-sinais"><div class="gcards">${sinais.map(gcardSinal).join("")}</div>
       <aside><div class="lado-cab"><span class="versal">${esc(t.abas.evidencias)}</span></div>${evs.map(evLinha).join("")}</aside></div>`)}
     ${momento("evidencias", "cobalto", t.abas.evidencias, evs.length, `<div class="conex" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${evs.map(miniHTML).join("")}</div>`)}
