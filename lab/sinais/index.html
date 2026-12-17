@@ -856,7 +856,9 @@ const num = v => typeof v === "number" ? v : parseFloat(String(v ?? "").replace(
 const fmt = v => { const n = num(v); return isFinite(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", lang === "pt" ? "," : ".")) : ""; };
 function difUnidade(u) { return u === "%" ? " p.p." : u ? " " + u : ""; }
 function logicaInfo(b) {
-  const d = b.dados || {}, tipo = d.logica_tipo || "livre", L = d.logica_dados || {}, u = L.unidade || "";
+  const d = b.dados || {}, tipo = d.logica_tipo || "livre", L0 = d.logica_dados || {};
+  // unidade com número (ex.: "32%") = número em destaque; as legendas ficam só com os valores
+  const L = /\d/.test(String(L0.unidade || "")) ? { ...L0, destaque: L0.destaque || String(L0.unidade).trim(), unidade: "" } : L0, u = L.unidade || "";
   const sufixo = u === "%" ? "%" : u ? " " + u : "";
   if (tipo === "destaque") { const t = ts(L.destaque); return t ? { tipo, rot: t, barras: [] } : null; }
   if ((tipo === "crescimento" || tipo === "reducao") && L.de && L.para) {

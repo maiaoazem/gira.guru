@@ -765,7 +765,9 @@ function snValidar(tipo, entrada, existe) {
       if (L.de) L.de.valor = Number(L.de.valor); if (L.para) L.para.valor = Number(L.para.valor);
       if (L.destaque) L.destaque = snTexto(L.destaque);
       // unidade é só a unidade (%, p.p., ataques/mês): números digitados ali saem
-      if (L.unidade != null) L.unidade = String(L.unidade).replace(/[-+−]?\d+(?:[.,]\d+)?/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      // se a unidade traz número (ex.: "32%"), ela é o número em destaque: vai para 'destaque' e a unidade fica vazia
+      if (L.unidade != null && /\d/.test(String(L.unidade))) { if (!L.destaque) L.destaque = snTexto(String(L.unidade).trim()); L.unidade = ''; }
+      if (L.unidade != null) L.unidade = String(L.unidade).trim().slice(0, 40);
     }
   }
   if (tipo === 'imagem' && d.fonte_url && !snUrlOk(d.fonte_url)) erros.push('fonte_url inválida');

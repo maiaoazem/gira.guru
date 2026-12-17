@@ -742,7 +742,7 @@ function desenharForm(b) {
 }
 
 /* lógica da evidência */
-const unidadeHTML = L => `<div class="cp"><span class="versal">Unidade <span class="suave" style="text-transform:none;letter-spacing:0">(só a unidade; os números vão nos valores)</span></span>
+const unidadeHTML = L => `<div class="cp"><span class="versal">Unidade <span class="suave" style="text-transform:none;letter-spacing:0">(%, p.p., ataques/mês; vazio = só os números)</span></span>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="opcoes">${["%", "p.p."].map(u => `<button type="button" class="op${L.unidade === u ? " on" : ""}" data-unid="${u}">${u}</button>`).join("")}</span>
   <input class="in" data-lg="unidade" value="${esc(L.unidade || "")}" placeholder="ou outra: ataques/mês, anos…" style="max-width:240px"></div></div>`;
 const destaqueOpcHTML = L => `<label class="cp"><span class="versal">Número em destaque <span class="suave" style="text-transform:none;letter-spacing:0">(opcional; se vazio, o site monta a partir dos valores)</span></span><input class="in" data-lg="destaque" value="${esc(txt(L.destaque))}" placeholder="ex.: até 48% mais rápido" style="max-width:360px"></label>`;
@@ -751,7 +751,8 @@ const lgFmt = v => { const n = lgNum(v); return isFinite(n) ? (Number.isInteger(
 // prévia do gráfico: mesma regra do site (logicaInfo/logicaHTML em /lab/sinais/)
 function atualizarLogicaPrev() {
   const el = $("#lg-prev"); if (!el) return;
-  const t = form.logica_tipo || "livre", L = form.logica_dados || {}, u = String(L.unidade || "").replace(/[-+−]?\d+(?:[.,]\d+)?/g, "").trim();
+  const t = form.logica_tipo || "livre", L0 = form.logica_dados || {}, comNum = /\d/.test(String(L0.unidade || ""));
+  const L = comNum ? { ...L0, destaque: txt(L0.destaque) ? L0.destaque : String(L0.unidade).trim() } : L0, u = comNum ? "" : String(L.unidade || "").trim();
   const suf = u === "%" ? "%" : u ? " " + u : "", difU = u === "%" ? " p.p." : suf, dest = limpo(txt(L.destaque));
   let num = "", dif = "", barras = [], sinal = false;
   if (t === "destaque") num = dest;
