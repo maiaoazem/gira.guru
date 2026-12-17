@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.5 (2026-12-17) */
+/* versão: v0.1.6 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -878,8 +878,10 @@ function coresArte(b) {
   const c = st[1] && STEEP[st[1]] ? STEEP[st[1]].tv : (a === "ouro-vivo" ? "rosa-vivo" : "ouro-vivo");
   return [a, c];
 }
-// banner: imagem do cartaz · capa: imagem do card · imagens: carrossel da página (banner primeiro)
-function imagensDe(b) { const d = b.dados, ordem = [d.banner, d.capa, ...refs(d, "imagens")].filter(x => x && idx.has(x)); return [...new Set(ordem)]; }
+// três campos independentes: banner (cartaz da home) · capa (card da lista) · imagens (carrossel da página da tendência)
+const temImg = x => x && idx.has(x);
+function bannerDe(b) { const d = b.dados; return [d.banner, d.capa, ...refs(d, "imagens")].find(temImg) || null; }
+function carrosselDe(b) { const d = b.dados, im = refs(d, "imagens").filter(temImg); return im.length ? [...new Set(im)] : [bannerDe(b)].filter(Boolean); }
 function imagemDe(b, cols, linhas, escolhida) {
   const capa = escolhida || b.dados.capa || refs(b.dados, "imagens")[0];
   const img = capa && idx.get(capa);
@@ -967,7 +969,7 @@ function quadroHTML(b, on, imgCod) {
 function cartazHTML(lista, unica = false) {
   if (!lista.length) return "";
   const t = T();
-  const quadros = unica ? (imagensDe(lista[0]).length ? imagensDe(lista[0]) : [null]).map(im => [lista[0], im]) : lista.map(b => [b, imagensDe(b)[0] || null]);   // imagensDe()[0] = banner
+  const quadros = unica ? (carrosselDe(lista[0]).length ? carrosselDe(lista[0]) : [null]).map(im => [lista[0], im]) : lista.map(b => [b, bannerDe(b)]);
   const atual = unica ? 0 : quadroAtual % quadros.length;
   const rot = (q, i) => unica ? (q[1] || q[0].id) : ts(q[0].dados.titulo);
   return `<section class="cartaz" aria-label="${esc(t.abas.tendencias)}">
