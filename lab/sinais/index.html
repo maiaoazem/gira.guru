@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acervo-Ateliê · Sinais · gira.</title>
+<meta name="description" content="Acervo-Ateliê da gira.: fontes, atos / artefatos, evidências, sinais e tendências, ligados entre si.">
+<meta property="og:title" content="Acervo-Ateliê · Sinais · gira.">
+<meta property="og:description" content="Fontes, atos / artefatos, evidências, sinais e tendências, ligados entre si.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gira.guru/lab/sinais/">
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/lab/signals-hub/fonts/InstrumentSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/lab/signals-hub/fonts/CourierPrime-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Instrument Sans";src:url("/lab/signals-hub/fonts/InstrumentSans-Variable.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-style:normal;font-display:block}
+@font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+
+:root{
+  --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
+  --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
+  --rosa:#ffc4e1; --rosa-vivo:#ff3d9a; --rosa-tipo:#b0105f;
+  --ouro:#ffe78f; --ouro-vivo:#ffc414; --ouro-tipo:#7a5800;
+  --turquesa:#9ff4ef; --turquesa-vivo:#00d2d3; --turquesa-tipo:#00626a;
+  --violeta:#e0c9ff; --violeta-vivo:#a855ff; --violeta-tipo:#6420c8;
+  --cobalto:#c7d0ff; --cobalto-vivo:#2a3cff; --cobalto-tipo:#1a2ad6;
+  --vermelho:#ffbfb5; --vermelho-vivo:#ff3b2f; --vermelho-tinta:#b01f14;
+  --verde:#c3f5a6; --verde-vivo:#2fcf5a; --verde-tinta:#17692c;
+  --grotesca:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --serifa:"Cormorant Garamond",Garamond,Georgia,serif;
+  --mono:"Courier Prime","Courier New",monospace;
+  --passo-1:8px; --passo-2:16px; --passo-3:28px; --passo-4:48px; --passo-5:96px;
+  --tempo-abre:700ms; --tempo-fecha:450ms; --tempo-escada:70ms;
+  --curva-portal:cubic-bezier(0.7,0,0.2,1); --curva-pouso:cubic-bezier(0.2,0.7,0.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--fundo);color:var(--texto)}
+body{font-family:var(--grotesca);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:inherit}
+.versal{font-size:12px;line-height:1.3;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.mono{font-family:var(--mono)}
+.suave{color:var(--texto-suave)}
+.oculto{display:none!important}
+
+/* ---------- feixe ---------- */
+.feixe{display:flex;flex-direction:column}
+.feixe i{display:block;height:8px}
+
+/* ---------- topo ---------- */
+.topo{padding:var(--passo-4) var(--passo-3) var(--passo-3);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--passo-3) var(--passo-4);align-items:end}
+.topo h1{font-size:clamp(56px,9.4vw,168px);line-height:.86;font-weight:500;letter-spacing:-.05em;font-stretch:86%}
+.topo .alt{font-family:var(--serifa);font-style:italic;font-weight:300;font-size:clamp(26px,3vw,48px);line-height:1.05;margin-top:var(--passo-2)}
+.topo-meta{display:grid;gap:10px;justify-items:end;text-align:right}
+.topo-meta .mono{font-size:14px;color:var(--texto-suave)}
+
+/* seleção com círculo à mão */
+.sel{display:inline-flex;border:1px solid currentColor}
+.sel > *{position:relative;padding:6px 12px;border:0;background:none;cursor:pointer}
+.sel > * + *{border-left:1px solid currentColor}
+.sel .circ{position:absolute;inset:-7px -6px;width:calc(100% + 12px);height:calc(100% + 14px);pointer-events:none;overflow:visible;opacity:0}
+.sel .circ path{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260}
+.sel [aria-pressed="true"] .circ{opacity:1}
+.sel [aria-pressed="true"] .circ path{animation:risca var(--tempo-abre) var(--curva-pouso) forwards}
+@keyframes risca{to{stroke-dashoffset:0}}
+
+/* ---------- abas de navegação ---------- */
+.abas{display:flex;align-items:flex-end;gap:3px;padding:0 var(--passo-3);border-bottom:1px solid var(--fio);overflow-x:auto;scrollbar-width:none;min-height:44px}
+.abas::-webkit-scrollbar{display:none}
+.aba{--t:var(--papel);--tv:var(--papel);flex:0 0 auto;display:flex;align-items:flex-end;gap:10px;height:30px;padding:0 34px 7px 12px;border:0;cursor:pointer;
+  background:var(--t);color:var(--sobre-faixa);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 100%,0 100%);
+  transition:height var(--tempo-fecha) var(--curva-portal),background var(--tempo-fecha) var(--curva-portal)}
+.aba .n{font-family:var(--mono);font-size:13px}
+.aba:hover,.aba:focus-visible{height:36px;outline:none;transition-duration:var(--tempo-abre)}
+.aba[aria-selected="true"]{height:42px;background:var(--tv)}
+.aba[aria-selected="true"].escura{color:var(--papel)}
+
+/* ---------- barra de busca ---------- */
+.barra{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--passo-2) var(--passo-4);padding:var(--passo-3) var(--passo-3) var(--passo-2)}
+.busca{flex:1 1 300px;max-width:460px}
+.busca-campo{display:flex;border:1px solid var(--fio);margin-top:6px}
+.busca input{flex:1;min-width:0;border:0;background:transparent;font:400 16px/1.2 var(--grotesca);padding:6px 12px;height:31px;outline:none;color:var(--texto)}
+.busca input::placeholder{color:var(--texto-suave)}
+.busca-campo:focus-within{outline:1px solid var(--fio);outline-offset:2px}
+.busca-campo button{border:0;border-left:1px solid var(--fio);background:none;width:34px;cursor:pointer;font-size:20px;line-height:1}
+.busca-campo button:hover{background:var(--mata);color:var(--ouro-vivo)}
+.filtro{display:grid;gap:6px}
+.filtro .sel{font-size:11px;letter-spacing:.12em;font-weight:500;text-transform:uppercase}
+.filtro .sel > *{padding:6px 10px}
+.contagem{font-family:var(--mono);font-size:14px;color:var(--texto-suave);margin-left:auto;padding-bottom:6px}
+.tags-linha{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--passo-3) var(--passo-2)}
+
+/* ---------- etiquetas ---------- */
+.et{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.12em;font-weight:500;text-transform:uppercase;
+  padding:2px 7px;border:1px solid currentColor;background:var(--st,transparent);color:var(--sobre-faixa);white-space:nowrap;line-height:1.4}
+.et.cod{font-family:var(--mono);letter-spacing:0;text-transform:none;font-size:12px;font-weight:400}
+.et.tag{background:var(--branco);cursor:pointer;text-decoration:none}
+.et.tag:hover,.et.tag:focus-visible,.et.tag.on{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata);outline:none}
+.dist{display:inline-flex;align-items:center;gap:8px}
+.dist i{display:inline-flex;gap:2px}
+.dist i b{display:block;width:7px;height:7px;border:1px solid currentColor}
+.dist i b.on{background:currentColor}
+.chip{--t:var(--papel);display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:0;background:var(--t);color:var(--sobre-faixa);
+  font-family:var(--mono);font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap;text-decoration:none;
+  transition:background 200ms var(--curva-pouso),color 200ms var(--curva-pouso)}
+.chip:hover,.chip:focus-visible,.chip.on{background:var(--mata);color:var(--ouro-vivo);outline:none}
+.chip.contorno{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+.link-codigo{padding:0;border:0;background:none;font-family:var(--mono);font-size:14px;line-height:1.4;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+.link-codigo:hover,.link-codigo:focus-visible{text-decoration-thickness:2px;outline:none}
+.copiar{padding:6px 10px;border:1px solid currentColor;background:none;font:500 11px/1 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.copiar:hover,.copiar:focus-visible{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata);outline:none}
+
+/* ---------- painel ---------- */
+.painel{padding:var(--passo-2) var(--passo-3) var(--passo-5);min-height:50vh}
+.vazio{font-family:var(--serifa);font-style:italic;font-size:28px;padding:var(--passo-4) 0}
+.entra > *{opacity:0;transform:translateY(18px);animation:sobe var(--tempo-abre) var(--curva-portal) forwards;animation-delay:calc(var(--i,0) * var(--tempo-escada))}
+@keyframes sobe{to{opacity:1;transform:none}}
+
+/* ---------- tendências: cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:var(--passo-4) var(--passo-3)}
+.tcard{display:flex;flex-direction:column;text-decoration:none;color:var(--texto)}
+.tcard-cab{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;color:var(--texto-suave);font-family:var(--mono);font-size:15px;text-transform:uppercase;letter-spacing:.02em}
+.tcard-img{aspect-ratio:16/10;overflow:hidden;background:var(--rosa-vivo);position:relative}
+.tcard-img svg,.tcard-img img{display:block;width:100%;height:100%;object-fit:cover}
+.tcard-corpo{background:var(--branco);padding:var(--passo-3) var(--passo-2) var(--passo-3) 24px;flex:1;display:flex;flex-direction:column}
+.meta2{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:14px;line-height:1.35;text-transform:uppercase;color:var(--texto-suave);margin-bottom:var(--passo-4)}
+.meta2 a{color:inherit;text-underline-offset:3px}
+.tcard h2{font-size:clamp(30px,2.8vw,46px);line-height:1.02;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+.tcard .forca{font-family:var(--mono);font-size:13px;color:var(--texto-suave);margin-top:var(--passo-3)}
+.tcard-ler{margin-top:6px;display:flex;justify-content:space-between;align-items:center;background:var(--branco);padding:14px 18px;font-family:var(--mono);font-size:15px;text-transform:uppercase;
+  transition:background 250ms var(--curva-pouso),color 250ms var(--curva-pouso)}
+.tcard:hover .tcard-ler,.tcard:focus-visible .tcard-ler{background:var(--mata);color:var(--ouro-vivo)}
+.tcard:focus-visible{outline:none}
+.seta{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.tcard:hover .tcard-img img{filter:grayscale(1) contrast(1.1)}
+
+/* ---------- sinais: lista de programa ---------- */
+.prog{border-top:1px solid var(--fio)}
+.prog-linha{--c:var(--rosa);--cv:var(--rosa-vivo);display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px var(--passo-3);align-items:start;
+  padding:14px 12px 16px;border-bottom:1px solid var(--fio);text-decoration:none;color:var(--texto);
+  transition:background var(--tempo-fecha) var(--curva-portal)}
+.prog-linha:hover,.prog-linha:focus-visible{background:var(--cv);outline:none;transition-duration:var(--tempo-abre)}
+.prog-linha.escura:hover,.prog-linha.escura:focus-visible{color:var(--papel)}
+.prog-linha .quando{font-family:var(--mono);font-size:14px;line-height:1.3}
+.prog-linha .quando b{display:block;font-weight:400;font-size:20px}
+.prog-linha h3{font-size:clamp(22px,2.4vw,36px);line-height:1;font-weight:500;letter-spacing:-.02em;text-transform:uppercase;font-stretch:90%;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.prog-linha p{font-size:14px;line-height:1.4;margin-top:8px;max-width:80ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prog-linha .lado{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.prog-linha .lado .linha{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+
+/* ---------- evidências: tabela ---------- */
+.tabela{width:100%;border-collapse:collapse}
+.tab-cab,.tab-linha{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.4fr);gap:var(--passo-3)}
+.tab-cab{padding:0 0 12px 24px;border-bottom:1px solid var(--fio);align-items:end}
+.tab-cab span{font-weight:500;font-size:14px;line-height:1.25}
+.tab-linha{position:relative;padding:var(--passo-3) 0 var(--passo-3) 24px;border-bottom:1px solid var(--fio);text-decoration:none;color:var(--texto);
+  transition:background var(--tempo-fecha) var(--curva-portal)}
+.tab-linha::before{content:"";position:absolute;left:0;top:var(--passo-3);bottom:var(--passo-3);width:8px;background:var(--bar)}
+.tab-linha:hover,.tab-linha:focus-visible{background:var(--branco);outline:none}
+.tab-linha > span{display:block;min-width:0}
+.tab-linha .txt{display:block}
+.tab-linha .destaque{display:block}
+.tab-linha h3{font-size:22px;line-height:1.08;font-weight:500;letter-spacing:-.015em}
+.tab-linha .cod{font-family:var(--mono);font-size:13px;margin-top:8px;display:block}
+.tab-linha .txt{font-size:14px;line-height:1.45}
+.tab-linha .txt.corta{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.destaque{font-size:34px;line-height:1;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.barras{display:grid;gap:3px;margin:10px 0 12px;max-width:220px}
+.barras i{display:block;height:6px;background:#e6e0d8;position:relative}
+.barras i b{position:absolute;left:0;top:0;bottom:0;background:var(--bar)}
+.barras i + i b{opacity:.55}
+
+/* ---------- listas por categoria ---------- */
+.grupo{margin-bottom:var(--passo-4)}
+.grupo-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:var(--t,var(--rosa));padding:8px 12px;border-top:1px solid var(--fio);border-bottom:1px solid var(--fio)}
+.grupo-cab h2{font-size:20px;line-height:1.1;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.grupo-cab .mono{font-size:13px}
+.cat-linha{display:grid;grid-template-columns:110px minmax(0,1fr) auto 48px;gap:6px var(--passo-3);align-items:baseline;padding:10px 12px;border-bottom:1px solid var(--fio);text-decoration:none;color:var(--texto);
+  transition:background var(--tempo-fecha) var(--curva-portal)}
+.cat-linha:hover,.cat-linha:focus-visible{background:var(--t,var(--rosa));outline:none}
+.cat-linha .mono{font-size:13px}
+.cat-linha b{font-weight:500;font-size:17px}
+.cat-linha .sub{display:block;font-size:14px;color:var(--texto-suave)}
+.cat-linha .ets{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.cat-linha .n{font-family:var(--mono);font-size:15px;text-align:right}
+
+/* ---------- fontes: capas ---------- */
+.capas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--passo-3);padding:var(--passo-3) 0}
+.capa-link{text-decoration:none;color:var(--texto);display:flex;flex-direction:column;gap:10px}
+.capa{position:relative;aspect-ratio:.68;background:var(--branco);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e0d8d0;border-left:4px solid var(--branco);container-type:inline-size;
+  transition:transform var(--tempo-fecha) var(--curva-portal)}
+.capa-link:hover .capa,.capa-link:focus-visible .capa{transform:translateY(-6px);transition-duration:var(--tempo-abre)}
+.capa-link:focus-visible{outline:none}
+.capa-cab{padding:7% 8%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:48%}
+.capa-meta{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:clamp(9px,5cqw,13px);line-height:1.15}
+.capa-titulo{font-size:clamp(16px,9.6cqw,40px);line-height:.95;letter-spacing:-.045em;font-weight:500;overflow-wrap:anywhere}
+.capa-titulo.longo{font-size:clamp(14px,8cqw,32px)}
+.capa-autor{font-family:var(--serifa);font-style:italic;font-size:clamp(12px,6cqw,22px);line-height:1.02;margin-top:10px}
+.capa-passagem{flex:1 1 auto;min-height:20%;background:var(--passagem)}
+.capa-pe{padding:5% 8%;background:var(--pe);color:var(--pe-tinta);font-family:var(--mono);font-size:clamp(9px,4.6cqw,12px);line-height:1.25;display:flex;justify-content:space-between;gap:8px}
+.capa-legenda{font-family:var(--mono);font-size:13px;display:flex;justify-content:space-between;gap:8px}
+
+/* ---------- responsáveis ---------- */
+.pessoas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:var(--passo-2)}
+.pessoa{--t:var(--ouro-vivo);display:grid;grid-template-columns:96px minmax(0,1fr);gap:var(--passo-2);align-items:center;background:var(--t);padding:14px;text-decoration:none;color:var(--sobre-faixa);
+  transition:transform var(--tempo-fecha) var(--curva-portal)}
+.pessoa:hover,.pessoa:focus-visible{transform:translateY(-4px);outline:none}
+.pessoa .foto{width:96px;height:96px;background:var(--branco);overflow:hidden;border:1px solid var(--sobre-faixa)}
+.pessoa .foto img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05)}
+.pessoa b{display:block;font-size:20px;line-height:1.15;font-weight:500}
+.pessoa span{display:block;font-size:16px;line-height:1.3}
+.pessoa .mono{font-size:12px;margin-top:6px}
+.pessoa.mini{grid-template-columns:56px minmax(0,1fr);padding:8px;gap:12px}
+.pessoa.mini .foto{width:56px;height:56px}
+.pessoa.mini b{font-size:16px}
+.pessoa.mini span{font-size:14px}
+
+/* ---------- página do bloco ---------- */
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,transparent 50%,var(--mata) 50%)}
+.em-detalhe .topo{padding-top:var(--passo-3);padding-bottom:var(--passo-2)}
+.em-detalhe .topo h1{font-size:clamp(36px,4vw,64px)}
+.em-detalhe .topo .alt{font-size:clamp(20px,1.8vw,28px);margin-top:6px}
+.det-esq{--c:var(--rosa);--cv:var(--rosa-vivo);background:var(--c);color:var(--sobre-faixa);min-width:0}
+.det-dir{background:var(--mata);color:var(--papel);min-width:0;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+.det-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:var(--passo-2) var(--passo-3);border-bottom:1px solid var(--sobre-faixa)}
+.voltar{display:inline-flex;align-items:center;gap:10px;text-decoration:none;padding:6px 0;background:none;border:0;cursor:pointer}
+.voltar svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform var(--tempo-fecha) var(--curva-portal)}
+.voltar:hover svg{transform:translateX(-6px)}
+.det-cab{padding:var(--passo-3) var(--passo-3) var(--passo-4)}
+.det-cab .dados{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:var(--passo-4)}
+.det-titulo{font-size:clamp(38px,4.4vw,80px);line-height:.92;font-weight:500;letter-spacing:-.045em;text-wrap:balance}
+.det-img{aspect-ratio:16/9;overflow:hidden;border-top:1px solid var(--sobre-faixa);border-bottom:1px solid var(--sobre-faixa)}
+.det-img svg,.det-img img{display:block;width:100%;height:100%;object-fit:cover}
+.bloco{border-top:1px solid var(--sobre-faixa);padding:var(--passo-2) var(--passo-3) var(--passo-4)}
+.bloco-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:var(--passo-2)}
+.texto{font-size:19px;line-height:1.5;max-width:62ch}
+.texto strong{font-weight:600}
+.texto + .texto{margin-top:1em}
+.logica{font-size:26px;line-height:1.25;letter-spacing:-.01em;max-width:40ch}
+.ficha{border-top:1px solid var(--sobre-faixa)}
+.ficha > div{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sobre-faixa)}
+.ficha dt{font-size:12px;line-height:1.3;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.ficha dd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:16px}
+.ficha dd .mono{font-size:14px}
+.ficha a{text-underline-offset:3px}
+.ressalva{font-family:var(--mono);font-size:12px;line-height:1.4;margin-top:var(--passo-2);opacity:.85}
+.comentario{font-family:var(--serifa);font-style:italic;font-size:24px;line-height:1.25;max-width:46ch}
+.ocultos{font-family:var(--mono);font-size:13px;padding:6px 9px;background:var(--mata);color:var(--ouro-vivo);display:inline-block}
+
+/* lado direito: a cadeia */
+.dir-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:var(--passo-3) var(--passo-3) var(--passo-2)}
+.dir-cab .codigo{font-family:var(--mono);font-size:14px;color:var(--ouro-vivo)}
+.cadeia{position:relative;display:grid;gap:0 var(--passo-3);padding:var(--passo-2) var(--passo-3) var(--passo-3);align-items:center}
+.cadeia svg.fios{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cadeia svg.fios path{fill:none;stroke:var(--papel);stroke-width:1;opacity:.35}
+.cadeia svg.fios path.corr{stroke-dasharray:3 3}
+.cadeia svg.fios path.on{opacity:1;stroke:var(--ouro-vivo);stroke-width:1.6}
+.cad-col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1;min-width:0}
+.cad-col .versal{color:#ffffff99;margin-bottom:4px;font-size:10px}
+.cadeia .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cadeia .chip.atual{background:var(--ouro-vivo);color:var(--mata)}
+.rels{padding:0 var(--passo-3) var(--passo-4)}
+.rels li{list-style:none;border-top:1px solid #ffffff2a;padding:12px 0;display:grid;gap:6px}
+.rels .frase{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.rels .frase em{font-family:var(--serifa);font-style:italic;font-size:20px}
+.rels .porque{font-size:14px;color:#ffffffbb;max-width:60ch}
+.rels .chip:hover{background:var(--ouro-vivo);color:var(--mata)}
+.rels .chip.on{background:var(--ouro-vivo);color:var(--mata)}
+.fontes-lista{list-style:none;counter-reset:f}
+.fontes-lista li{counter-increment:f}
+.fontes-lista a{display:flex;align-items:center;gap:14px;padding:10px 0;text-decoration:none;font-size:17px;font-weight:500}
+.fontes-lista a::before{content:counter(f,decimal-leading-zero);font-family:var(--mono);font-weight:400;font-size:14px;width:2ch}
+.fontes-lista a span{flex:1;overflow-wrap:anywhere}
+.fontes-lista a svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform var(--tempo-fecha) var(--curva-portal)}
+.fontes-lista a:hover svg{transform:translateX(6px)}
+
+.carregando{display:grid;place-items:center;min-height:50vh;gap:10px;font-family:var(--mono);font-size:14px}
+
+@media (max-width:980px){
+  .tab-cab{display:none}
+  .tab-linha{grid-template-columns:1fr;gap:12px}
+  .det{grid-template-columns:1fr;background:none}
+  .det-dir{position:static;height:auto}
+}
+@media (max-width:700px){
+  .topo{grid-template-columns:1fr;padding:var(--passo-3) var(--passo-2) var(--passo-2)}
+  .topo-meta{justify-items:start;text-align:left}
+  .abas,.barra,.painel,.tags-linha{padding-left:var(--passo-2);padding-right:var(--passo-2)}
+  .prog-linha{grid-template-columns:1fr}
+  .prog-linha .lado{align-items:flex-start}
+  .prog-linha .lado .linha{justify-content:flex-start}
+  .cat-linha{grid-template-columns:1fr auto}
+  .cat-linha .ets{grid-column:1/-1;justify-content:flex-start}
+  .ficha > div{grid-template-columns:1fr}
+  .meta2{grid-template-columns:1fr}
+  .det-topo,.det-cab,.bloco,.dir-cab,.cadeia,.rels{padding-left:var(--passo-2);padding-right:var(--passo-2)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .entra > *{opacity:1;transform:none}
+  .sel .circ path{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+<nav class="lab-nav" aria-label="Navegação">
+<style>
+.lab-nav{position:relative;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));background:#fbf8f4;color:#141414;border-bottom:1px solid #141414;font:12px/1.2 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-sizing:border-box;width:100%}
+.lab-nav a{color:inherit;text-decoration:none;border:0;display:inline-flex;align-items:center;gap:8px}
+.lab-nav a:hover{opacity:.6}
+.lab-nav .lab-nav-trilha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab-nav .lab-nav-sep{opacity:.45}
+.lab-nav .lab-nav-atual{color:#5b5754}
+</style>
+<span class="lab-nav-trilha">
+<a href="/"><svg width="14" height="14" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M53 8L91 72H15Z"/><path fill="currentColor" d="M43 94L9 36H77Z"/></svg>Maia Oazem</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<a href="/lab/">lab aberto</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<span class="lab-nav-atual" aria-current="page">sinais</span>
+</span>
+</nav>
+
+<div class="feixe" aria-hidden="true">
+  <i style="background:var(--rosa-vivo)"></i><i style="background:var(--ouro-vivo)"></i><i style="background:var(--turquesa)"></i>
+  <i style="background:var(--violeta-vivo)"></i><i style="background:var(--rosa)"></i><i style="background:var(--cobalto-vivo)"></i>
+</div>
+
+<div id="app"><div class="carregando"><span>[loading]</span></div></div>
+
+<script>
+(() => {
+"use strict";
+
+/* =====================================================================
+   Acervo-Ateliê · visualização (/lab/sinais/)
+   Dados: /api/sinais/publico; enquanto a rota não existe, ./semente.json.
+   Relações são derivadas aqui dos campos dos blocos (mesma regra do servidor).
+   Endereços: #tendencias #sinais #evidencias #atos #fontes #atores #responsaveis
+              #TND-0001 (qualquer código) · #tag/TAG-0001 · ?lang=en
+   ===================================================================== */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- textos da interface ---------- */
+const UI = {
+  pt: {
+    titulo: "Acervo-Ateliê", alt: "conhecimento prospectivo da gira.",
+    abas: { tendencias: "Tendências", sinais: "Sinais", evidencias: "Evidências", atos: "Atos / artefatos", fontes: "Fontes", atores: "Atores", responsaveis: "Responsáveis" },
+    tipos: { fonte: "Fonte", ato_artefato: "Ato / artefato", evidencia: "Evidência", sinal: "Sinal", tendencia: "Tendência", ator: "Ator", responsavel: "Responsável", tag: "Tag" },
+    plural: { fonte: ["fonte", "fontes"], ato_artefato: ["ato / artefato", "atos / artefatos"], evidencia: ["evidência", "evidências"], sinal: ["sinal", "sinais"], tendencia: ["tendência", "tendências"], ator: ["ator", "atores"] },
+    buscar: "Buscar no acervo", limpar: "Limpar", distancia: "Distância prospectiva", todas: "Todas",
+    dist: { provavel: "Provável", plausivel: "Plausível", possivel: "Possível", especulativo: "Especulativo" },
+    blocos: "blocos públicos", atualizado: "atualizado em", nada: "Nada encontrado aqui.",
+    documentadoEm: "Documentado em", documentadoPor: "Documentado por", ler: "Ler",
+    voltar: "Acervo", copiar: "Copiar link", copiado: "link copiado",
+    descricao: "Descrição", logica: "Lógica", comentarios: "Comentários", ficha: "Ficha", cadeia: "Cadeia",
+    relacoes: "Relações", fonteLink: "Fonte", consultado: "Consultado em", ano: "Ano", tipoFonte: "Tipo de fonte",
+    natureza: "Natureza", subtipos: "Subtipos", steep: "STEEP", steepHerdado: "STEEP (herdado)", tags: "Tags", tagsHerdadas: "Tags (herdadas)",
+    criado: "Registrado em", atualizadoEm: "Atualizado em", responsaveisF: "Responsáveis", semSteep: "sem STEEP",
+    traducaoPendente: "tradução pendente: texto original em português", traduzidoIA: "Traduzido por IA",
+    naoPublicada: (n, tipo) => `${n} ${tipo} não publicad${tipo.endsWith("s") || /fonte|evidência|tendência/.test(tipo) ? (n > 1 ? "as" : "a") : (n > 1 ? "os" : "o")}`,
+    sustentadoPor: "sustentado por", participaDe: "Participa de", blocosDoc: "blocos documentados",
+    verbos: { participa_de: "participa de", revela: "revela", carrega: "carrega", sustenta: "sustenta", exemplifica: "exemplifica", correlaciona_se_com: "correlaciona-se com", classifica: "classifica", documenta: "documenta" },
+    tag: "Tag", marcados: "blocos com esta tag", ato: "Ato", artefato: "Artefato", atos: "Atos", artefatos: "Artefatos",
+    meses: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+  },
+  en: {
+    titulo: "Acervo-Ateliê", alt: "gira.’s prospective knowledge",
+    abas: { tendencias: "Trends", sinais: "Signals", evidencias: "Evidence", atos: "Acts / artifacts", fontes: "Sources", atores: "Actors", responsaveis: "Curators" },
+    tipos: { fonte: "Source", ato_artefato: "Act / artifact", evidencia: "Evidence", sinal: "Signal", tendencia: "Trend", ator: "Actor", responsavel: "Curator", tag: "Tag" },
+    plural: { fonte: ["source", "sources"], ato_artefato: ["act / artifact", "acts / artifacts"], evidencia: ["evidence", "evidence"], sinal: ["signal", "signals"], tendencia: ["trend", "trends"], ator: ["actor", "actors"] },
+    buscar: "Search the archive", limpar: "Clear", distancia: "Prospective distance", todas: "All",
+    dist: { provavel: "Probable", plausivel: "Plausible", possivel: "Possible", especulativo: "Speculative" },
+    blocos: "public blocks", atualizado: "updated on", nada: "Nothing found here.",
+    documentadoEm: "Documented on", documentadoPor: "Documented by", ler: "Read",
+    voltar: "Archive", copiar: "Copy link", copiado: "link copied",
+    descricao: "Description", logica: "Logic", comentarios: "Comments", ficha: "Record", cadeia: "Chain",
+    relacoes: "Relations", fonteLink: "Source", consultado: "Accessed on", ano: "Year", tipoFonte: "Source type",
+    natureza: "Nature", subtipos: "Subtypes", steep: "STEEP", steepHerdado: "STEEP (inherited)", tags: "Tags", tagsHerdadas: "Tags (inherited)",
+    criado: "Recorded on", atualizadoEm: "Updated on", responsaveisF: "Curators", semSteep: "no STEEP",
+    traducaoPendente: "translation pending: original Portuguese text", traduzidoIA: "Translated by AI",
+    naoPublicada: (n, tipo) => `${n} unpublished ${tipo}`,
+    sustentadoPor: "supported by", participaDe: "Part of", blocosDoc: "documented blocks",
+    verbos: { participa_de: "is part of", revela: "reveals", carrega: "carries", sustenta: "supports", exemplifica: "exemplifies", correlaciona_se_com: "correlates with", classifica: "classifies", documenta: "documents" },
+    tag: "Tag", marcados: "blocks with this tag", ato: "Act", artefato: "Artifact", atos: "Acts", artefatos: "Artifacts",
+    meses: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  }
+};
+
+/* ---------- categorias e cores ---------- */
+const STEEP = {
+  S: { ab: "SOC", pt: "Social", en: "Social", t: "cobalto", tv: "cobalto-vivo", escura: true },
+  T: { ab: "TEC", pt: "Tecnologia", en: "Technology", t: "violeta", tv: "violeta-vivo" },
+  E: { ab: "ECON", pt: "Economia", en: "Economy", t: "vermelho", tv: "vermelho-vivo" },
+  A: { ab: "ECOL", pt: "Ecologia", en: "Ecology", t: "verde", tv: "verde-vivo" },
+  P: { ab: "POL", pt: "Política", en: "Politics", t: "ouro", tv: "ouro-vivo" }
+};
+const COR_TIPO = {
+  fonte: ["ouro", "ouro-vivo"], ato_artefato: ["turquesa", "turquesa-vivo"], evidencia: ["cobalto", "cobalto-vivo", true],
+  sinal: ["violeta", "violeta-vivo"], tendencia: ["rosa", "rosa-vivo"], ator: ["ouro", "ouro-vivo"], responsavel: ["rosa", "rosa-vivo"], tag: ["rosa", "rosa-vivo"]
+};
+const COR_FONTE = { pesquisa: ["turquesa", "turquesa-vivo", "turquesa-tipo"], noticia: ["ouro", "ouro-vivo", "ouro-tipo"], report: ["violeta", "violeta-vivo", "violeta-tipo"] };
+const PREFIXO = { FNT: "fonte", AAT: "ato_artefato", EVD: "evidencia", SNL: "sinal", TND: "tendencia", ATR: "ator", RSP: "responsavel", TAG: "tag", IMG: "imagem" };
+const ABA_TIPO = { tendencias: "tendencia", sinais: "sinal", evidencias: "evidencia", atos: "ato_artefato", fontes: "fonte", atores: "ator", responsaveis: "responsavel" };
+const DIST = ["provavel", "plausivel", "possivel", "especulativo"];
+const ORDEM_CADEIA = ["ator", "fonte", "ato_artefato", "evidencia", "sinal", "tendencia"];
+const VERBOS_CADEIA = new Set(["participa_de", "revela", "carrega", "sustenta", "exemplifica"]);
+const css = v => `var(--${v})`;
+const hexDe = nome => getComputedStyle(document.documentElement).getPropertyValue("--" + nome).trim();
+
+/* ---------- estado ---------- */
+const params = new URLSearchParams(location.search);
+let lang = params.get("lang") === "en" ? "en" : "pt";
+let dados = null, idx = new Map(), rels = [], ocultos = {};
+let aba = "tendencias", busca = "", filtroDist = "", ultimaAba = "tendencias";
+const T = () => UI[lang];
+
+/* ---------- textos bilíngues ---------- */
+function tx(v) {
+  if (v == null) return { s: "", marca: "" };
+  if (typeof v === "string") return { s: v, marca: "" };
+  if (lang === "en") {
+    if (v.en && v.en_status !== "pendente") return { s: v.en, marca: v.en_status === "auto" ? `${T().traduzidoIA}${v.en_modelo ? " (" + v.en_modelo + ")" : ""}` : "" };
+    return { s: v.pt || "", marca: T().traducaoPendente };
+  }
+  return { s: v.pt || "", marca: "" };
+}
+const ts = v => tx(v).s;
+// primeiro bloco em negrito, até o primeiro . ! ? ou :
+function negritoInicial(s) {
+  const m = /^(.+?[.!?:])(\s|$)/.exec(s);
+  return m ? `<strong>${esc(m[1])}</strong>${esc(s.slice(m[1].length))}` : esc(s);
+}
+function paragrafos(v, cls = "texto") {
+  const { s, marca } = tx(v);
+  if (!s) return "";
+  return s.split(/\n{2,}/).map((p, i) => `<p class="${cls}">${i === 0 && cls !== "comentario" ? negritoInicial(p) : esc(p)}</p>`).join("") + (marca ? `<p class="ressalva">${esc(marca)}</p>` : "");
+}
+function data(iso) {
+  if (!iso) return "";
+  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const mes = T().meses[m - 1];
+  return lang === "en" ? `${mes} ${d}, ${a}` : `${String(d).padStart(2, "0")} ${mes} ${a}`;
+}
+const dominio = url => { try { return new URL(url).host; } catch { return url || ""; } };
+const lista = (nome, valor) => { const it = (dados.listas?.[nome] || []).find(x => x.valor === valor); return it ? (it[lang] || it.pt) : (valor || ""); };
+const plural = (tipo, n) => { const p = T().plural[tipo]; return p ? (n === 1 ? p[0] : p[1]) : tipo; };
+
+/* ---------- dados ---------- */
+async function carregar() {
+  for (const url of ["/api/sinais/publico", "/lab/sinais/semente.json"]) {
+    try {
+      const r = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j && Array.isArray(j.blocos)) return j;
+    } catch {}
+  }
+  throw new Error("sem dados");
+}
+
+function preparar(pkg) {
+  dados = pkg;
+  idx = new Map();
+  for (const b of pkg.blocos) {
+    if (b.tipo === "apontamento" || b.arquivado) continue;     // nunca na visualização
+    idx.set(b.id, b);
+  }
+  derivar();
+}
+
+function refs(d, campo) { const v = d[campo]; return Array.isArray(v) ? v : v ? [v] : []; }
+
+function derivar() {
+  const porque = new Map((dados.relacoes || []).map(r => [r.id, r.dados?.porque]));
+  const out = [], vistos = new Set();
+  ocultos = {};
+  const add = (de, tipo, para, origem) => {
+    const lado = de === origem ? para : de;
+    if (!idx.has(lado)) {                       // referência a bloco não publicado
+      const t = PREFIXO[lado.slice(0, 3)];
+      if (t && t !== "apontamento") { (ocultos[origem] ||= {}); ocultos[origem][t] = (ocultos[origem][t] || 0) + 1; }
+      return;
+    }
+    let a = de, b = para;
+    if (tipo === "correlaciona_se_com" && a > b) [a, b] = [b, a];
+    const id = `${a}|${tipo}|${b}`;
+    if (vistos.has(id)) return;
+    vistos.add(id);
+    out.push({ id, de: a, para: b, tipo, origem, porque: porque.get(id) });
+  };
+  for (const b of idx.values()) {
+    const d = b.dados || {}, c = b.id;
+    refs(d, "responsaveis").forEach(r => add(r, "documenta", c, c));
+    refs(d, "tags").forEach(t => add(t, "classifica", c, c));
+    if (b.tipo === "fonte") refs(d, "atores").forEach(a => add(a, "participa_de", c, c));
+    if (b.tipo === "ato_artefato") { refs(d, "fontes").forEach(f => add(f, "revela", c, c)); refs(d, "atores").forEach(a => add(a, "participa_de", c, c)); }
+    if (b.tipo === "evidencia") refs(d, "artefatos").forEach(a => add(a, "carrega", c, c));
+    if (b.tipo === "sinal") { refs(d, "evidencias").forEach(e => add(e, "sustenta", c, c)); refs(d, "correlacoes").forEach(s => add(c, "correlaciona_se_com", s, c)); }
+    if (b.tipo === "tendencia") refs(d, "sinais").forEach(s => add(s, "exemplifica", c, c));
+  }
+  for (const [cod, cont] of Object.entries(dados.ocultos || {})) for (const [t, n] of Object.entries(cont)) { (ocultos[cod] ||= {}); ocultos[cod][t] = Math.max(ocultos[cod][t] || 0, n); }
+  rels = out;
+}
+
+const doTipo = tipo => [...idx.values()].filter(b => b.tipo === tipo);
+const entrando = cod => rels.filter(r => r.para === cod);
+const saindo = cod => rels.filter(r => r.de === cod);
+const vizinhos = (cod, verbo, lado) => rels.filter(r => r.tipo === verbo && (lado === "de" ? r.para === cod : r.de === cod)).map(r => lado === "de" ? r.de : r.para);
+
+// cadeia completa: tudo que vem antes e tudo que vem depois
+function cadeia(cod) {
+  const antes = new Set(), depois = new Set();
+  const anda = (ini, set, dir) => {
+    const fila = [ini];
+    while (fila.length) {
+      const c = fila.shift();
+      for (const r of rels) {
+        if (!VERBOS_CADEIA.has(r.tipo)) continue;
+        const prox = dir < 0 ? (r.para === c ? r.de : null) : (r.de === c ? r.para : null);
+        if (prox && !set.has(prox) && prox !== cod) { set.add(prox); fila.push(prox); }
+      }
+    }
+  };
+  anda(cod, antes, -1); anda(cod, depois, 1);
+  return new Set([cod, ...antes, ...depois]);
+}
+
+// herança: tags e STEEP de tudo que vem antes (tendência herda de sinais, evidências, fontes)
+function herdado(cod) {
+  const c = cadeia(cod), tags = new Map(), steep = new Map();
+  for (const x of c) {
+    if (x === cod) continue;
+    const b = idx.get(x); if (!b) continue;
+    const ordem = ORDEM_CADEIA.indexOf(b.tipo), minha = ORDEM_CADEIA.indexOf(idx.get(cod).tipo);
+    if (ordem >= minha) continue;
+    refs(b.dados, "tags").forEach(t => idx.has(t) && tags.set(t, (tags.get(t) || 0) + 1));
+    if (b.tipo === "sinal") refs(b.dados, "steep").forEach((s, i) => steep.set(s, (steep.get(s) || 0) + (i === 0 ? 1.5 : 1)));
+  }
+  return { tags: [...tags.keys()], steep: [...steep.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]) };
+}
+
+function steepDe(b) {
+  if (b.tipo === "sinal") return refs(b.dados, "steep");
+  if (b.tipo === "tendencia") return herdado(b.id).steep;
+  if (b.tipo === "evidencia" || b.tipo === "ato_artefato" || b.tipo === "fonte") return herdadoAdiante(b.id);
+  return [];
+}
+// evidências e atos herdam a cor do STEEP dos sinais que sustentam (só para cor)
+function herdadoAdiante(cod) {
+  const c = cadeia(cod), conta = new Map();
+  for (const x of c) { const b = idx.get(x); if (b?.tipo === "sinal") refs(b.dados, "steep").forEach((s, i) => conta.set(s, (conta.get(s) || 0) + (i === 0 ? 1.5 : 1))); }
+  return [...conta.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+}
+function corDe(b) {
+  const st = steepDe(b)[0];
+  if (st && STEEP[st] && (b.tipo === "sinal" || b.tipo === "tendencia")) return [STEEP[st].t, STEEP[st].tv, !!STEEP[st].escura];
+  if (b.tipo === "fonte") { const f = COR_FONTE[b.dados.tipo_fonte]; if (f) return [f[0], f[1], false]; }
+  const c = COR_TIPO[b.tipo] || ["rosa", "rosa-vivo"];
+  return [c[0], c[1], !!c[2]];
+}
+
+/* ---------- peças pequenas ---------- */
+const SETA = `<svg class="seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 14L14 4M6 4h8v8"/></svg>`;
+const SETA_ESQ = `<svg viewBox="0 0 18 10" aria-hidden="true"><path d="M17 5H1M5 1L1 5l4 4"/></svg>`;
+const SETA_DIR = `<svg viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5h16M13 1l4 4-4 4"/></svg>`;
+const CIRC = `<svg class="circ" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 22C6 10 30 4 52 5c22 1 42 6 40 18-2 11-26 14-46 13C22 35 6 30 9 19"/></svg>`;
+const etSteep = s => { const d = STEEP[s]; return d ? `<span class="et" style="--st:${css(d.t)}" title="${esc(d[lang])}">${d.ab}</span>` : ""; };
+const etDist = v => { if (!v) return ""; const n = DIST.indexOf(v); return `<span class="et dist" title="${esc(T().distancia)}">${esc(T().dist[v] || v)}<i>${DIST.map((_, i) => `<b class="${i <= n ? "on" : ""}"></b>`).join("")}</i></span>`; };
+const etTag = cod => { const b = idx.get(cod); return b ? `<a class="et tag" href="#tag/${esc(cod)}">${esc(ts(b.dados.nome))}</a>` : ""; };
+const chip = (cod, extra = "") => { const b = idx.get(cod); if (!b) return ""; const [c] = corDe(b); return `<a class="chip ${extra}" style="--t:${css(c)}" href="#${esc(cod)}" data-cod="${esc(cod)}" title="${esc(tituloDe(b))}">${esc(cod)}</a>`; };
+function tituloDe(b) {
+  const d = b.dados || {};
+  if (b.tipo === "fonte" || b.tipo === "ator" || b.tipo === "responsavel") return d.titulo || d.nome || b.id;
+  if (b.tipo === "tag") return ts(d.nome);
+  return ts(d.titulo) || b.id;
+}
+function rotuloOcultos(cod) {
+  const o = ocultos[cod]; if (!o) return "";
+  const partes = Object.entries(o).map(([t, n]) => T().naoPublicada(n, plural(t, n)));
+  return `<span class="ocultos">${esc(T().sustentadoPor)} ${esc(partes.join(" · "))}</span>`;
+}
+
+// imagem gerada (pixels) para quem ainda não tem imagem: determinística pelo código
+function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pixelArte(seed, corA, corB, cols = 40, linhas = 25) {
+  const r = rng(hash(seed)), A = hexDe(corA), B = hexDe(corB), tinta = "#141414";
+  const cx = .25 + r() * .5, cy = .25 + r() * .5, freq = 5 + r() * 5, ang = r() * Math.PI, fase = r() * 6.28;
+  const ca = Math.cos(ang), sa = Math.sin(ang), corte = .45 + r() * .2, prop = linhas / cols;
+  let fundo = "", px = "";
+  for (let j = 0; j < linhas; j++) for (let i = 0; i < cols; i++) {
+    const x = (i + .5) / cols, y = (j + .5) / linhas * prop;
+    const lim = x * ca + y * sa + .07 * Math.sin(y * 17 + fase) + .05 * Math.sin(x * 11 + fase);
+    const borda = Math.abs(lim - corte) < .05 ? (r() < .5) : lim > corte;
+    fundo += `<rect x="${i}" y="${j}" width="1.02" height="1.02" fill="${borda ? A : B}"/>`;
+    const d = Math.hypot(x - cx, y - cy * prop);
+    const anel = Math.sin(d * freq * 6.28 + Math.sin((x + y) * 9 + fase) * .8);
+    if (anel > .55 && r() > .12) px += `<rect x="${i + .12}" y="${j + .12}" width=".76" height=".76"/>`;
+  }
+  return `<svg viewBox="0 0 ${cols} ${linhas}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">${fundo}<g fill="${tinta}">${px}</g></svg>`;
+}
+function imagemDe(b) {
+  const capa = b.dados.capa || refs(b.dados, "imagens")[0];
+  const img = capa && idx.get(capa);
+  if (img?.dados?.chave || img?.dados?.url) {
+    const src = img.dados.url || `/api/sinais/img/${encodeURIComponent(capa)}`;
+    return `<img src="${esc(src)}" alt="${esc(ts(img.dados.legenda))}" loading="lazy">`;
+  }
+  const st = steepDe(b);
+  const a = st[0] && STEEP[st[0]] ? STEEP[st[0]].tv : "rosa-vivo";
+  const c = st[1] && STEEP[st[1]] ? STEEP[st[1]].tv : (a === "ouro-vivo" ? "rosa-vivo" : "ouro-vivo");
+  return pixelArte(b.id, a, c);
+}
+
+function pessoaHTML(cod, mini = false) {
+  const b = idx.get(cod); if (!b) return "";
+  const d = b.dados, n = saindo(cod).filter(r => r.tipo === "documenta").length;
+  const foto = d.imagem_url || (d.imagem && idx.get(d.imagem) ? `/api/sinais/img/${encodeURIComponent(d.imagem)}` : "");
+  return `<a class="pessoa${mini ? " mini" : ""}" href="#${esc(cod)}" style="--t:${css(mini ? "ouro-vivo" : "ouro-vivo")}">
+    <span class="foto">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ""}</span>
+    <span><b>${esc(d.nome)}</b><span>${esc(ts(d.cargo))}</span>${mini ? "" : `<span class="mono">${esc(cod)} · ${n} ${esc(T().blocosDoc)}</span>`}</span></a>`;
+}
+
+/* ---------- destaque numérico da lógica ---------- */
+function destaque(s) {
+  if (!s) return null;
+  const pcts = [...s.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)].map(m => parseFloat(m[1].replace(",", ".")));
+  const faixa = /(\d+(?:[.,]\d+)?)\s*(?:até|a|-|–)\s*(\d+(?:[.,]\d+)?)\s*(?:pontos percentuais|p\.\s?p\.)/i.exec(s);
+  const pp = /(\d+(?:[.,]\d+)?)\s*(?:pontos percentuais|p\.\s?p\.)/i.exec(s);
+  let rot;
+  if (faixa) rot = `${faixa[1]}–${faixa[2]} p.p.`;
+  else if (pp) rot = `${pp[1]} p.p.`;
+  else if (pcts.length >= 2) rot = `${pcts[0]}→${pcts[1]}%`;
+  else if (pcts.length === 1) rot = `${pcts[0]}%`;
+  else return null;
+  return { rot, barras: pcts.slice(0, 2) };
+}
+
+/* ---------- topo, abas e barra ---------- */
+function moldura() {
+  const t = T(), total = idx.size;
+  const ult = [...idx.values()].map(b => b.atualizado || "").sort().pop();
+  $("#app").innerHTML = `
+  <header class="topo">
+    <div><h1>${esc(t.titulo)}</h1><p class="alt">${esc(t.alt)}</p></div>
+    <div class="topo-meta">
+      <div class="sel versal" role="group" aria-label="Idioma">
+        <button type="button" data-lang="pt" aria-pressed="${lang === "pt"}">PT${CIRC}</button>
+        <button type="button" data-lang="en" aria-pressed="${lang === "en"}">EN${CIRC}</button>
+      </div>
+      <span class="mono">${total} ${esc(t.blocos)}${ult ? ` · ${esc(t.atualizado)} ${esc(data(ult))}` : ""}</span>
+    </div>
+  </header>
+  <div class="abas" role="tablist">${Object.keys(ABA_TIPO).map(k => {
+    const tipo = ABA_TIPO[k], [c, cv, escura] = COR_TIPO[tipo];
+    return `<button class="aba${escura ? " escura" : ""}" role="tab" data-aba="${k}" style="--t:${css(c)};--tv:${css(cv)}" aria-selected="false">${esc(t.abas[k])} <span class="n">${doTipo(tipo).length}</span></button>`;
+  }).join("")}</div>
+  <div id="lista">
+    <div class="barra">
+      <label class="busca"><span class="versal">${esc(t.buscar)}</span>
+        <span class="busca-campo"><input type="search" id="busca" autocomplete="off" value="${esc(busca)}"><button type="button" id="limpar" aria-label="${esc(t.limpar)}">×</button></span></label>
+      <div class="filtro" id="filtro-dist"></div>
+      <span class="contagem" id="contagem"></span>
+    </div>
+    <div class="tags-linha" id="tags"></div>
+    <main class="painel" id="painel"></main>
+  </div>
+  <div id="detalhe" hidden></div>`;
+
+  $$("[data-lang]").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; atualizarURL(); moldura(); rota(); }));
+  $$(".aba").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
+  $("#busca").addEventListener("input", e => { busca = e.target.value; desenharLista(); });
+  $("#limpar").addEventListener("click", () => { busca = ""; $("#busca").value = ""; desenharLista(); $("#busca").focus(); });
+}
+
+function atualizarURL(hash) {
+  const p = new URLSearchParams(location.search);
+  if (lang === "en") p.set("lang", "en"); else p.delete("lang");
+  const q = p.toString();
+  history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + (hash !== undefined ? (hash ? "#" + hash : "") : location.hash));
+}
+function irPara(hash) { atualizarURL(hash); rota(); }
+
+/* ---------- filtro e busca ---------- */
+function textoBusca(b) {
+  const d = b.dados || {};
+  const partes = [b.id, d.nome, d.titulo, d.descricao, d.logica, d.comentarios, d.cargo, d.url].map(v => typeof v === "string" ? v : v ? `${v.pt || ""} ${v.en || ""}` : "");
+  refs(d, "tags").forEach(t => { const tb = idx.get(t); if (tb) partes.push(ts(tb.dados.nome)); });
+  return partes.join(" ").toLowerCase();
+}
+const normal = s => s.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+function filtrar(lista) {
+  const q = normal(busca.trim().toLowerCase());
+  let out = lista;
+  if (q) out = out.filter(b => normal(textoBusca(b)).includes(q));
+  if (aba === "sinais" && filtroDist) out = out.filter(b => b.dados.distancia === filtroDist);
+  return out;
+}
+const porCodigo = (a, b) => b.id.localeCompare(a.id);
+
+function desenharFiltros() {
+  const fd = $("#filtro-dist");
+  if (aba !== "sinais") { fd.innerHTML = ""; return; }
+  const sinais = doTipo("sinal"), t = T();
+  const op = ["", ...DIST];
+  fd.innerHTML = `<span class="versal">${esc(t.distancia)}</span><div class="sel" role="group">${op.map(v => {
+    const n = v ? sinais.filter(s => s.dados.distancia === v).length : sinais.length;
+    return `<button type="button" data-dist="${v}" aria-pressed="${filtroDist === v}">${esc(v ? t.dist[v] : t.todas)} ${n}${CIRC}</button>`;
+  }).join("")}</div>`;
+  $$("[data-dist]", fd).forEach(b => b.addEventListener("click", () => { filtroDist = b.dataset.dist; desenharFiltros(); desenharLista(); }));
+}
+function desenharTags() {
+  const tags = doTipo("tag");
+  $("#tags").innerHTML = tags.length ? `<span class="versal" style="align-self:center;margin-right:6px">${esc(T().tags)}</span>` + tags.sort((a, b) => ts(a.dados.nome).localeCompare(ts(b.dados.nome))).map(b => etTag(b.id)).join("") : "";
+}
+
+/* ---------- vistas ---------- */
+function desenharLista() {
+  const painel = $("#painel"), tipo = ABA_TIPO[aba];
+  const itens = filtrar(doTipo(tipo)).sort(porCodigo);
+  $("#contagem").textContent = `${itens.length} ${plural(tipo, itens.length) || T().abas[aba].toLowerCase()}`;
+  if (!itens.length) { painel.innerHTML = `<p class="vazio">${esc(T().nada)}</p>`; return; }
+  const fn = { tendencias: vTendencias, sinais: vSinais, evidencias: vEvidencias, atos: vAtos, fontes: vFontes, atores: vAtores, responsaveis: vResponsaveis }[aba];
+  painel.innerHTML = fn(itens);
+  painel.classList.remove("entra"); void painel.offsetWidth; painel.classList.add("entra");
+  $$(".entra > *", painel).forEach((el, i) => el.style.setProperty("--i", i));
+}
+
+function vTendencias(itens) {
+  const t = T();
+  return `<div class="cards">${itens.map(b => {
+    const d = b.dados, st = steepDe(b), resp = refs(d, "responsaveis").filter(r => idx.has(r));
+    const ns = vizinhos(b.id, "exemplifica", "de").length;
+    const c = cadeia(b.id); const conta = tp => [...c].filter(x => idx.get(x)?.tipo === tp).length;
+    return `<a class="tcard" href="#${esc(b.id)}">
+      <div class="tcard-cab"><span>${esc(t.tipos.tendencia)}</span><span>${st.length ? st.map(s => STEEP[s]?.ab).filter(Boolean).join(" · ") : esc(t.semSteep)}</span></div>
+      <div class="tcard-img">${imagemDe(b)}</div>
+      <div class="tcard-corpo">
+        <div class="meta2"><span>${esc(t.documentadoEm)}:<br>${esc(data(b.criado))}</span><span>${esc(t.documentadoPor)}:<br>${resp.map(r => `<u>${esc(idx.get(r).dados.nome)}</u>`).join(", ")}</span></div>
+        <h2>${esc(ts(d.titulo))}</h2>
+        <p class="forca">${esc(b.id)} · ${ns} ${esc(plural("sinal", ns))} · ${conta("evidencia")} ${esc(plural("evidencia", conta("evidencia")))} · ${conta("fonte")} ${esc(plural("fonte", conta("fonte")))}</p>
+      </div>
+      <div class="tcard-ler"><span>${esc(t.ler)}</span>${SETA}</div>
+    </a>`;
+  }).join("")}</div>`;
+}
+
+function vSinais(itens) {
+  return `<div class="prog">${itens.map(b => {
+    const d = b.dados, [c, cv, escura] = corDe(b), ne = vizinhos(b.id, "sustenta", "de").length;
+    return `<a class="prog-linha${escura ? " escura" : ""}" href="#${esc(b.id)}" style="--c:${css(c)};--cv:${css(cv)}">
+      <span class="quando"><b>${esc(b.id)}</b>${esc(data(b.criado))}</span>
+      <span><h3>${esc(ts(d.titulo))}</h3><p>${esc(ts(d.descricao))}</p></span>
+      <span class="lado"><span class="linha">${etDist(d.distancia)}</span><span class="linha">${refs(d, "steep").map(etSteep).join("")}</span>
+        <span class="mono" style="font-size:13px">${ne} ${esc(plural("evidencia", ne))}</span></span>
+    </a>`;
+  }).join("")}</div>`;
+}
+
+function vEvidencias(itens) {
+  const t = T(), tons = ["rosa-vivo", "rosa-tipo", "rosa", "ouro-vivo", "ouro"];
+  return `<div class="tabela"><div class="tab-cab"><span>${esc(t.tipos.evidencia)}</span><span>${esc(t.tipos.ato_artefato)}</span><span>${esc(t.logica)}</span><span>${esc(t.descricao)}</span></div>
+  ${itens.slice().reverse().map((b, i) => {
+    const d = b.dados, lg = ts(d.logica), dx = destaque(lg);
+    const st = steepDe(b)[0];
+    const bar = st && STEEP[st] ? STEEP[st].tv : tons[i % tons.length];
+    const arts = vizinhos(b.id, "carrega", "de");
+    return `<a class="tab-linha" href="#${esc(b.id)}" style="--bar:${css(bar)}">
+      <span><h3>${esc(ts(d.titulo))}</h3><span class="cod">${esc(b.id)}</span></span>
+      <span class="txt">${arts.map(a => `<span class="mono" style="font-size:13px">${esc(a)}</span><br>${esc(tituloDe(idx.get(a)))}`).join("<br><br>")}</span>
+      <span>${dx ? `<span class="destaque">${esc(dx.rot)}</span>${dx.barras.length ? `<span class="barras">${dx.barras.map(v => `<i><b style="width:${Math.min(100, v)}%"></b></i>`).join("")}</span>` : ""}` : ""}<span class="txt">${esc(lg)}</span></span>
+      <span><span class="txt corta">${esc(ts(d.descricao))}</span></span>
+    </a>`;
+  }).join("")}</div>`;
+}
+
+function grupos(itens, chave, rotulo, cor) {
+  const m = new Map();
+  itens.forEach(b => { const k = chave(b) || "—"; if (!m.has(k)) m.set(k, []); m.get(k).push(b); });
+  return [...m.entries()].sort((a, b) => String(rotulo(a[0])).localeCompare(String(rotulo(b[0])))).map(([k, bs]) => ({ k, rot: rotulo(k), bs, cor: cor(k) }));
+}
+
+function vAtos(itens) {
+  const t = T();
+  return grupos(itens, b => b.dados.natureza, k => k === "ato" ? t.atos : k === "artefato" ? t.artefatos : k, () => "turquesa").map(g => `
+  <section class="grupo" style="--t:${css(g.cor)}">
+    <div class="grupo-cab"><h2>${esc(g.rot)}</h2><span class="mono">${g.bs.length}</span></div>
+    ${g.bs.map(b => {
+      const d = b.dados, ne = vizinhos(b.id, "carrega", "para").length, fs = vizinhos(b.id, "revela", "de");
+      return `<a class="cat-linha" href="#${esc(b.id)}">
+        <span class="mono">${esc(b.id)}</span>
+        <span><b>${esc(ts(d.titulo))}</b><span class="sub">${fs.map(f => esc(dominio(idx.get(f).dados.url))).join(" · ")}</span></span>
+        <span class="ets">${refs(d, "subtipos").map(s => `<span class="et">${esc(lista("subtipo_aat", s))}</span>`).join("")}</span>
+        <span class="n" title="${esc(plural("evidencia", ne))}">${ne}</span></a>`;
+    }).join("")}
+  </section>`).join("");
+}
+
+function capaHTML(b) {
+  const d = b.dados, cor = COR_FONTE[d.tipo_fonte] || ["rosa", "rosa-vivo", "rosa-tipo"];
+  const atores = refs(d, "atores").map(a => idx.get(a)?.dados.nome).filter(Boolean);
+  const oklch = CSS.supports("background", "linear-gradient(180deg in oklch,red,blue)");
+  const est = `--passagem:linear-gradient(180deg${oklch ? " in oklch" : ""},${css(cor[0])},${css(cor[1])});--pe:${css(cor[2])};--pe-tinta:${css("papel")}`;
+  return `<div class="capa" style="${est}">
+    <div class="capa-cab"><div class="capa-meta"><span>${esc(d.ano || "")}</span><span>${esc(lista("tipo_fonte", d.tipo_fonte))}</span></div>
+      <div><h3 class="capa-titulo${(d.titulo || "").length > 60 ? " longo" : ""}">${esc(d.titulo)}</h3>${atores.length ? `<p class="capa-autor">${esc(atores.join(", "))}</p>` : ""}</div></div>
+    <div class="capa-passagem" aria-hidden="true"></div>
+    <div class="capa-pe"><span>${esc(dominio(d.url))}</span><span>${esc(b.id)}</span></div>
+  </div>`;
+}
+function vFontes(itens) {
+  return grupos(itens, b => b.dados.tipo_fonte, k => lista("tipo_fonte", k), k => (COR_FONTE[k] || ["rosa"])[0]).map(g => `
+  <section class="grupo" style="--t:${css(g.cor)}">
+    <div class="grupo-cab"><h2>${esc(g.rot)}</h2><span class="mono">${g.bs.length}</span></div>
+    <div class="capas">${g.bs.map(b => `<a class="capa-link" href="#${esc(b.id)}">${capaHTML(b)}
+      <span class="capa-legenda"><span>${esc(b.id)}</span><span>${vizinhos(b.id, "revela", "para").length} ${esc(plural("ato_artefato", vizinhos(b.id, "revela", "para").length))}</span></span></a>`).join("")}</div>
+  </section>`).join("");
+}
+
+function vAtores(itens) {
+  return grupos(itens, b => b.dados.tipo_ator, k => lista("tipo_ator", k), () => "ouro").map(g => `
+  <section class="grupo" style="--t:${css(g.cor)}">
+    <div class="grupo-cab"><h2>${esc(g.rot)}</h2><span class="mono">${g.bs.length}</span></div>
+    ${g.bs.slice().reverse().map(b => {
+      const em = vizinhos(b.id, "participa_de", "para");
+      return `<a class="cat-linha" href="#${esc(b.id)}">
+        <span class="mono">${esc(b.id)}</span><span><b>${esc(b.dados.nome)}</b></span>
+        <span class="ets">${em.map(c => `<span class="et cod">${esc(c)}</span>`).join("")}</span>
+        <span class="n">${em.length}</span></a>`;
+    }).join("")}
+  </section>`).join("");
+}
+
+function vResponsaveis(itens) {
+  return `<div class="pessoas">${itens.slice().reverse().map(b => pessoaHTML(b.id)).join("")}</div>`;
+}
+
+/* ---------- página do bloco ---------- */
+function linhaFicha(rot, conteudo) { return conteudo ? `<div><dt>${esc(rot)}</dt><dd>${conteudo}</dd></div>` : ""; }
+
+function detalhe(cod) {
+  const b = idx.get(cod), t = T(), alvo = $("#detalhe");
+  if (!b) { irPara(ultimaAba); return; }
+  const d = b.dados || {}, [c, cv, escura] = corDe(b);
+  const titulo = tituloDe(b);
+  document.title = `${cod} · ${titulo} · Acervo-Ateliê`;
+
+  // ficha
+  let ficha = "";
+  if (b.tipo === "fonte") {
+    ficha += linhaFicha(t.tipoFonte, esc(lista("tipo_fonte", d.tipo_fonte)));
+    ficha += linhaFicha(t.ano, esc(d.ano || ""));
+    ficha += linhaFicha(t.consultado, esc(data(d.consultado_em)));
+  }
+  if (b.tipo === "ato_artefato") {
+    ficha += linhaFicha(t.natureza, esc(d.natureza === "ato" ? t.ato : t.artefato));
+    ficha += linhaFicha(t.subtipos, refs(d, "subtipos").map(s => `<span class="et">${esc(lista("subtipo_aat", s))}</span>`).join(""));
+  }
+  if (b.tipo === "sinal") {
+    ficha += linhaFicha(t.distancia, etDist(d.distancia));
+    ficha += linhaFicha(t.steep, refs(d, "steep").map(etSteep).join("") || `<span class="mono">${esc(t.semSteep)}</span>`);
+  }
+  if (b.tipo === "ator") ficha += linhaFicha(t.tipos.ator, esc(lista("tipo_ator", d.tipo_ator)));
+  const tags = refs(d, "tags").filter(x => idx.has(x));
+  if (tags.length) ficha += linhaFicha(t.tags, tags.map(etTag).join(""));
+  if (b.tipo === "tendencia") {
+    const h = herdado(cod);
+    ficha += linhaFicha(t.steepHerdado, h.steep.map(etSteep).join("") || `<span class="mono">${esc(t.semSteep)}</span>`);
+    if (h.tags.length) ficha += linhaFicha(t.tagsHerdadas, h.tags.map(etTag).join(""));
+  }
+  if (ocultos[cod]) ficha += linhaFicha(t.relacoes, rotuloOcultos(cod));
+  if (b.tipo !== "responsavel") {
+    ficha += linhaFicha(t.criado, `<span class="mono">${esc(data(b.criado))}</span>`);
+    if (b.atualizado && b.atualizado !== b.criado) ficha += linhaFicha(t.atualizadoEm, `<span class="mono">${esc(data(b.atualizado))}</span>`);
+  }
+
+  const resp = refs(d, "responsaveis").filter(r => idx.has(r));
+  const urlFonte = b.tipo === "fonte" && d.url ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.fonteLink)}</span></div>
+    <ol class="fontes-lista"><li><a href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(dominio(d.url))}</span>${SETA_DIR}</a></li></ol></div>` : "";
+  const img = b.tipo === "tendencia" ? `<div class="det-img">${imagemDe(b)}</div>` : b.tipo === "fonte" ? `<div class="bloco" style="max-width:360px">${capaHTML(b)}</div>` : "";
+
+  // blocos que esta pessoa documentou
+  let docs = "";
+  if (b.tipo === "responsavel") {
+    const meus = saindo(cod).filter(r => r.tipo === "documenta").map(r => r.para);
+    docs = `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.blocosDoc)}</span><span class="mono">${meus.length}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${meus.sort().map(x => chip(x)).join("")}</div></div>`;
+  }
+  // blocos com esta tag
+  if (b.tipo === "tag") {
+    const marc = saindo(cod).filter(r => r.tipo === "classifica").map(r => r.para);
+    docs = `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.marcados)}</span><span class="mono">${marc.length}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${marc.sort().map(x => chip(x)).join("")}</div></div>`;
+  }
+
+  alvo.innerHTML = `<div class="det">
+    <section class="det-esq${escura ? "" : ""}" style="--c:${css(c)};--cv:${css(cv)}">
+      <div class="det-topo">
+        <a class="voltar versal" href="#${esc(ultimaAba)}">${SETA_ESQ}${esc(t.voltar)}</a>
+        <button class="copiar" type="button" data-copiar>${esc(t.copiar)}</button>
+      </div>
+      <div class="det-cab">
+        <div class="dados"><span class="versal">${esc(t.tipos[b.tipo] || b.tipo)}</span><button class="link-codigo" type="button" data-copiar title="${esc(t.copiar)}">${esc(cod)}</button></div>
+        <h1 class="det-titulo">${esc(titulo)}</h1>
+        ${b.tipo === "responsavel" ? `<p class="comentario" style="margin-top:var(--passo-3)">${esc(ts(d.cargo))}</p>` : ""}
+      </div>
+      ${img}
+      ${d.descricao ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.descricao)}</span></div>${paragrafos(d.descricao)}</div>` : ""}
+      ${d.logica ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.logica)}</span>${destaque(ts(d.logica)) ? `<span class="destaque">${esc(destaque(ts(d.logica)).rot)}</span>` : ""}</div>${paragrafos(d.logica, "logica")}</div>` : ""}
+      ${ficha ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.ficha)}</span></div><dl class="ficha">${ficha}</dl></div>` : ""}
+      ${d.comentarios && ts(d.comentarios) ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.comentarios)}</span></div>${paragrafos(d.comentarios, "comentario")}</div>` : ""}
+      ${urlFonte}
+      ${docs}
+      ${resp.length ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.responsaveisF)}</span></div><div class="pessoas">${resp.map(r => pessoaHTML(r, true)).join("")}</div></div>` : ""}
+    </section>
+    <aside class="det-dir">
+      <div class="dir-cab"><span class="versal">${esc(t.cadeia)}</span><span class="codigo">${esc(cod)}</span></div>
+      <div class="cadeia" id="cadeia"></div>
+      <div class="dir-cab"><span class="versal">${esc(t.relacoes)}</span></div>
+      <ul class="rels">${relacoesHTML(cod)}</ul>
+    </aside>
+  </div>`;
+  desenharCadeia(cod);
+  $$("[data-copiar]", alvo).forEach(bt => bt.addEventListener("click", () => copiar(bt)));
+}
+
+function relacoesHTML(cod) {
+  const t = T();
+  const minhas = rels.filter(r => (r.de === cod || r.para === cod) && r.tipo !== "documenta");
+  if (!minhas.length) return `<li><span class="rels porque">—</span></li>`;
+  const ordem = r => ORDEM_CADEIA.indexOf(idx.get(r.de)?.tipo);
+  return minhas.sort((a, b) => ordem(a) - ordem(b) || a.de.localeCompare(b.de)).map(r => {
+    const p = r.porque && ts(r.porque);
+    return `<li><span class="frase">${r.de === cod ? `<span class="chip on">${esc(r.de)}</span>` : chip(r.de)}<em>${esc(t.verbos[r.tipo] || r.tipo)}</em>${r.para === cod ? `<span class="chip on">${esc(r.para)}</span>` : chip(r.para)}</span>
+      <span class="porque">${esc(tituloDe(idx.get(r.de === cod ? r.para : r.de)))}</span>${p ? `<span class="porque">${esc(p)}</span>` : ""}</li>`;
+  }).join("");
+}
+
+function desenharCadeia(cod) {
+  const alvo = $("#cadeia"), t = T(), c = cadeia(cod);
+  // correlações dos sinais da cadeia também aparecem, pontilhadas
+  const corr = rels.filter(r => r.tipo === "correlaciona_se_com" && (c.has(r.de) || c.has(r.para)));
+  corr.forEach(r => { c.add(r.de); c.add(r.para); });
+  const cols = ORDEM_CADEIA.map(tp => [...c].filter(x => idx.get(x)?.tipo === tp).sort()).map((xs, i) => ({ tp: ORDEM_CADEIA[i], xs })).filter(k => k.xs.length);
+  if (cols.length < 2 && !corr.length) { alvo.innerHTML = `<p class="rels porque" style="padding:0">—</p>`; return; }
+  alvo.style.gridTemplateColumns = `repeat(${cols.length}, minmax(0,1fr))`;
+  alvo.innerHTML = `<svg class="fios" aria-hidden="true"></svg>` + cols.map(k => `<div class="cad-col"><span class="versal">${esc(t.tipos[k.tp])}</span>${k.xs.map(x => chip(x, x === cod ? "atual" : "")).join("")}</div>`).join("");
+  const fios = () => {
+    const svg = $("svg.fios", alvo); if (!svg) return;
+    const base = alvo.getBoundingClientRect();
+    const pos = x => { const el = $(`[data-cod="${CSS.escape(x)}"]`, alvo); if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2, t: r.top - base.top, b: r.bottom - base.top }; };
+    let p = "";
+    for (const r of rels) {
+      if (!c.has(r.de) || !c.has(r.para) || !(VERBOS_CADEIA.has(r.tipo) || r.tipo === "correlaciona_se_com")) continue;
+      const a = pos(r.de), z = pos(r.para); if (!a || !z) continue;
+      const on = r.de === cod || r.para === cod ? " on" : "";
+      if (r.tipo === "correlaciona_se_com") {
+        const x = Math.max(a.r, z.r) + 4, y1 = a.y, y2 = z.y;
+        p += `<path class="corr${on}" d="M${a.r} ${y1} C${x + 26} ${y1} ${x + 26} ${y2} ${z.r} ${y2}"/>`;
+      } else {
+        const mx = (a.r + z.l) / 2;
+        p += `<path class="${on.trim()}" d="M${a.r} ${a.y} C${mx} ${a.y} ${mx} ${z.y} ${z.l} ${z.y}"/>`;
+      }
+    }
+    svg.innerHTML = p;
+  };
+  requestAnimationFrame(fios);
+  document.fonts?.ready.then(fios);
+  window.__fios = fios;
+}
+window.addEventListener("resize", () => window.__fios && !$("#detalhe").hidden && window.__fios());
+
+function copiar(bt) {
+  const url = location.href;
+  const feito = () => { const orig = bt.textContent; bt.textContent = T().copiado; setTimeout(() => { bt.textContent = orig; }, 1800); };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(feito, feito); else feito();
+}
+
+/* ---------- rota ---------- */
+function rota() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const lista = $("#lista"), det = $("#detalhe"), abasEl = $(".abas");
+  const tagM = /^tag\/([A-Z]{3}-\d{4})$/.exec(h);
+  const cod = tagM ? tagM[1] : /^[A-Z]{3}-\d{4}$/.test(h) ? h : null;
+  if (cod) {
+    $("#app").classList.add("em-detalhe");
+    lista.hidden = true; det.hidden = false;
+    const b = idx.get(cod);
+    if (b) { const k = Object.keys(ABA_TIPO).find(k => ABA_TIPO[k] === b.tipo); marcarAba(k); }
+    detalhe(cod);
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  $("#app").classList.remove("em-detalhe");
+  aba = ABA_TIPO[h] ? h : "tendencias";
+  ultimaAba = aba;
+  document.title = `${T().abas[aba]} · Acervo-Ateliê · gira.`;
+  lista.hidden = false; det.hidden = true; det.innerHTML = "";
+  abasEl.hidden = false;
+  marcarAba(aba);
+  desenharFiltros(); desenharTags(); desenharLista();
+}
+function marcarAba(k) { $$(".aba").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === k))); }
+
+window.addEventListener("hashchange", () => { atualizarURL(); rota(); });
+
+carregar().then(pkg => { preparar(pkg); moldura(); rota(); })
+  .catch(() => { $("#app").innerHTML = `<p class="vazio" style="padding:var(--passo-4) var(--passo-3)">${esc(T().nada)}</p>`; });
+})();
+</script>
+</body>
+</html>

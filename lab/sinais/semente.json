@@ -1,0 +1,132 @@
+{
+  "schema": "gira-sinais",
+  "version": 1,
+  "nota": "Base inicial do Acervo-Ateliê (documento de sistema v0.1, 2026-12-17). Usada enquanto a rota /api/sinais/publico não existe. Só blocos liberados para visualização; apontamentos nunca entram aqui.",
+  "listas": {
+    "tipo_fonte": [
+      { "valor": "pesquisa", "pt": "Pesquisa", "en": "Research" },
+      { "valor": "noticia", "pt": "Notícia", "en": "News" },
+      { "valor": "report", "pt": "Report", "en": "Report" }
+    ],
+    "subtipo_aat": [
+      { "valor": "pesquisa-cientifica", "pt": "Pesquisa Científica", "en": "Scientific Research" },
+      { "valor": "preprint", "pt": "Preprint", "en": "Preprint" }
+    ],
+    "tipo_ator": [
+      { "valor": "universidade", "pt": "Universidade", "en": "University" }
+    ]
+  },
+  "blocos": [
+    {
+      "id": "RSP-0001", "tipo": "responsavel", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": { "nome": "Maia Oazem", "cargo": { "pt": "artista temporal", "en": "time artist", "en_status": "revisado" }, "imagem_url": "/lab/repo/images/maia-oazem.gif" }
+    },
+    {
+      "id": "FNT-0001", "tipo": "fonte", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "titulo": "AI Assistance Reduces Persistence and Hurts Independent Performance",
+        "tipo_fonte": "pesquisa",
+        "atores": ["ATR-0001", "ATR-0002", "ATR-0003", "ATR-0004", "ATR-0005"],
+        "consultado_em": "2026-06-17",
+        "ano": 2026,
+        "url": "https://arxiv.org/abs/2604.04721",
+        "tags": [],
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "AAT-0001", "tipo": "ato_artefato", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "natureza": "artefato",
+        "subtipos": ["pesquisa-cientifica", "preprint"],
+        "fontes": ["FNT-0001"],
+        "atores": [],
+        "titulo": { "pt": "Redução na capacidade cognitiva humana após o uso de IA" },
+        "descricao": { "pt": "Realização de três experimentos controlados e randomizados sobre efeitos da assistência de IA na persistência e no desempenho independente em tarefas matemáticas e de compreensão textual." },
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "EVD-0001", "tipo": "evidencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "artefatos": ["AAT-0001"],
+        "titulo": { "pt": "Redução da persistência cognitiva após uso de IA" },
+        "descricao": { "pt": "Após a retirada da assistência de IA, os participantes de uma pesquisa apresentaram maior propensão a abandonar tarefas." },
+        "logica": { "pt": "Aumento de 11% de desistência para 20% em um grupo." },
+        "comentarios": { "pt": "A comparação de 7% para 10% foi retirada deste registro porque não atingiu significância estatística no segundo experimento. Os percentuais descrevem grupos: o controle funciona como referência do cenário sem a intervenção, não como medição individual de cada participante antes dela." },
+        "tags": [],
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "EVD-0002", "tipo": "evidencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "artefatos": ["AAT-0001"],
+        "titulo": { "pt": "Redução do desempenho cognitivo independente após uso de IA" },
+        "descricao": { "pt": "Após uso de IA para resolver tarefas (frações e textos), o grupo apresentou menor desempenho nos testes, agora sem IA, em relação ao grupo de controle." },
+        "logica": { "pt": "Em um dos grupos, a queda foi de 17 pontos percentuais. Um desempenho de 57% de acerto contra 74% do grupo controle." },
+        "comentarios": { "pt": "Os resultados dizem respeito ao desempenho após exposição breve. Não demonstram, por si, perda permanente de capacidade cognitiva." },
+        "tags": [],
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "EVD-0003", "tipo": "evidencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "artefatos": ["AAT-0001"],
+        "titulo": { "pt": "Ganho de desempenho humano-máquina condicionado à disponibilidade da IA" },
+        "descricao": { "pt": "Nos primeiros problemas (com a barra lateral do GPT-5 ativa), os participantes do grupo de assistência de IA acertaram significativamente mais questões do que os participantes do grupo controle. E, enquanto podiam consultar a IA, eles também pularam menos problemas (skip rate menor) do que o controle. Esse imediato aumento do desempenho humano durante assistência da IA foi sucedido por desempenho independente (sem a máquina) inferior. A capacidade cognitiva basal de execução de uma tarefa ganha um acréscimo com a IA, mas perde uma parte sem a IA." },
+        "logica": { "pt": "Em apenas 10 ou 15 minutos de exposição já foi possível perceber essa queda de capacidade cognitiva de resolução de 6 até 17 pontos percentuais." },
+        "comentarios": { "pt": "Esta evidência articula achados também presentes em EVD-0001 e EVD-0002. Não constitui uma confirmação independente." },
+        "tags": [],
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "SNL-0001", "tipo": "sinal", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "evidencias": ["EVD-0001", "EVD-0002", "EVD-0003"],
+        "correlacoes": [],
+        "titulo": { "pt": "Dependência Cognitiva e Executiva da IA" },
+        "descricao": { "pt": "Parte da nossa capacidade de execução de tarefas passa a já estar condicionada à disponibilidade de sistemas de inteligência artificial. Esse acoplamento humano-máquina amplia nossa capacidade de realização, mas sua interrupção pode gerar uma redução do desempenho independente (sem assistência da máquina) e da disposição humana para sustentar o esforço cognitivo (o stress de execução autônoma). Cada tarefa que fazemos com o suporte da máquina é, de forma subjetiva, paga com parte de nossa capacidade de fazermos a tarefa sem a máquina." },
+        "distancia": "plausivel",
+        "steep": [],
+        "tags": [],
+        "comentarios": { "pt": "Interpretação prospectiva autoral, não conclusão empírica assumida como verdade universal." },
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "SNL-0002", "tipo": "sinal", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "evidencias": ["EVD-0003"],
+        "correlacoes": ["SNL-0001"],
+        "titulo": { "pt": "Aumento da Média de Capacidade Cognitiva e Executiva Humana com IA" },
+        "descricao": { "pt": "A média de capacidade executiva e cognitiva humana já é considerada a partir do cenário de acoplamento com sistemas de inteligência artificial. Um humano já é comparado a outro humano na condição basal de humano-máquina. E um ecossistema já é esperado que esteja parcialmente biônico, humanos e máquinas em interação simbiótica. Por exemplo, em teoria, todo humano hoje é, em potencial, um programador, um designer, um editor de vídeos, pois a Inteligência Artificial facilita o acesso a essas cognições e execuções. Assim como estamos vendo a proliferação de ataques hackers, pois houve, com essa democratização das cognições e capacidades executivas, o aumento da capacidade de elaborar e realizar um ataque. Todos são, em potencial, quase tanto designers quanto hackers." },
+        "distancia": "possivel",
+        "steep": [],
+        "tags": [],
+        "comentarios": { "pt": "Interpretação prospectiva autoral, não conclusão empírica assumida como verdade universal." },
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    {
+      "id": "TND-0001", "tipo": "tendencia", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17",
+      "dados": {
+        "sinais": ["SNL-0001", "SNL-0002"],
+        "titulo": { "pt": "Emergência do Humano Biônico, o Humano-Máquina" },
+        "descricao": { "pt": "A capacidade de atuação humana e a referência desse potencial de capacidades começam a se constituir a partir do cenário de integração funcional entre capacidades biológicas e computacionais. O humano hoje, que executa suas funções de cognição em parceria com sistemas de inteligência artificial, já emerge como um humano-máquina ao final desse processo, dependente dessa estrutura, portanto biônico. Uma dependência, potencialmente, cognitiva, mas também social identitária, pois a capacidade de função (arte, contabilidade, redação, programação) está atrelada ao contato e a disponibilidade do sistema. Essas máquinas e suas capacidades passam a participar da definição e redefinição das capacidades dos próprios indivíduos, pré e pós máquina, e de sua percepção de valor social dentro do sistema." },
+        "imagens": [],
+        "comentarios": { "pt": "Os dois sinais compartilham a mesma investigação como origem empírica. A tendência poderá ser fortalecida pela incorporação de novos sinais e fontes." },
+        "responsaveis": ["RSP-0001"]
+      }
+    },
+    { "id": "ATR-0001", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "Carnegie Mellon", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
+    { "id": "ATR-0002", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "UC Berkeley", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
+    { "id": "ATR-0003", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "Oxford", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
+    { "id": "ATR-0004", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "MIT", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } },
+    { "id": "ATR-0005", "tipo": "ator", "publico": 1, "criado": "2026-12-17", "atualizado": "2026-12-17", "dados": { "nome": "UCLA", "tipo_ator": "universidade", "responsaveis": ["RSP-0001"] } }
+  ],
+  "relacoes": [],
+  "ocultos": {}
+}
