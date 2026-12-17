@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.10 (2026-12-17) */
+/* versão: v0.1.11 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -289,6 +289,7 @@ strong{font-weight:600}
   transition:background var(--tempo-fecha) var(--curva-portal)}
 .tab-linha::before{content:"";position:absolute;left:0;top:var(--passo-3);bottom:var(--passo-3);width:8px;background:var(--bar)}
 .tab-linha:hover,.tab-linha:focus-visible{background:var(--branco);outline:none}
+.tab-linha.sem-sinal::before,.tab-linha.sem-sinal .lg-barra i b{outline:1px solid var(--fio);outline-offset:-1px}
 .tab-linha > span{display:block;min-width:0}
 .tab-linha .cod{font-family:var(--mono);font-size:14px;display:block;margin-bottom:6px}
 .tab-linha h3{font-size:22px;line-height:1.08;font-weight:500;letter-spacing:-.015em}
@@ -1321,15 +1322,15 @@ function vSinais(itens) {
   }).join("")}</div>`;
 }
 function vEvidencias(itens) {
-  const t = T(), tons = ["rosa-vivo", "rosa-tipo", "rosa", "ouro-vivo", "ouro"];
+  const t = T();
   return `<div><div class="tab-cab"><span>${esc(t.tipos.evidencia)}</span><span>${esc(t.subtipos)}</span><span>${esc(t.logica)}</span><span>${esc(t.descricao)}</span></div>
   ${itens.slice().reverse().map((b, i) => {
     const d = b.dados, st = steepDe(b)[0];
-    const bar = st && STEEP[st] ? STEEP[st].tv : tons[i % tons.length];
+    const bar = st && STEEP[st] ? STEEP[st].tv : "branco";   // sem sinal (ou sinal sem STEEP): ainda não interpretada, papel e branco
     const arts = antes(b.id, "carrega");
     const subs = [...new Set(arts.flatMap(a => refs(idx.get(a).dados, "subtipos")))];
     const nats = [...new Set(arts.map(a => idx.get(a).dados.natureza))].map(n => n === "ato" ? t.ato : t.artefato);
-    return `<a class="tab-linha" href="#${esc(b.id)}" style="--bar:${css(bar)}">
+    return `<a class="tab-linha${bar === "branco" ? " sem-sinal" : ""}" href="#${esc(b.id)}" style="--bar:${css(bar)}">
       <span><span class="cod">${esc(b.id)}</span><h3>${esc(ts(d.titulo))}</h3>
         ${arts.map(a => `<span class="ligado">${esc(tituloDe(idx.get(a)))}<span class="mono">${esc(a)}</span></span>`).join("")}</span>
       <span>${nats.length ? `<span class="natureza">${esc(nats.join(" · "))}</span>` : ""}<span class="ets">${subs.map(etSub).join("")}</span></span>
