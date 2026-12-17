@@ -381,7 +381,10 @@
           "en_status": "auto",
           "en_modelo": "Claude Opus 5.5"
         },
-        "imagens": [],
+        "imagens": [
+          "IMG-0001",
+          "IMG-0002"
+        ],
         "comentarios": {
           "pt": "Os dois sinais compartilham a mesma investigação como origem empírica. A tendência poderá ser fortalecida pela incorporação de novos sinais e fontes.",
           "en": "Both signals share the same study as their empirical origin. The trend may be strengthened by adding new signals and sources.",
@@ -390,7 +393,9 @@
         },
         "responsaveis": [
           "RSP-0001"
-        ]
+        ],
+        "banner": "IMG-0001",
+        "capa": "IMG-0002"
       }
     },
     {
@@ -458,6 +463,46 @@
       "dados": {
         "nome": "UCLA",
         "tipo_ator": "universidade",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    },
+    {
+      "id": "IMG-0001",
+      "tipo": "imagem",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "url": "/lab/sinais/imagens/IMG-0001.jpg",
+        "tipo_mime": "image/jpeg",
+        "legenda": {
+          "pt": "",
+          "en": ""
+        },
+        "credito": "Midjourney 6.1",
+        "fonte": "gira.",
+        "responsaveis": [
+          "RSP-0001"
+        ]
+      }
+    },
+    {
+      "id": "IMG-0002",
+      "tipo": "imagem",
+      "publico": 1,
+      "criado": "2026-12-17",
+      "atualizado": "2026-12-17",
+      "dados": {
+        "url": "/lab/sinais/imagens/IMG-0002.jpg",
+        "tipo_mime": "image/jpeg",
+        "legenda": {
+          "pt": "",
+          "en": ""
+        },
+        "credito": "Midjourney 6.1",
+        "fonte": "gira.",
         "responsaveis": [
           "RSP-0001"
         ]

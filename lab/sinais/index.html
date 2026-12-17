@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.4 (2026-12-17) */
+/* versão: v0.1.5 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -878,7 +878,8 @@ function coresArte(b) {
   const c = st[1] && STEEP[st[1]] ? STEEP[st[1]].tv : (a === "ouro-vivo" ? "rosa-vivo" : "ouro-vivo");
   return [a, c];
 }
-function imagensDe(b) { return unico([b.dados.capa, ...refs(b.dados, "imagens")].filter(Boolean)).sort((x, y) => (x === b.dados.capa ? -1 : y === b.dados.capa ? 1 : 0)); }
+// banner: imagem do cartaz · capa: imagem do card · imagens: carrossel da página (banner primeiro)
+function imagensDe(b) { const d = b.dados, ordem = [d.banner, d.capa, ...refs(d, "imagens")].filter(x => x && idx.has(x)); return [...new Set(ordem)]; }
 function imagemDe(b, cols, linhas, escolhida) {
   const capa = escolhida || b.dados.capa || refs(b.dados, "imagens")[0];
   const img = capa && idx.get(capa);
@@ -941,7 +942,7 @@ function quadroHTML(b, on, imgCod) {
   const ficha = img ? `<button class="q-cred" type="button" data-cred aria-expanded="false">${esc(imgCod)} · ${esc(t.credito)}</button>
     <div class="q-ficha" role="note">${ts(di.legenda) ? `<p>${esc(ts(di.legenda))}</p>` : ""}<dl>
       ${di.credito ? `<div><dt>${esc(t.credito)}</dt><dd>${esc(di.credito)}</dd></div>` : ""}
-      ${di.fonte_url ? `<div><dt>${esc(t.fonteLink)}</dt><dd><a href="${esc(di.fonte_url)}" target="_blank" rel="noopener">${esc(dominio(di.fonte_url))}</a></dd></div>` : ""}</dl></div>` : "";
+      ${di.fonte_url ? `<div><dt>${esc(t.fonteLink)}</dt><dd><a href="${esc(di.fonte_url)}" target="_blank" rel="noopener">${esc(di.fonte || dominio(di.fonte_url))}</a></dd></div>` : di.fonte ? `<div><dt>${esc(t.fonteLink)}</dt><dd>${esc(di.fonte)}</dd></div>` : ""}</dl></div>` : "";
   return `<div class="quadro${on ? " on" : ""}${img ? " tem-img" : ""}" data-quadro="${esc(cod)}" role="group" aria-roledescription="slide" aria-label="${esc(ts(d.titulo))}">
     <div class="quadro-img">${imagemDe(b, 64, 36, imgCod)}</div><div class="quadro-tinta"></div>${ficha}
     <div class="quadro-txt">
@@ -966,7 +967,7 @@ function quadroHTML(b, on, imgCod) {
 function cartazHTML(lista, unica = false) {
   if (!lista.length) return "";
   const t = T();
-  const quadros = unica ? (imagensDe(lista[0]).length ? imagensDe(lista[0]) : [null]).map(im => [lista[0], im]) : lista.map(b => [b, imagensDe(b)[0] || null]);
+  const quadros = unica ? (imagensDe(lista[0]).length ? imagensDe(lista[0]) : [null]).map(im => [lista[0], im]) : lista.map(b => [b, imagensDe(b)[0] || null]);   // imagensDe()[0] = banner
   const atual = unica ? 0 : quadroAtual % quadros.length;
   const rot = (q, i) => unica ? (q[1] || q[0].id) : ts(q[0].dados.titulo);
   return `<section class="cartaz" aria-label="${esc(t.abas.tendencias)}">
@@ -1200,7 +1201,7 @@ function vTendencias(itens) {
     const sinais = antes(b.id, "exemplifica").sort();
     return `<article class="tcard">
       <div class="tcard-cab"><span>${esc(b.id)}</span><span>${st.length ? st.map(s => STEEP[s]?.ab).filter(Boolean).join(" · ") : esc(t.semSteep)}</span></div>
-      <a class="tcard-img" href="#${esc(b.id)}" tabindex="-1" aria-hidden="true">${imagemDe(b)}</a>
+      <a class="tcard-img" href="#${esc(b.id)}" tabindex="-1" aria-hidden="true">${imagemDe(b, 48, 27, b.dados.capa && idx.has(b.dados.capa) ? b.dados.capa : undefined)}</a>
       <div class="tcard-corpo">
         <div class="meta2"><span>${esc(data(b.criado))}</span><span>${resp.map(r => `<a href="#${esc(r)}">${esc(idx.get(r).dados.nome)}</a>`).join(", ")}</span></div>
         <h2><a href="#${esc(b.id)}">${esc(ts(d.titulo))}</a></h2>
