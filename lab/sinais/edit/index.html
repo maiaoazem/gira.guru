@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edição · Acervo-Ateliê · gira.</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+@font-face{font-family:"Instrument Sans";src:url("/lab/signals-hub/fonts/InstrumentSans-Variable.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}
+@font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+/* editor do Acervo-Ateliê · v0.1 (2026-12-17) · DS Outra Coisa é Possível em versão contida */
+:root{
+  --fundo:#fbf8f4; --branco:#fffdfa; --texto:#141414; --suave:#5c5852; --fio:#141414; --fio-leve:#14141426; --mata:#1b211d; --papel:#fbf8f4;
+  --rosa:#ffc4e1; --rosa-vivo:#ff3d9a; --rosa-tipo:#b0105f; --ouro:#ffe78f; --ouro-vivo:#ffc414;
+  --turquesa:#9ff4ef; --turquesa-vivo:#00d2d3; --violeta:#e0c9ff; --violeta-vivo:#a855ff; --violeta-tipo:#6420c8;
+  --cobalto:#c7d0ff; --cobalto-vivo:#2a3cff; --vermelho:#ffbfb5; --vermelho-vivo:#ff3b2f; --verde:#c3f5a6;
+  --grotesca:"Instrument Sans","Helvetica Neue",Arial,sans-serif; --serifa:"Cormorant Garamond",Georgia,serif; --mono:"Courier Prime","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--fundo);color:var(--texto)}
+body{font-family:var(--grotesca);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+[hidden]{display:none!important}
+.versal{font-size:11px;line-height:1.3;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.mono{font-family:var(--mono)}
+.suave{color:var(--suave)}
+
+/* botões */
+.bt{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:1px solid var(--fio);background:var(--branco);cursor:pointer;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;text-decoration:none}
+.bt:hover,.bt:focus-visible{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata);outline:none}
+.bt.cheio{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
+.bt.cheio:hover{background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo)}
+.bt.leve{border-color:transparent;background:transparent}
+.bt.leve:hover{border-color:var(--mata)}
+.bt:disabled{opacity:.35;cursor:default;background:var(--branco);color:var(--texto);border-color:var(--fio)}
+.bt.mini{height:24px;padding:0 8px;font-size:10px}
+
+/* estrutura */
+.app{display:grid;grid-template-columns:200px 360px minmax(0,1fr);grid-template-rows:48px minmax(0,1fr);height:100vh}
+.topo{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-bottom:1px solid var(--fio);background:var(--branco)}
+.marca{display:flex;align-items:baseline;gap:10px}
+.marca b{font-weight:500;font-size:17px;letter-spacing:-.01em}
+.marca i{font-family:var(--serifa);font-size:17px}
+.topo-dir{display:flex;gap:6px;align-items:center}
+.status{font-family:var(--mono);font-size:12px;color:var(--suave);min-width:180px;text-align:right;margin-right:8px}
+.status.erro{color:var(--rosa-tipo)}
+
+.trilho-nav{border-right:1px solid var(--fio);overflow-y:auto;padding:12px 0;background:var(--fundo)}
+.nav-it{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 16px;border:0;background:none;cursor:pointer;text-align:left;font-size:14px}
+.nav-it .n{font-family:var(--mono);font-size:12px;color:var(--suave)}
+.nav-it:hover{background:var(--branco)}
+.nav-it.on{background:var(--mata);color:var(--ouro-vivo)}
+.nav-it.on .n{color:var(--ouro-vivo)}
+.nav-it i{display:inline-block;width:8px;height:8px;margin-right:8px;background:var(--c,var(--rosa))}
+.nav-sep{height:1px;background:var(--fio-leve);margin:10px 16px}
+
+.coluna{border-right:1px solid var(--fio);display:flex;flex-direction:column;min-height:0;background:var(--fundo)}
+.col-cab{padding:12px;border-bottom:1px solid var(--fio);display:grid;gap:8px}
+.col-cab h2{font-size:20px;font-weight:500;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center}
+.campo-busca{display:flex;border:1px solid var(--fio);background:var(--branco)}
+.campo-busca input{flex:1;border:0;background:none;padding:6px 10px;height:30px;outline:none;min-width:0}
+.filtros{display:flex;gap:4px;flex-wrap:wrap}
+.filtro{height:24px;padding:0 8px;border:1px solid var(--fio-leve);background:none;cursor:pointer;font-size:11px}
+.filtro.on{border-color:var(--fio);background:var(--branco)}
+.lista{flex:1;overflow-y:auto}
+.item{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:10px 12px;border-bottom:1px solid var(--fio-leve);cursor:pointer;background:none}
+.item:hover{background:var(--branco)}
+.item.on{background:var(--branco);box-shadow:inset 4px 0 0 var(--c,var(--rosa-vivo))}
+.item input{margin-top:3px;accent-color:#1b211d}
+.item .t{font-weight:500;line-height:1.25}
+.item .m{display:flex;gap:6px;align-items:center;margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--suave)}
+.lote-barra{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--fio);background:var(--branco)}
+
+/* estado */
+.est{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;font-family:var(--grotesca);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor}
+.est.rascunho{color:var(--rosa-tipo);border-style:dashed}
+.est.salvo{color:var(--texto)}
+.est.publico{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
+.est.arquivado{color:var(--suave);text-decoration:line-through}
+
+/* área principal */
+.principal{overflow-y:auto;min-width:0}
+.cadeia-trilho{display:flex;align-items:center;gap:0;padding:12px 24px;border-bottom:1px solid var(--fio);background:var(--branco);overflow-x:auto}
+.ct-passo{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:12px;white-space:nowrap;color:var(--suave)}
+.ct-passo.on{background:var(--c);color:var(--texto);font-weight:500}
+.ct-seta{color:var(--suave);font-size:12px}
+.bloco-cab{padding:20px 24px 16px;display:grid;gap:12px;border-bottom:1px solid var(--fio)}
+.bc-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bc-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.titulo-in{width:100%;border:0;border-bottom:1px solid var(--fio-leve);background:none;font-size:clamp(26px,2.6vw,40px);line-height:1.08;font-weight:500;letter-spacing:-.03em;padding:4px 0 8px;outline:none;resize:none;overflow:hidden}
+.titulo-in:focus{border-bottom-color:var(--fio)}
+.falta{font-family:var(--mono);font-size:12px;color:var(--rosa-tipo)}
+.corpo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);align-items:start}
+.form{padding:20px 24px 80px;display:grid;gap:22px;min-width:0}
+.vizinhos{border-left:1px solid var(--fio);background:var(--mata);color:var(--papel);min-height:100%;padding:16px}
+
+/* campos */
+.cp{display:grid;gap:6px}
+.cp > label,.cp > .rot{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cp .obg::after{content:" *";color:var(--rosa-tipo)}
+.in,.ta,.sel-in{width:100%;border:1px solid var(--fio-leve);background:var(--branco);padding:7px 10px;outline:none;border-radius:0}
+.in:focus,.ta:focus,.sel-in:focus{border-color:var(--fio)}
+.ta{min-height:90px;resize:vertical;line-height:1.5}
+.ferr{display:flex;gap:4px;align-items:center}
+.ferr button{height:22px;padding:0 7px;border:1px solid var(--fio-leve);background:var(--branco);cursor:pointer;font-family:var(--mono);font-size:11px}
+.ferr button:hover{border-color:var(--fio)}
+.previa{border-left:3px solid var(--rosa);padding:6px 12px;background:var(--branco);font-size:15px;line-height:1.5}
+.previa p + p{margin-top:.7em}
+.previa mark{background:var(--rosa);color:var(--violeta-tipo);padding:0 .1em}
+.en{border:1px dashed var(--fio-leve);padding:8px 10px;display:grid;gap:6px}
+.en summary{cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}
+.en summary::-webkit-details-marker{display:none}
+.en-st{font-family:var(--mono);font-size:11px;padding:1px 6px;border:1px solid currentColor}
+.en-st.auto{color:var(--cobalto-vivo)} .en-st.revisado{color:#17692c} .en-st.desatualizado,.en-st.pendente{color:var(--rosa-tipo)}
+.opcoes{display:flex;gap:4px;flex-wrap:wrap}
+.op{height:28px;padding:0 10px;border:1px solid var(--fio-leve);background:var(--branco);cursor:pointer;font-size:13px}
+.op.on{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
+.op .ord{font-family:var(--mono);font-size:11px;margin-left:6px}
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grade3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;background:var(--c,var(--branco));border:1px solid var(--fio-leve);font-family:var(--mono);font-size:11px;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--grotesca);font-size:12px;max-width:220px}
+.chip button{border:0;background:none;cursor:pointer;width:18px;height:18px;line-height:1}
+.chip button:hover{background:var(--mata);color:var(--ouro-vivo)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.img-it{border:1px solid var(--fio-leve);background:var(--branco);display:grid}
+.img-it img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--mata)}
+.img-it .ii{padding:6px 8px;display:grid;gap:4px;font-size:12px}
+.img-it .ii .opcoes .op{height:22px;font-size:11px;padding:0 6px}
+.solta{border:1px dashed var(--fio);padding:16px;text-align:center;font-size:13px;color:var(--suave);cursor:pointer}
+.solta.sobre{background:var(--ouro)}
+
+/* vizinhos (lado direito, mata) */
+.vz-sec{margin-bottom:18px}
+.vz-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.vz-cab .versal{color:#ffffffaa}
+.vz-cab .sent{font-family:var(--serifa);font-style:italic;font-size:15px;color:#ffffff88}
+.vz-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px 10px;background:var(--c);color:var(--texto);margin-bottom:6px;cursor:pointer;border:0;width:100%;text-align:left}
+.vz-it .t{font-size:13px;font-weight:500;line-height:1.2}
+.vz-it .m{display:flex;gap:6px;align-items:center;margin-top:3px;font-family:var(--mono);font-size:10px}
+.vz-it:hover{outline:2px solid var(--ouro-vivo)}
+.vz-it .x{border:0;background:none;cursor:pointer;width:22px;height:22px}
+.vz-it .x:hover{background:var(--mata);color:var(--ouro-vivo)}
+.vz-acoes{display:flex;gap:6px}
+.vz-acoes .bt{background:transparent;color:var(--ouro-vivo);border-color:#ffc41488}
+.vz-acoes .bt:hover{background:var(--ouro-vivo);color:var(--mata)}
+.vz-novo{display:flex;gap:4px;margin-top:6px}
+.vz-novo input{flex:1;min-width:0;background:transparent;border:1px solid #ffc41488;color:var(--papel);padding:4px 8px;outline:none}
+.vz-novo input::placeholder{color:#ffffff66}
+.vz-novo .bt{background:transparent;color:var(--ouro-vivo);border-color:#ffc41488}
+.vz-novo .bt:hover{background:var(--ouro-vivo);color:var(--mata)}
+.apt{background:#ffffff12;padding:8px 10px;margin-bottom:6px;font-size:13px;display:grid;gap:4px}
+.apt .m{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#ffffffaa}
+
+/* início */
+.inicio{padding:28px 32px 80px;display:grid;gap:28px}
+.inicio h1{font-size:40px;font-weight:500;letter-spacing:-.04em;line-height:1}
+.inicio h1 i{font-family:var(--serifa);font-weight:300;font-size:30px;display:block;margin-top:6px}
+.gestos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.gesto{display:grid;gap:8px;align-content:space-between;min-height:130px;padding:14px;border:1px solid var(--fio);background:var(--c,var(--branco));cursor:pointer;text-align:left}
+.gesto b{font-weight:500;font-size:19px;line-height:1.1;letter-spacing:-.01em}
+.gesto span{font-size:13px;color:#141414b0}
+.gesto:hover{background:var(--mata);color:var(--ouro-vivo)}
+.gesto:hover span{color:var(--ouro-vivo)}
+.pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.pend-g{border-top:1px solid var(--fio);padding-top:8px}
+.pend-g h3{font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:6px}
+.pend-l{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--fio-leve);cursor:pointer;font-size:14px}
+.pend-l:hover{text-decoration:underline}
+.pend-l .mono{font-size:11px;color:var(--suave);flex:none}
+.aviso-banco{padding:14px 16px;background:var(--ouro);border:1px solid var(--fio);display:flex;justify-content:space-between;align-items:center;gap:12px}
+
+/* modais */
+.veu{position:fixed;inset:0;background:#1b211dcc;z-index:100;display:grid;place-items:center;padding:24px}
+.modal{background:var(--fundo);width:min(720px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;border:1px solid var(--fio)}
+.modal.largo{width:min(1080px,100%)}
+.md-cab{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--fio);background:var(--branco)}
+.md-cab b{font-weight:500;font-size:17px}
+.md-corpo{padding:16px;overflow-y:auto;display:grid;gap:12px}
+.md-pe{display:flex;justify-content:flex-end;gap:6px;padding:12px 16px;border-top:1px solid var(--fio);background:var(--branco)}
+.res-t{width:100%;border-collapse:collapse;font-size:13px}
+.res-t th,.res-t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--fio-leve);vertical-align:top}
+.res-t th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+.msg-erro{background:#ffbfb5;border:1px solid var(--rosa-tipo);padding:8px 10px;font-size:13px}
+.msg-ok{background:var(--verde);border:1px solid #17692c;padding:8px 10px;font-size:13px}
+.msg-av{background:var(--ouro);border:1px solid var(--fio);padding:8px 10px;font-size:13px}
+.entrar{max-width:420px;margin:12vh auto;padding:24px;border:1px solid var(--fio);background:var(--branco);display:grid;gap:12px}
+.entrar h1{font-size:28px;font-weight:500;letter-spacing:-.03em}
+.vazio{font-family:var(--serifa);font-style:italic;font-size:22px;color:var(--suave);padding:24px 12px}
+pre.json{font-family:var(--mono);font-size:12px;background:var(--branco);border:1px solid var(--fio-leve);padding:10px;white-space:pre-wrap;max-height:260px;overflow:auto}
+.toast{position:fixed;right:16px;bottom:16px;z-index:200;background:var(--mata);color:var(--ouro-vivo);padding:10px 14px;font-size:13px;max-width:420px}
+@media (max-width:1100px){.app{grid-template-columns:170px 300px minmax(0,1fr)}.corpo{grid-template-columns:1fr}.vizinhos{border-left:0;border-top:1px solid var(--fio)}}
+@media (max-width:760px){
+  .app{display:block;height:auto}
+  .trilho-nav{display:flex;overflow-x:auto;padding:0;border-right:0;border-bottom:1px solid var(--fio)}
+  .nav-it{white-space:nowrap;width:auto}
+  .nav-sep{display:none}
+  .coluna{border-right:0;max-height:50vh}
+}
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+(() => {
+"use strict";
+/* =====================================================================
+   Editor do Acervo-Ateliê (/lab/sinais/edit) · v0.1
+   Fala com /api/sinais/* (chave EDITOR_CHAVE). Desktop primeiro; no celular o caminho é o JSON (Importar).
+   Rascunho local automático por bloco (localStorage 'gira-sinais-rascunhos'); o banco só recebe ao Salvar.
+   Documentação: gira-docs/sinais.md
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const API = "/api/sinais/";
+const LS_CHAVE = "gira-sinais-chave", LS_RASC = "gira-sinais-rascunhos";
+
+/* ---------- modelo ---------- */
+const TIPOS = {
+  tendencia:    { rot: "Tendências", um: "Tendência", pre: "TND", c: "rosa" },
+  sinal:        { rot: "Sinais", um: "Sinal", pre: "SNL", c: "violeta" },
+  evidencia:    { rot: "Evidências", um: "Evidência", pre: "EVD", c: "cobalto" },
+  ato_artefato: { rot: "Atos / Artefatos", um: "Ato / Artefato", pre: "AAT", c: "turquesa" },
+  fonte:        { rot: "Fontes", um: "Fonte", pre: "FNT", c: "ouro" },
+  ator:         { rot: "Atores", um: "Ator", pre: "ATR", c: "ouro" },
+  responsavel:  { rot: "Responsáveis", um: "Responsável", pre: "RSP", c: "rosa" },
+  tag:          { rot: "Tags", um: "Tag", pre: "TAG", c: "rosa" },
+  imagem:       { rot: "Imagens", um: "Imagem", pre: "IMG", c: "verde" },
+  apontamento:  { rot: "Apontamentos", um: "Apontamento", pre: "APT", c: "vermelho" },
+};
+const PRE_TIPO = Object.fromEntries(Object.entries(TIPOS).map(([t, v]) => [v.pre, t]));
+const CADEIA = ["fonte", "ato_artefato", "evidencia", "sinal", "tendencia"];
+const ESTADOS = { rascunho: "rascunho", salvo: "salvo", publico: "público", arquivado: "arquivado" };
+const DIST = { provavel: "Provável", plausivel: "Plausível", possivel: "Possível", especulativo: "Especulativo" };
+const STEEP = { S: "SOC · Social", T: "TEC · Tecnologia", E: "ECON · Economia", A: "ECOL · Ecologia", P: "POL · Política" };
+const LOGICA = { livre: "Livre", destaque: "Destaque", crescimento: "Crescimento", reducao: "Redução", comparacao: "Comparação" };
+// obrigatórios para "salvo" (mesma regra do servidor, SN_CAMPOS.obrig)
+const OBRIG = {
+  fonte: ["titulo", "tipo_fonte", "ano", "url", "atores"], ato_artefato: ["natureza", "subtipos", "fontes", "titulo", "descricao"],
+  evidencia: ["artefatos", "titulo", "descricao", "logica"], sinal: ["evidencias", "titulo", "descricao", "distancia", "steep"],
+  tendencia: ["sinais", "titulo", "descricao", "#imagem"], ator: ["nome", "tipo_ator"], responsavel: ["nome", "cargo"], tag: ["nome"],
+  imagem: ["credito", "#arquivo"], apontamento: ["nota", "contexto"],
+};
+const ROT_CAMPO = { titulo: "título", descricao: "descrição", logica: "lógica", tipo_fonte: "tipo de fonte", ano: "ano", url: "link", atores: "atores", natureza: "natureza", subtipos: "subtipos", fontes: "fonte", artefatos: "Ato / Artefato", evidencias: "evidências", distancia: "distância", steep: "STEEP", sinais: "sinais", "#imagem": "imagem", nome: "nome", tipo_ator: "tipo de ator", cargo: "cargo", credito: "crédito", "#arquivo": "arquivo", nota: "nota", contexto: "contexto" };
+// vizinhos: antes/depois na cadeia. dono 'eu' = o campo é deste bloco; 'outro' = o campo é do vizinho
+const VIZ = {
+  fonte:        [{ lado: "antes", tipo: "ator", campo: "atores", dono: "eu", rot: "Atores" }, { lado: "depois", tipo: "ato_artefato", campo: "fontes", dono: "outro", rot: "O que ela revela", novo: "Novo Ato / Artefato" }],
+  ato_artefato: [{ lado: "antes", tipo: "fonte", campo: "fontes", dono: "eu", rot: "Fonte" }, { lado: "antes", tipo: "ator", campo: "atores", dono: "eu", rot: "Ator dedicado" }, { lado: "depois", tipo: "evidencia", campo: "artefatos", dono: "outro", rot: "O que foi aferido", novo: "Nova evidência" }],
+  evidencia:    [{ lado: "antes", tipo: "ato_artefato", campo: "artefatos", dono: "eu", rot: "Ato / Artefato" }, { lado: "depois", tipo: "sinal", campo: "evidencias", dono: "outro", rot: "Que emergência revela", novo: "Novo sinal" }],
+  sinal:        [{ lado: "antes", tipo: "evidencia", campo: "evidencias", dono: "eu", rot: "Evidências" }, { lado: "lado", tipo: "sinal", campo: "correlacoes", dono: "eu", rot: "Correlações" }, { lado: "depois", tipo: "tendencia", campo: "sinais", dono: "outro", rot: "Tendências", novo: "Nova tendência" }],
+  tendencia:    [{ lado: "antes", tipo: "sinal", campo: "sinais", dono: "eu", rot: "Sinais" }],
+  ator:         [{ lado: "depois", tipo: "fonte", campo: "atores", dono: "outro", rot: "Fontes" }, { lado: "depois", tipo: "ato_artefato", campo: "atores", dono: "outro", rot: "Atos / Artefatos" }],
+  imagem:       [{ lado: "depois", tipo: "tendencia", campo: "imagens", dono: "outro", rot: "Tendências (carrossel)" }],
+  tag:          [], responsavel: [], apontamento: [],
+};
+const TEXTO_CAMPOS = { ato_artefato: ["titulo", "descricao"], evidencia: ["titulo", "descricao", "logica", "comentarios"], sinal: ["titulo", "descricao", "comentarios"], tendencia: ["titulo", "descricao", "comentarios"], responsavel: ["cargo"], tag: ["nome"], imagem: ["legenda"] };
+
+/* ---------- estado ---------- */
+let chave = localStorage.getItem(LS_CHAVE) || "";
+let base = { blocos: [], relacoes: [], listas: {} }, idx = new Map();
+let vista = "inicio", atual = null, form = null, sujo = false, filtroEst = "", buscaTxt = "", selecao = new Set();
+const rascunhos = (() => { try { return JSON.parse(localStorage.getItem(LS_RASC) || "{}"); } catch { return {}; } })();
+
+/* ---------- utilidades ---------- */
+const lista = v => Array.isArray(v) ? v : v ? [v] : [];
+const txt = v => v == null ? "" : typeof v === "string" ? v : v.pt || "";
+const limpo = s => String(s || "").replace(/(?:^|\s)\/p(?:\s|$)/g, " ").replace(/\*\*|__/g, "").trim();
+const titulo = b => { if (!b) return ""; const d = b.dados || {}; return limpo(txt(d.titulo) || txt(d.nome) || d.nota || d.credito || b.id); };
+const norm = s => String(s || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const css = v => `var(--${v})`;
+const corTipo = t => css((TIPOS[t] || {}).c || "rosa");
+const hoje = () => new Date().toISOString().slice(0, 10);
+function toast(m, ms = 2600) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function status(m, erro) { const s = $("#status"); if (s) { s.textContent = m; s.classList.toggle("erro", !!erro); } }
+function faltando(tipo, d) {
+  const out = [];
+  for (const f of OBRIG[tipo] || []) {
+    if (f === "#imagem") { if (!d.banner && !d.capa && !lista(d.imagens).length) out.push(f); continue; }
+    if (f === "#arquivo") { if (!d.url && !d.chave) out.push(f); continue; }
+    const v = d[f];
+    if (v == null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v) && !String(v.pt || "").trim())) out.push(f);
+  }
+  return out;
+}
+function inlineMd(p) { return esc(p).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<mark>$1</mark>"); }
+const paras = s => String(s || "").split(/\n{2,}|(?:^|\s)\/p(?:\s|$)/).map(x => x.trim()).filter(Boolean);
+
+/* ---------- API ---------- */
+async function api(rota, opt = {}) {
+  const h = { Authorization: "Bearer " + chave, ...(opt.headers || {}) };
+  if (opt.json !== undefined) { h["content-type"] = "application/json"; opt.body = JSON.stringify(opt.json); }
+  const r = await fetch(API + rota, { method: opt.method || "GET", headers: h, body: opt.body });
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error((j && j.erro) || "erro " + r.status); e.status = r.status; e.dados = j; throw e; }
+  return j;
+}
+async function carregarBase() {
+  status("carregando…");
+  base = await api("tudo");
+  idx = new Map(base.blocos.map(b => [b.id, b]));
+  status(`${base.blocos.length} blocos · ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`);
+}
+const doTipo = t => base.blocos.filter(b => b.tipo === t);
+// quem aponta para cod pelo campo (no vizinho)
+const quemTem = (tipo, campo, cod) => base.blocos.filter(b => b.tipo === tipo && lista(b.dados[campo]).includes(cod)).map(b => b.id);
+
+/* ---------- entrar ---------- */
+function telaEntrar(msg) {
+  $("#raiz").innerHTML = `<form class="entrar" id="f-entrar">
+    <h1>Acervo-Ateliê · edição</h1>
+    <p class="suave">Use a chave de edição do site (a mesma do criador de slides).</p>
+    ${msg ? `<p class="msg-erro">${esc(msg)}</p>` : ""}
+    <input class="in" type="password" id="in-chave" autocomplete="current-password" placeholder="chave de edição" required>
+    <button class="bt cheio" type="submit">Entrar</button>
+    <a class="suave" href="/lab/sinais/" style="font-size:13px">← voltar à visualização</a></form>`;
+  $("#f-entrar").addEventListener("submit", async e => {
+    e.preventDefault(); chave = $("#in-chave").value.trim();
+    try { await api("ping"); localStorage.setItem(LS_CHAVE, chave); iniciar(); } catch (er) { chave = ""; telaEntrar(er.status === 401 ? "Chave inválida." : er.message); }
+  });
+}
+async function iniciar() {
+  if (!chave) { const s = localStorage.getItem("gira-slides-chave"); if (s && s !== "-") chave = s; }
+  if (!chave) return telaEntrar();
+  try { await api("ping"); } catch (e) { return telaEntrar(e.status === 401 ? "Chave inválida." : "Sem conexão com o banco: " + e.message); }
+  moldura();
+  try { await carregarBase(); } catch (e) { status("falha ao carregar: " + e.message, true); }
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (/^[A-Z]{3}-\d{4}$/.test(h) && idx.has(h)) abrir(h); else irVista(TIPOS[h] || h === "listas" || h === "importar" ? h : "inicio");
+}
+
+/* ---------- moldura ---------- */
+function moldura() {
+  $("#raiz").innerHTML = `<div class="app">
+    <header class="topo">
+      <div class="marca"><b>Acervo-Ateliê</b><i>edição</i></div>
+      <div class="topo-dir"><span class="status mono" id="status"></span>
+        <button class="bt" data-acao="importar">Importar JSON</button>
+        <button class="bt" data-acao="exportar">Exportar</button>
+        <a class="bt" href="/lab/sinais/" target="_blank" rel="noopener">Ver site ↗</a>
+        <button class="bt leve" data-acao="sair">Sair</button></div>
+    </header>
+    <nav class="trilho-nav" id="nav"></nav>
+    <section class="coluna" id="coluna"></section>
+    <main class="principal" id="principal"></main>
+  </div>`;
+  $(".topo").addEventListener("click", e => {
+    const a = e.target.closest("[data-acao]")?.dataset.acao; if (!a) return;
+    if (a === "importar") modalImportar();
+    if (a === "exportar") exportar(selecao.size ? [...selecao] : null);
+    if (a === "sair") { localStorage.removeItem(LS_CHAVE); chave = ""; telaEntrar(); }
+  });
+  window.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (atual) salvar(); } });
+  window.addEventListener("beforeunload", e => { if (sujo) { e.preventDefault(); e.returnValue = ""; } });
+}
+function desenharNav() {
+  const conta = t => doTipo(t).filter(b => b.estado !== "arquivado").length;
+  const it = (k, rot, n, c) => `<button class="nav-it${vista === k ? " on" : ""}" data-vista="${k}"><span>${c ? `<i style="--c:${c}"></i>` : ""}${esc(rot)}</span>${n != null ? `<span class="n">${n}</span>` : ""}</button>`;
+  const pend = pendencias().total;
+  $("#nav").innerHTML = it("inicio", "Início", pend || null) + `<div class="nav-sep"></div>`
+    + ["tendencia", "sinal", "evidencia", "ato_artefato", "fonte"].map(t => it(t, TIPOS[t].rot, conta(t), corTipo(t))).join("")
+    + `<div class="nav-sep"></div>` + ["ator", "responsavel", "tag", "imagem", "apontamento"].map(t => it(t, TIPOS[t].rot, conta(t), corTipo(t))).join("")
+    + `<div class="nav-sep"></div>` + it("listas", "Listas controladas");
+  $$("[data-vista]", $("#nav")).forEach(b => b.addEventListener("click", () => irVista(b.dataset.vista)));
+}
+function irVista(v) {
+  if (sujo && !confirm("Há mudanças não salvas neste bloco (o rascunho local fica guardado). Sair mesmo assim?")) return;
+  vista = v; atual = null; form = null; sujo = false; selecao.clear();
+  history.replaceState(null, "", "#" + (v === "inicio" ? "" : v));
+  desenharNav(); desenharColuna(); desenharPrincipal();
+}
+
+/* ---------- coluna (lista do tipo) ---------- */
+function desenharColuna() {
+  const col = $("#coluna");
+  const tipo = TIPOS[vista] ? vista : atual ? idx.get(atual)?.tipo : null;
+  if (!tipo) { col.innerHTML = `<div class="col-cab"><h2>Recentes</h2></div><div class="lista">${recentes(30).map(itemHTML).join("") || `<p class="vazio">Nada ainda.</p>`}</div>`; ligarItens(col); return; }
+  const t = TIPOS[tipo];
+  let itens = doTipo(tipo);
+  if (filtroEst) itens = itens.filter(b => b.estado === filtroEst); else itens = itens.filter(b => b.estado !== "arquivado");
+  if (buscaTxt) { const q = norm(buscaTxt); itens = itens.filter(b => norm(b.id + " " + titulo(b) + " " + JSON.stringify(b.dados)).includes(q)); }
+  itens.sort((a, b) => b.id.localeCompare(a.id));
+  col.innerHTML = `<div class="col-cab"><h2>${esc(t.rot)}<button class="bt mini cheio" data-novo="${tipo}">+ Novo</button></h2>
+    <div class="campo-busca"><input type="search" id="col-busca" placeholder="buscar por código, título ou texto" value="${esc(buscaTxt)}"></div>
+    <div class="filtros">${["", "rascunho", "salvo", "publico", "arquivado"].map(e => `<button class="filtro${filtroEst === e ? " on" : ""}" data-est="${e}">${e ? ESTADOS[e] : "todos"} ${e ? doTipo(tipo).filter(b => b.estado === e).length : ""}</button>`).join("")}</div></div>
+    <div class="lista">${itens.map(b => itemHTML(b, true)).join("") || `<p class="vazio">Nada aqui.</p>`}</div>
+    <div class="lote-barra" id="lote-barra" ${selecao.size ? "" : "hidden"}></div>`;
+  $("#col-busca").addEventListener("input", e => { buscaTxt = e.target.value; const p = e.target.selectionStart; desenharColuna(); const i = $("#col-busca"); i.focus(); i.setSelectionRange(p, p); });
+  $$("[data-est]", col).forEach(b => b.addEventListener("click", () => { filtroEst = b.dataset.est; desenharColuna(); }));
+  $("[data-novo]", col).addEventListener("click", () => modalNovo(tipo));
+  ligarItens(col); desenharLote(tipo);
+}
+function itemHTML(b, comCaixa) {
+  const f = faltando(b.tipo, b.dados).length;
+  return `<div class="item${atual === b.id ? " on" : ""}" data-abrir="${b.id}" style="--c:${corTipo(b.tipo)}">
+    <span>${comCaixa ? `<input type="checkbox" data-sel="${b.id}" ${selecao.has(b.id) ? "checked" : ""} aria-label="selecionar ${b.id}">` : ""}</span>
+    <span><span class="t">${esc(titulo(b)) || "<span class='suave'>(sem título)</span>"}</span>
+    <span class="m"><span>${b.id}</span><span class="est ${b.estado}">${ESTADOS[b.estado]}</span>${f ? `<span title="campos faltando">falta ${f}</span>` : ""}${rascunhos[b.id] ? `<span title="rascunho local não salvo">● local</span>` : ""}</span></span></div>`;
+}
+function ligarItens(raiz) {
+  $$("[data-abrir]", raiz).forEach(el => el.addEventListener("click", e => { if (e.target.matches("input")) return; abrir(el.dataset.abrir); }));
+  $$("[data-sel]", raiz).forEach(cb => cb.addEventListener("change", () => { cb.checked ? selecao.add(cb.dataset.sel) : selecao.delete(cb.dataset.sel); desenharLote(idx.get(cb.dataset.sel)?.tipo); }));
+}
+function desenharLote(tipo) {
+  const bar = $("#lote-barra"); if (!bar) return;
+  bar.hidden = !selecao.size;
+  if (!selecao.size) return;
+  const sel = [...selecao];
+  bar.innerHTML = `<span class="mono" style="font-size:12px;align-self:center">${sel.length} selecionado(s)</span>
+    ${tipo === "evidencia" ? `<button class="bt mini cheio" data-lote="sinal">Novo sinal com estas</button>` : ""}
+    ${tipo === "sinal" ? `<button class="bt mini cheio" data-lote="tendencia">Nova tendência com estes</button>` : ""}
+    ${tipo === "fonte" ? `<button class="bt mini cheio" data-lote="ato">Novo Ato / Artefato com estas</button>` : ""}
+    <button class="bt mini" data-lote="publico">Publicar</button><button class="bt mini" data-lote="salvo">Despublicar</button>
+    <button class="bt mini" data-lote="arquivado">Arquivar</button><button class="bt mini" data-lote="exportar">Exportar</button>
+    <button class="bt mini leve" data-lote="limpar">Limpar</button>`;
+  $$("[data-lote]", bar).forEach(b => b.addEventListener("click", async () => {
+    const a = b.dataset.lote;
+    if (a === "limpar") { selecao.clear(); desenharColuna(); return; }
+    if (a === "exportar") return exportar(sel);
+    if (a === "sinal") return criarRapido("sinal", { evidencias: sel });
+    if (a === "tendencia") return criarRapido("tendencia", { sinais: sel });
+    if (a === "ato") return criarRapido("ato_artefato", { fontes: sel });
+    await mudarEstado(sel, a);
+  }));
+}
+function recentes(n) { return [...base.blocos].sort((a, b) => (b.atualizado || "").localeCompare(a.atualizado || "")).slice(0, n); }
+
+/* ---------- início ---------- */
+function pendencias() {
+  const g = { rascunhos: [], traducao: [], apontamentos: [], locais: [] };
+  for (const b of base.blocos) {
+    if (b.estado === "arquivado") continue;
+    if (b.estado === "rascunho" && b.tipo !== "apontamento") g.rascunhos.push(b);
+    if (b.tipo === "apontamento" && (b.dados.status || "aberto") === "aberto") g.apontamentos.push(b);
+    const d = b.dados; if (Object.values(d).some(v => v && typeof v === "object" && (v.en_status === "pendente" || v.en_status === "desatualizado"))) g.traducao.push(b);
+    if (rascunhos[b.id]) g.locais.push(b);
+  }
+  g.total = g.rascunhos.length + g.apontamentos.length + g.locais.length;
+  return g;
+}
+function desenharInicio() {
+  const p = pendencias(), vazio = !base.blocos.length;
+  const grupo = (rot, bs) => `<div class="pend-g"><h3><span>${rot}</span><span class="mono">${bs.length}</span></h3>${bs.slice(0, 12).map(b => `<div class="pend-l" data-abrir="${b.id}"><span class="mono">${b.id}</span><span>${esc(titulo(b))}</span></div>`).join("") || `<p class="suave" style="font-size:13px;padding:6px 0">nada</p>`}</div>`;
+  $("#principal").innerHTML = `<div class="inicio">
+    ${vazio ? `<div class="aviso-banco"><span>O banco ainda está vazio. A base inicial (o paper do arXiv, 2 sinais e a tendência) pode entrar agora, com os mesmos códigos.</span><button class="bt cheio" id="bt-semente">Importar base inicial</button></div>` : ""}
+    <h1>O que aconteceu agora?<i>comece pelo gesto, não pelo tipo</i></h1>
+    <div class="gestos">
+      <button class="gesto" data-gesto="novo" style="--c:var(--ouro)"><b>Encontrei algo novo</b><span>cola o link e começa pela fonte</span></button>
+      <button class="gesto" data-gesto="sustentacao" style="--c:var(--cobalto)"><b>Encontrei sustentação</b><span>liga uma fonte ou evidência a algo que já existe</span></button>
+      <button class="gesto" data-gesto="desenvolver" style="--c:var(--violeta)"><b>Quero desenvolver uma interpretação</b><span>abre o bloco; a mudança vira versão</span></button>
+      <button class="gesto" data-gesto="derivar" style="--c:var(--rosa)"><b>Surgiu outra interpretação</b><span>abstrair / derivar um sinal das mesmas evidências</span></button>
+      <button class="gesto" data-gesto="apontamento" style="--c:var(--vermelho)"><b>Tenho algo a elaborar</b><span>deixa um apontamento no bloco</span></button>
+      <button class="gesto" data-gesto="json" style="--c:var(--turquesa)"><b>Tenho um JSON</b><span>lote gerado por IA ou exportado: simula e confirma</span></button>
+    </div>
+    <div class="pend">${grupo("Rascunhos para completar", p.rascunhos)}${grupo("Rascunhos locais não salvos", p.locais)}${grupo("Apontamentos abertos", p.apontamentos)}${grupo("Tradução pendente ou desatualizada", p.traducao)}</div>
+  </div>`;
+  ligarItens($("#principal"));
+  $("#bt-semente")?.addEventListener("click", async () => { try { const r = await api("semente", { method: "POST" }); toast(`Base inicial importada (${r.gravados} registros).`); await carregarBase(); irVista("inicio"); } catch (e) { toast(e.message); } });
+  $$("[data-gesto]").forEach(b => b.addEventListener("click", () => gesto(b.dataset.gesto)));
+}
+function gesto(g) {
+  if (g === "novo") return modalLink();
+  if (g === "json") return modalImportar();
+  if (g === "sustentacao") return escolher({ titulo: "A que bloco você encontrou sustentação?", tipos: ["sinal", "evidencia", "ato_artefato", "tendencia"] }, cod => abrir(cod, { foco: "antes" }));
+  if (g === "desenvolver") return escolher({ titulo: "Qual interpretação você quer desenvolver?", tipos: ["sinal", "tendencia", "evidencia"] }, cod => abrir(cod));
+  if (g === "derivar") return escolher({ titulo: "De que sinal surgiu outra interpretação?", tipos: ["sinal"] }, cod => derivar(cod));
+  if (g === "apontamento") return escolher({ titulo: "Em que bloco fica o apontamento?", tipos: CADEIA.concat(["ator", "imagem"]) }, cod => novoApontamento(cod));
+}
+
+/* ---------- principal ---------- */
+function desenharPrincipal() {
+  const p = $("#principal");
+  if (vista === "inicio" && !atual) return desenharInicio();
+  if (vista === "listas") return desenharListas();
+  if (!atual) { p.innerHTML = `<div class="inicio"><p class="vazio">Escolha um item na lista ou crie um novo.</p></div>`; return; }
+  desenharBloco();
+}
+
+/* ---------- abrir / formulário ---------- */
+function abrir(cod, opc = {}) {
+  if (sujo && atual !== cod && !confirm("Há mudanças não salvas neste bloco (o rascunho local fica guardado). Abrir outro mesmo assim?")) return;
+  const b = idx.get(cod); if (!b) return toast("Bloco não encontrado.");
+  atual = cod; vista = b.tipo; selecao.clear();
+  const r = rascunhos[cod];
+  form = JSON.parse(JSON.stringify(b.dados));
+  sujo = false;
+  if (r && r.base === b.atualizado) { form = JSON.parse(JSON.stringify(r.dados)); sujo = true; }
+  else if (r) delete rascunhos[cod];
+  history.replaceState(null, "", "#" + cod);
+  desenharNav(); desenharColuna(); desenharBloco(opc);
+  if (r && r.base !== b.atualizado) toast("Havia um rascunho local antigo deste bloco; o bloco mudou no banco desde então e o rascunho foi descartado.", 5000);
+  else if (r) toast("Rascunho local recuperado (ainda não salvo no banco).", 3500);
+}
+function marcarSujo() {
+  sujo = true;
+  const b = idx.get(atual);
+  rascunhos[atual] = { base: b.atualizado, dados: form, em: new Date().toISOString() };
+  clearTimeout(marcarSujo.t); marcarSujo.t = setTimeout(() => { try { localStorage.setItem(LS_RASC, JSON.stringify(rascunhos)); } catch {} status("rascunho local guardado · não salvo no banco"); }, 500);
+  atualizarFalta();
+}
+function atualizarFalta() {
+  const b = idx.get(atual); if (!b) return;
+  const f = faltando(b.tipo, form), el = $("#falta");
+  if (el) el.textContent = f.length ? "falta: " + f.map(x => ROT_CAMPO[x] || x).join(", ") : "";
+  const bs = $("#bt-salvar"); if (bs) bs.textContent = sujo ? "Salvar ●" : "Salvar";
+}
+
+function desenharBloco(opc = {}) {
+  const b = idx.get(atual), t = TIPOS[b.tipo], p = $("#principal");
+  const pos = CADEIA.indexOf(b.tipo);
+  const tituloCampo = ["fonte"].includes(b.tipo) ? "titulo" : ["ator", "responsavel"].includes(b.tipo) ? "nome" : b.tipo === "tag" ? "nome" : b.tipo === "imagem" ? null : b.tipo === "apontamento" ? null : "titulo";
+  const tituloVal = tituloCampo ? (typeof form[tituloCampo] === "object" ? txt(form[tituloCampo]) : form[tituloCampo] || "") : "";
+  p.innerHTML = `
+    ${pos >= 0 ? `<div class="cadeia-trilho">${CADEIA.map((c, i) => `<span class="ct-passo${i === pos ? " on" : ""}" style="--c:${corTipo(c)}">${esc(TIPOS[c].um)}</span>${i < CADEIA.length - 1 ? `<span class="ct-seta">→</span>` : ""}`).join("")}</div>` : ""}
+    <div class="bloco-cab">
+      <div class="bc-linha">
+        <span style="display:flex;gap:8px;align-items:center"><span class="versal">${esc(t.um)}</span><span class="mono">${b.id}</span><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></span>
+        <span class="bc-acoes">
+          <button class="bt cheio" id="bt-salvar">Salvar</button>
+          ${b.tipo === "apontamento" ? "" : b.estado === "publico" ? `<button class="bt" data-est="salvo">Despublicar</button>` : `<button class="bt" data-est="publico">Publicar</button>`}
+          ${b.tipo === "tendencia" ? `<button class="bt" id="bt-cadeia">Publicar com a cadeia</button>` : ""}
+          ${b.tipo === "sinal" ? `<button class="bt" id="bt-derivar">Abstrair / derivar</button>` : ""}
+          <button class="bt" id="bt-historico">Histórico</button>
+          <button class="bt" data-est="${b.estado === "arquivado" ? "salvo" : "arquivado"}">${b.estado === "arquivado" ? "Desarquivar" : "Arquivar"}</button>
+          ${b.estado === "publico" && b.tipo !== "apontamento" ? `<a class="bt leve" href="/lab/sinais/#${b.id}" target="_blank" rel="noopener">Ver ↗</a>` : ""}
+        </span>
+      </div>
+      ${tituloCampo ? `<textarea class="titulo-in" id="in-titulo" rows="1" placeholder="título">${esc(tituloVal)}</textarea>` : ""}
+      <span class="falta" id="falta"></span>
+    </div>
+    <div class="corpo"><div class="form" id="form"></div><aside class="vizinhos" id="vizinhos"></aside></div>`;
+  if (tituloCampo) {
+    const ti = $("#in-titulo"); const ajusta = () => { ti.style.height = "auto"; ti.style.height = ti.scrollHeight + "px"; }; ajusta();
+    ti.addEventListener("input", () => { if (typeof form[tituloCampo] === "object" || TEXTO_CAMPOS[b.tipo]?.includes(tituloCampo)) { form[tituloCampo] = { ...(form[tituloCampo] || {}), pt: ti.value }; } else form[tituloCampo] = ti.value; ajusta(); marcarSujo(); });
+  }
+  desenharForm(b); desenharVizinhos(b, opc);
+  $("#bt-salvar").addEventListener("click", salvar);
+  $$("[data-est]", $(".bloco-cab")).forEach(x => x.addEventListener("click", async () => { if (sujo) { await salvar(); } await mudarEstado([atual], x.dataset.est); }));
+  $("#bt-historico").addEventListener("click", historico);
+  $("#bt-derivar")?.addEventListener("click", () => derivar(atual));
+  $("#bt-cadeia")?.addEventListener("click", () => publicarCadeia(atual));
+  atualizarFalta();
+}
+
+/* ---------- componentes de campo ---------- */
+function campoTexto(chaveC, rot, { obg, linha, ajuda } = {}) {
+  const v = form[chaveC] || {}, st = v.en_status || (v.en ? "auto" : "");
+  return `<div class="cp" data-texto="${chaveC}">
+    <div class="rot"><span class="versal${obg ? " obg" : ""}">${esc(rot)}</span>
+      ${linha ? "" : `<span class="ferr"><button type="button" data-ins="/p" title="novo parágrafo">/p</button><button type="button" data-ins="**" title="negrito"><b>**</b></button><button type="button" data-ins="__" title="destaque">__</button><button type="button" data-prev title="prévia">prévia</button></span>`}</div>
+    ${linha ? `<input class="in" data-pt value="${esc(v.pt || "")}">` : `<textarea class="ta" data-pt rows="4">${esc(v.pt || "")}</textarea>`}
+    ${ajuda ? `<span class="suave" style="font-size:12px">${ajuda}</span>` : ""}
+    <div class="previa" hidden></div>
+    <details class="en"><summary><span class="versal">EN</span>${st ? `<span class="en-st ${st}">${st === "auto" ? "IA" + (v.en_modelo ? " · " + esc(v.en_modelo.split("/").pop()) : "") : st}</span>` : `<span class="suave" style="font-size:12px">traduz ao salvar</span>`}</summary>
+      ${linha ? `<input class="in" data-en value="${esc(v.en || "")}">` : `<textarea class="ta" data-en rows="3">${esc(v.en || "")}</textarea>`}
+      <span class="suave" style="font-size:12px">Editar o inglês à mão marca como revisado (a IA não sobrescreve).</span></details>
+  </div>`;
+}
+function ligarTextos(raiz) {
+  $$("[data-texto]", raiz).forEach(box => {
+    const k = box.dataset.texto, pt = $("[data-pt]", box), en = $("[data-en]", box), pv = $(".previa", box);
+    const prev = () => { if (!pv.hidden) pv.innerHTML = paras(pt.value).map(x => `<p>${inlineMd(x)}</p>`).join("") || "<p class='suave'>vazio</p>"; };
+    pt.addEventListener("input", () => { form[k] = { ...(form[k] || {}), pt: pt.value }; prev(); marcarSujo(); });
+    en.addEventListener("input", () => { form[k] = { ...(form[k] || {}), en: en.value, en_status: "revisado" }; marcarSujo(); });
+    $$("[data-ins]", box).forEach(bt => bt.addEventListener("click", () => {
+      const m = bt.dataset.ins, a = pt.selectionStart, z = pt.selectionEnd, s = pt.value;
+      pt.value = m === "/p" ? s.slice(0, a) + " /p " + s.slice(z) : s.slice(0, a) + m + s.slice(a, z) + m + s.slice(z);
+      pt.focus(); pt.dispatchEvent(new Event("input"));
+    }));
+    $("[data-prev]", box)?.addEventListener("click", () => { pv.hidden = !pv.hidden; prev(); });
+  });
+}
+const campoStr = (k, rot, { obg, tipo = "text", ph = "" } = {}) => `<label class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}</span><input class="in" data-str="${k}" type="${tipo}" value="${esc(form[k] ?? "")}" placeholder="${esc(ph)}"></label>`;
+function campoLista(k, rot, nomeLista, { obg, multi } = {}) {
+  const L = base.listas[nomeLista] || [], v = lista(form[k]);
+  return `<div class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}</span><div class="opcoes" data-lista="${k}" data-multi="${multi ? 1 : ""}">${L.map(i => `<button type="button" class="op${v.includes(i.valor) ? " on" : ""}" data-v="${esc(i.valor)}">${esc(i.pt)}</button>`).join("")}<button type="button" class="op" data-irlistas title="editar a lista">+</button></div></div>`;
+}
+function campoOpcoes(k, rot, opcoes, { obg, ordem } = {}) {
+  const v = ordem ? lista(form[k]) : form[k];
+  return `<div class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}${ordem ? ` <span class="suave" style="text-transform:none;letter-spacing:0">(clique na ordem; o 1º é o principal)</span>` : ""}</span><div class="opcoes" data-opc="${k}" data-ordem="${ordem ? 1 : ""}">${Object.entries(opcoes).map(([val, r]) => { const i = ordem ? v.indexOf(val) : -1; return `<button type="button" class="op${(ordem ? i >= 0 : v === val) ? " on" : ""}" data-v="${val}">${esc(r)}${i >= 0 ? `<span class="ord">${i + 1}</span>` : ""}</button>`; }).join("")}</div></div>`;
+}
+function campoRefs(k, rot, tipoAlvo, { obg, um } = {}) {
+  const v = um ? lista(form[k]).slice(0, 1) : lista(form[k]);
+  return `<div class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}</span><div class="chips">${v.map(c => chipHTML(c, k)).join("")}<button type="button" class="bt mini" data-addref="${k}" data-alvo="${tipoAlvo}" data-um="${um ? 1 : ""}">+ ${um ? "escolher" : "adicionar"}</button></div></div>`;
+}
+const chipHTML = (c, k) => { const b = idx.get(c); return `<span class="chip" style="--c:${corTipo(b?.tipo)}">${c}<span>${esc(titulo(b))}</span><button type="button" data-tiraref="${k}" data-c="${c}" aria-label="tirar ${c}">×</button></span>`; };
+
+function ligarCampos(raiz) {
+  $$("[data-str]", raiz).forEach(i => i.addEventListener("input", () => { const k = i.dataset.str; form[k] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value; marcarSujo(); }));
+  $$("[data-lista]", raiz).forEach(g => g.addEventListener("click", e => {
+    if (e.target.closest("[data-irlistas]")) return irVista("listas");
+    const op = e.target.closest("[data-v]"); if (!op) return;
+    const k = g.dataset.lista, val = op.dataset.v;
+    if (g.dataset.multi) { const v = lista(form[k]); form[k] = v.includes(val) ? v.filter(x => x !== val) : [...v, val]; } else form[k] = form[k] === val ? "" : val;
+    $$("[data-v]", g).forEach(o => o.classList.toggle("on", lista(form[k]).includes(o.dataset.v))); marcarSujo();
+  }));
+  $$("[data-opc]", raiz).forEach(g => g.addEventListener("click", e => {
+    const op = e.target.closest("[data-v]"); if (!op) return;
+    const k = g.dataset.opc, val = op.dataset.v;
+    if (g.dataset.ordem) { const v = lista(form[k]); form[k] = v.includes(val) ? v.filter(x => x !== val) : [...v, val]; }
+    else form[k] = form[k] === val ? "" : val;
+    marcarSujo(); desenharForm(idx.get(atual));
+  }));
+  $$("[data-addref]", raiz).forEach(bt => bt.addEventListener("click", () => {
+    const k = bt.dataset.addref, um = !!bt.dataset.um;
+    escolher({ titulo: "Escolher " + TIPOS[bt.dataset.alvo].um.toLowerCase(), tipos: [bt.dataset.alvo], excluir: [atual, ...lista(form[k])], criar: true }, cod => {
+      form[k] = um ? cod : [...lista(form[k]), cod]; marcarSujo(); desenharForm(idx.get(atual)); desenharVizinhos(idx.get(atual));
+    });
+  }));
+  $$("[data-tiraref]", raiz).forEach(bt => bt.addEventListener("click", () => {
+    const k = bt.dataset.tiraref, c = bt.dataset.c;
+    form[k] = Array.isArray(form[k]) ? form[k].filter(x => x !== c) : ""; marcarSujo(); desenharForm(idx.get(atual)); desenharVizinhos(idx.get(atual));
+  }));
+}
+const mapaOpcoes = k => ({ distancia: DIST, steep: STEEP, logica_tipo: LOGICA, natureza: { ato: "Ato", artefato: "Artefato" }, status: { aberto: "Aberto", elaborado: "Elaborado" } })[k];
+
+function desenharForm(b) {
+  const f = $("#form"); let h = "";
+  const tagsResp = () => campoRefs("tags", "Tags", "tag") + campoRefs("responsaveis", "Responsáveis", "responsavel");
+  switch (b.tipo) {
+    case "fonte":
+      h += `<div class="cp"><span class="versal obg">Link</span><div style="display:flex;gap:6px"><input class="in" data-str="url" value="${esc(form.url || "")}" placeholder="https://"><button type="button" class="bt" id="bt-puxar">Puxar título</button></div></div>`;
+      h += `<div class="grade3">${campoStr("ano", "Ano", { obg: 1, tipo: "number" })}${campoStr("consultado_em", "Consultado em", { tipo: "date" })}</div>`;
+      h += campoLista("tipo_fonte", "Tipo de fonte", "tipo_fonte", { obg: 1 }) + campoRefs("atores", "Atores", "ator", { obg: 1 }) + tagsResp(); break;
+    case "ato_artefato":
+      h += campoOpcoes("natureza", "Natureza", mapaOpcoes("natureza"), { obg: 1 }) + campoLista("subtipos", "Subtipos", "subtipo_aat", { obg: 1, multi: 1 });
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + campoRefs("fontes", "Fonte", "fonte", { obg: 1 }) + campoRefs("atores", "Ator dedicado (opcional)", "ator") + tagsResp(); break;
+    case "evidencia":
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + campoTexto("logica", "Lógica", { obg: 1, ajuda: "Suporte factual, quantitativo ou argumentativo. Os números para o gráfico vão nos campos abaixo." });
+      h += logicaHTML() + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("artefatos", "Ato / Artefato", "ato_artefato", { obg: 1 }) + tagsResp(); break;
+    case "sinal":
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + `<div class="grade2">${campoOpcoes("distancia", "Distância prospectiva", DIST, { obg: 1 })}${campoOpcoes("steep", "STEEP", STEEP, { obg: 1, ordem: 1 })}</div>`;
+      h += campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("evidencias", "Evidências", "evidencia", { obg: 1 }) + campoRefs("correlacoes", "Correlações", "sinal");
+      if (form.derivado_de) h += `<div class="cp"><span class="versal">Derivado de</span><div class="chips">${chipHTML(form.derivado_de, "derivado_de")}</div></div>`;
+      h += tagsResp(); break;
+    case "tendencia":
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + imagensHTML() + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("sinais", "Sinais", "sinal", { obg: 1 }) + tagsResp(); break;
+    case "ator": h += campoLista("tipo_ator", "Tipo de ator", "tipo_ator", { obg: 1 }) + campoRefs("responsaveis", "Responsáveis", "responsavel"); break;
+    case "responsavel": h += campoTexto("cargo", "Cargo", { obg: 1, linha: 1 }) + campoStr("imagem_url", "Retrato (link da imagem)") + campoRefs("imagem", "ou imagem do acervo", "imagem", { um: 1 }); break;
+    case "tag": h += `<p class="suave">O nome da tag é o título acima. As tags são um vocabulário controlado: crie aqui e use nos blocos.</p>`; break;
+    case "imagem":
+      h += `<div class="img-it" style="max-width:420px"><img src="${esc(srcImg(b))}" alt=""></div>` + campoStr("credito", "Crédito", { obg: 1, ph: "ex.: Midjourney 6.1" }) + `<div class="grade2">${campoStr("fonte", "Fonte (nome)", { ph: "ex.: gira." })}${campoStr("fonte_url", "Fonte (link)", { ph: "https://" })}</div>` + campoTexto("legenda", "Legenda", { linha: 1 }); break;
+    case "apontamento":
+      h += `<label class="cp"><span class="versal obg">Nota</span><textarea class="ta" data-str="nota">${esc(form.nota || "")}</textarea></label>` + campoOpcoes("status", "Status", mapaOpcoes("status"));
+      h += `<div class="cp"><span class="versal">Contexto</span><div class="chips">${form.contexto ? `<span class="chip" style="--c:${corTipo(idx.get(form.contexto)?.tipo)}">${form.contexto}<span>${esc(titulo(idx.get(form.contexto)))}</span></span><button class="bt mini" data-abrirctx>abrir</button>` : ""}</div></div>`; break;
+  }
+  f.innerHTML = h;
+  ligarTextos(f); ligarCampos(f);
+  $("#bt-puxar")?.addEventListener("click", puxarTitulo);
+  $("[data-abrirctx]", f)?.addEventListener("click", () => abrir(form.contexto));
+  ligarLogica(f); ligarImagens(f);
+}
+
+/* lógica da evidência */
+function logicaHTML() {
+  const t = form.logica_tipo || "livre", L = form.logica_dados || {};
+  let campos = "";
+  const rot = v => esc(txt(v));
+  if (t === "destaque") campos = `<label class="cp"><span class="versal">Número em destaque</span><input class="in" data-lg="destaque" value="${rot(L.destaque)}" placeholder="ex.: 6–17 p.p."></label>`;
+  if (t === "crescimento" || t === "reducao") campos = `<div class="grade3"><label class="cp"><span class="versal">Unidade</span><input class="in" data-lg="unidade" value="${esc(L.unidade || "")}" placeholder="% ou p.p. ou ataques/mês"></label></div>
+    <div class="grade2"><div class="cp"><span class="versal">De</span><input class="in" data-lg="de.valor" type="number" step="any" value="${esc(L.de?.valor ?? "")}"><input class="in" data-lg="de.rotulo" value="${rot(L.de?.rotulo)}" placeholder="rótulo (opcional): antes"></div>
+    <div class="cp"><span class="versal">Para</span><input class="in" data-lg="para.valor" type="number" step="any" value="${esc(L.para?.valor ?? "")}"><input class="in" data-lg="para.rotulo" value="${rot(L.para?.rotulo)}" placeholder="rótulo (opcional): depois"></div></div>`;
+  if (t === "comparacao") { const it = (L.itens && L.itens.length ? L.itens : [{}, {}]);
+    campos = `<div class="grade3"><label class="cp"><span class="versal">Unidade</span><input class="in" data-lg="unidade" value="${esc(L.unidade || "")}" placeholder="%"></label></div>` + it.map((x, i) => `<div class="grade2"><input class="in" data-lg="itens.${i}.rotulo" value="${rot(x.rotulo)}" placeholder="rótulo ${i + 1}"><input class="in" data-lg="itens.${i}.valor" type="number" step="any" value="${esc(x.valor ?? "")}" placeholder="valor"></div>`).join("")
+      + `<div style="display:flex;gap:6px">${it.length < 4 ? `<button type="button" class="bt mini" data-lgitem="+">+ item</button>` : ""}${it.length > 2 ? `<button type="button" class="bt mini" data-lgitem="-">− item</button>` : ""}</div>`; }
+  return `<div class="cp" style="border-left:3px solid var(--cobalto);padding-left:12px">${campoOpcoes("logica_tipo", "Formato da lógica", LOGICA)}${campos}
+    <button type="button" class="bt mini" data-sugerir style="justify-self:start">Sugerir a partir do texto</button></div>`;
+}
+function ligarLogica(raiz) {
+  $$("[data-lg]", raiz).forEach(i => i.addEventListener("input", () => {
+    const L = form.logica_dados = form.logica_dados || {}, cam = i.dataset.lg.split(".");
+    let o = L; for (let k = 0; k < cam.length - 1; k++) { const p = cam[k]; if (p === "itens") { L.itens = L.itens || [{}, {}]; o = L.itens; } else { o[p] = o[p] || {}; o = o[p]; } }
+    const ult = cam[cam.length - 1], v = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value;
+    if (ult === "rotulo" || ult === "destaque") o[ult] = { pt: v }; else o[ult] = v;
+    if (cam[0] === "itens") L.itens = L.itens.map(x => x || {});
+    marcarSujo();
+  }));
+  $$("[data-lgitem]", raiz).forEach(b => b.addEventListener("click", () => { const L = form.logica_dados = form.logica_dados || {}; L.itens = L.itens && L.itens.length ? L.itens : [{}, {}]; b.dataset.lgitem === "+" ? L.itens.push({}) : L.itens.pop(); marcarSujo(); desenharForm(idx.get(atual)); }));
+  $("[data-sugerir]", raiz)?.addEventListener("click", () => {
+    const s = limpo(txt(form.logica)), pcts = [...s.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)].map(m => parseFloat(m[1].replace(",", ".")));
+    const faixa = /(\d+(?:[.,]\d+)?)\s*(?:até|a|-|–)\s*(\d+(?:[.,]\d+)?)\s*(?:pontos percentuais|p\.\s?p\.)/i.exec(s);
+    const deP = /de\s+(\d+(?:[.,]\d+)?)\s?%?\s*(?:[^\d]{0,30}?)para\s+(\d+(?:[.,]\d+)?)\s?%/i.exec(s);
+    if (deP) { const a = +deP[1].replace(",", "."), z = +deP[2].replace(",", "."); form.logica_tipo = z >= a ? "crescimento" : "reducao"; form.logica_dados = { unidade: "%", de: { valor: a }, para: { valor: z } }; }
+    else if (faixa) { form.logica_tipo = "destaque"; form.logica_dados = { destaque: { pt: `${faixa[1]}–${faixa[2]} p.p.` } }; }
+    else if (pcts.length >= 2) { form.logica_tipo = "comparacao"; form.logica_dados = { unidade: "%", itens: pcts.slice(0, 2).map(v => ({ valor: v, rotulo: { pt: "" } })) }; }
+    else return toast("Não encontrei números para sugerir.");
+    marcarSujo(); desenharForm(idx.get(atual)); toast("Sugestão aplicada. Confira e dê rótulos aos números.");
+  });
+}
+
+/* imagens da tendência */
+const srcImg = b => b?.dados?.url || `/api/sinais/img/${b?.id}`;
+function imagensHTML() {
+  const usadas = [...new Set([form.banner, form.capa, ...lista(form.imagens)].filter(Boolean))];
+  return `<div class="cp"><span class="versal obg">Imagens</span>
+    <div class="imgs">${usadas.map(c => { const b = idx.get(c); return `<div class="img-it"><img src="${esc(srcImg(b))}" alt="" loading="lazy"><div class="ii"><span class="mono">${c} · ${esc(b?.dados.credito || "sem crédito")}</span>
+      <div class="opcoes" data-imgpapel="${c}"><button type="button" class="op${form.banner === c ? " on" : ""}" data-papel="banner">banner</button><button type="button" class="op${form.capa === c ? " on" : ""}" data-papel="capa">capa</button><button type="button" class="op${lista(form.imagens).includes(c) ? " on" : ""}" data-papel="imagens">carrossel</button><button type="button" class="op" data-papel="tirar" title="tirar da tendência">×</button></div></div></div>`; }).join("")}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><label class="solta" id="solta" style="flex:1">Arraste imagens aqui ou clique para subir (crédito obrigatório)<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden id="in-arq"></label>
+    <button type="button" class="bt" data-addref="imagens" data-alvo="imagem">+ do acervo</button></div>
+    <span class="suave" style="font-size:12px">Banner: o cartaz da home (P&amp;B). Capa: o card da lista (ASCII). Carrossel: a faixa em cores da página. Banner e capa também entram na faixa.</span></div>`;
+}
+function ligarImagens(raiz) {
+  $$("[data-imgpapel]", raiz).forEach(g => g.addEventListener("click", e => {
+    const op = e.target.closest("[data-papel]"); if (!op) return;
+    const c = g.dataset.imgpapel, p = op.dataset.papel;
+    if (p === "banner" || p === "capa") form[p] = form[p] === c ? "" : c;
+    if (p === "imagens") { const v = lista(form.imagens); form.imagens = v.includes(c) ? v.filter(x => x !== c) : [...v, c]; }
+    if (p === "tirar") { if (form.banner === c) form.banner = ""; if (form.capa === c) form.capa = ""; form.imagens = lista(form.imagens).filter(x => x !== c); }
+    marcarSujo(); desenharForm(idx.get(atual));
+  }));
+  const solta = $("#solta", raiz); if (!solta) return;
+  const subir = files => modalUpload([...files].filter(f => f.type.startsWith("image/")));
+  $("#in-arq", raiz).addEventListener("change", e => subir(e.target.files));
+  solta.addEventListener("dragover", e => { e.preventDefault(); solta.classList.add("sobre"); });
+  solta.addEventListener("dragleave", () => solta.classList.remove("sobre"));
+  solta.addEventListener("drop", e => { e.preventDefault(); solta.classList.remove("sobre"); subir(e.dataTransfer.files); });
+}
+function modalUpload(files) {
+  if (!files.length) return;
+  const m = abrirModal(`Subir ${files.length} imagem(ns)`, `<div class="grade2">${campoSimples("up-credito", "Crédito *", "ex.: Midjourney 6.1")}${campoSimples("up-fonte", "Fonte (nome)", "ex.: gira.")}</div>${campoSimples("up-fonte-url", "Fonte (link)", "https://")}${campoSimples("up-legenda", "Legenda (opcional, PT)", "")}
+    <p class="suave" style="font-size:13px">O mesmo crédito vale para todas desta leva. JPEG, PNG, WebP ou GIF, até 8 MB.</p><div id="up-log"></div>`, [["Cancelar"], ["Subir", async () => {
+    const credito = $("#up-credito").value.trim(); if (!credito) { toast("O crédito é obrigatório."); return false; }
+    const novas = [];
+    for (const f of files) {
+      const fd = new FormData(); fd.append("arquivo", f); fd.append("credito", credito); fd.append("fonte", $("#up-fonte").value); fd.append("fonte_url", $("#up-fonte-url").value); fd.append("legenda", $("#up-legenda").value);
+      try { const r = await api("imagem", { method: "POST", body: fd }); novas.push(r.codigo); $("#up-log").insertAdjacentHTML("beforeend", `<p class="msg-ok">${esc(f.name)} → ${r.codigo}</p>`); }
+      catch (e) { $("#up-log").insertAdjacentHTML("beforeend", `<p class="msg-erro">${esc(f.name)}: ${esc(e.message)}</p>`); }
+    }
+    await recarregarMantendo();
+    if (atual && idx.get(atual)?.tipo === "tendencia" && novas.length) { form.imagens = [...lista(form.imagens), ...novas]; if (!form.banner) form.banner = novas[0]; if (!form.capa) form.capa = novas[0]; marcarSujo(); desenharForm(idx.get(atual)); }
+    return true;
+  }, true]]);
+}
+const campoSimples = (id, rot, ph) => `<label class="cp"><span class="versal">${esc(rot)}</span><input class="in" id="${id}" placeholder="${esc(ph)}"></label>`;
+
+/* ---------- vizinhos (lado direito) ---------- */
+function desenharVizinhos(b, opc = {}) {
+  const v = $("#vizinhos"); if (!v) return;
+  const grupos = VIZ[b.tipo] || [];
+  let h = "";
+  for (const g of grupos) {
+    const cods = g.dono === "eu" ? lista(form[g.campo]) : quemTem(g.tipo, g.campo, b.id);
+    const sent = g.lado === "antes" ? "de onde vem" : g.lado === "depois" ? "para onde vai" : "ao lado";
+    h += `<section class="vz-sec" data-grupo="${g.campo}|${g.tipo}|${g.dono}"><div class="vz-cab"><span class="versal">${esc(g.rot)} · ${cods.length}</span><span class="sent">${sent}</span></div>
+      ${cods.map(c => { const x = idx.get(c); return `<div class="vz-it" style="--c:${corTipo(x?.tipo)}" data-ir="${c}"><span><span class="t">${esc(titulo(x))}</span><span class="m"><span>${c}</span>${x ? `<span class="est ${x.estado}">${ESTADOS[x.estado]}</span>` : ""}</span></span><button class="x" data-desligar="${c}" title="desligar">×</button></div>`; }).join("")}
+      <div class="vz-acoes"><button class="bt mini" data-ligar>Ligar existente</button><button class="bt mini" data-criar>${esc(g.novo || "Criar novo")}</button></div>
+      <div class="vz-novo" hidden><input placeholder="título do novo ${esc(TIPOS[g.tipo].um.toLowerCase())}"><button class="bt mini" data-confirmar>Criar</button></div></section>`;
+  }
+  const apts = base.blocos.filter(x => x.tipo === "apontamento" && x.dados.contexto === b.id && x.estado !== "arquivado");
+  if (b.tipo !== "apontamento") h += `<section class="vz-sec"><div class="vz-cab"><span class="versal">Apontamentos · ${apts.length}</span><span class="sent">privados</span></div>
+    ${apts.map(a => `<div class="apt"><span>${esc(a.dados.nota)}</span><span class="m"><span>${a.id} · ${a.dados.status || "aberto"}</span><button class="bt mini" data-ir="${a.id}" style="color:var(--ouro-vivo);background:none;border-color:#ffc41466">abrir</button></span></div>`).join("")}
+    <div class="vz-novo"><input id="in-apt" placeholder="novo apontamento…"><button class="bt mini" data-novoapt>+</button></div></section>`;
+  v.innerHTML = h || `<p style="color:#ffffff88;font-size:13px">Sem ligações para este tipo.</p>`;
+  $$("[data-ir]", v).forEach(el => el.addEventListener("click", e => { if (e.target.closest("[data-desligar]")) return; abrir(el.dataset.ir); }));
+  $$(".vz-sec[data-grupo]", v).forEach(sec => {
+    const [campo, tipo, dono] = sec.dataset.grupo.split("|");
+    $("[data-ligar]", sec).addEventListener("click", () => escolher({ titulo: "Ligar " + TIPOS[tipo].um.toLowerCase(), tipos: [tipo], excluir: [b.id] }, cod => ligar(b, campo, tipo, dono, cod)));
+    $("[data-criar]", sec).addEventListener("click", () => { const n = $(".vz-novo", sec); n.hidden = !n.hidden; $("input", n).focus(); });
+    const confirma = async () => { const tt = $(".vz-novo input", sec).value.trim(); if (!tt) return; await criarVizinho(b, campo, tipo, dono, tt); };
+    $("[data-confirmar]", sec).addEventListener("click", confirma);
+    $(".vz-novo input", sec).addEventListener("keydown", e => { if (e.key === "Enter") confirma(); });
+    $$("[data-desligar]", sec).forEach(x => x.addEventListener("click", () => desligar(b, campo, tipo, dono, x.dataset.desligar)));
+  });
+  $("[data-novoapt]", v)?.addEventListener("click", async () => { const n = $("#in-apt").value.trim(); if (!n) return; try { await api("bloco", { method: "POST", json: { tipo: "apontamento", dados: { nota: n, contexto: b.id } } }); await recarregarMantendo(); toast("Apontamento criado."); } catch (e) { toast(e.message); } });
+  if (opc.foco === "antes") { const s = $(".vz-sec", v); s?.scrollIntoView({ block: "center" }); s?.querySelector("[data-ligar]")?.focus(); }
+}
+// ligar/desligar: no campo deste bloco (form, salva junto) ou no campo do vizinho (grava o vizinho já)
+async function ligar(b, campo, tipo, dono, cod) {
+  if (dono === "eu") { form[campo] = [...new Set([...lista(form[campo]), cod])]; marcarSujo(); desenharForm(b); desenharVizinhos(b); return; }
+  await mudarVizinho(cod, campo, d => [...new Set([...lista(d[campo]), b.id])]);
+}
+async function desligar(b, campo, tipo, dono, cod) {
+  if (dono === "eu") { form[campo] = lista(form[campo]).filter(x => x !== cod); marcarSujo(); desenharForm(b); desenharVizinhos(b); return; }
+  if (!confirm(`Tirar ${b.id} de ${cod}?`)) return;
+  await mudarVizinho(cod, campo, d => lista(d[campo]).filter(x => x !== b.id));
+}
+async function mudarVizinho(cod, campo, fn) {
+  const v = idx.get(cod), d = JSON.parse(JSON.stringify(v.dados)); d[campo] = fn(d);
+  try { await api("bloco/" + cod, { method: "PUT", json: { dados: d, base: v.atualizado } }); await recarregarMantendo(); toast(`${cod} atualizado.`); }
+  catch (e) { toast(`${cod}: ${e.message}${e.dados?.faltando ? " (" + e.dados.faltando.join(", ") + ")" : ""}`, 5000); }
+}
+async function criarVizinho(b, campo, tipo, dono, tituloNovo) {
+  const dados = {}, tCampo = ["ator", "tag"].includes(tipo) ? "nome" : "titulo";
+  dados[tCampo] = tipo === "ator" || tipo === "fonte" ? tituloNovo : { pt: tituloNovo };
+  if (dono === "outro") dados[campo] = [b.id];
+  try {
+    const r = await api("bloco", { method: "POST", json: { tipo, dados, estado: "rascunho" } });
+    if (dono === "eu") { await recarregarMantendo(); form[campo] = [...new Set([...lista(form[campo]), r.codigo])]; marcarSujo(); desenharForm(b); desenharVizinhos(b); toast(`${r.codigo} criado como rascunho e ligado. Salve este bloco para gravar a ligação.`, 4000); }
+    else { await recarregarMantendo(); toast(`${r.codigo} criado como rascunho e ligado. Complete depois na página dele.`, 4000); }
+  } catch (e) { toast(e.message); }
+}
+async function criarRapido(tipo, dados) {
+  try { const r = await api("bloco", { method: "POST", json: { tipo, dados: { titulo: { pt: "" }, ...dados }, estado: "rascunho" } }); await carregarBase(); selecao.clear(); abrir(r.codigo); toast(`${r.codigo} criado. Dê um título e complete.`); }
+  catch (e) { toast(e.message); }
+}
+async function derivar(cod) {
+  const s = idx.get(cod), d = s.dados;
+  if (!confirm(`Abstrair / derivar um novo sinal de ${cod}? Ele nasce como rascunho, com as mesmas evidências, correlacionado ao original.`)) return;
+  await criarRapido("sinal", { titulo: { pt: "Outra leitura · " + limpo(txt(d.titulo)) }, evidencias: lista(d.evidencias), correlacoes: [cod], derivado_de: cod, distancia: d.distancia, steep: lista(d.steep) });
+}
+async function novoApontamento(cod) {
+  const n = prompt(`Apontamento em ${cod}:`); if (!n) return;
+  try { await api("bloco", { method: "POST", json: { tipo: "apontamento", dados: { nota: n, contexto: cod } } }); await carregarBase(); abrir(cod); toast("Apontamento criado."); } catch (e) { toast(e.message); }
+}
+
+/* ---------- salvar / estado ---------- */
+async function salvar() {
+  if (!atual) return;
+  const b = idx.get(atual);
+  status("salvando…");
+  const dados = JSON.parse(JSON.stringify(form));
+  if (b.tipo === "evidencia" && (dados.logica_tipo || "livre") === "livre") delete dados.logica_dados;
+  try {
+    const r = await api("bloco/" + atual, { method: "PUT", json: { dados, base: b.atualizado } });
+    delete rascunhos[atual]; localStorage.setItem(LS_RASC, JSON.stringify(rascunhos)); sujo = false;
+    await carregarBase(); form = JSON.parse(JSON.stringify(idx.get(atual).dados));
+    desenharNav(); desenharColuna(); desenharBloco();
+    const trad = Object.values(r.dados).filter(v => v && v.en_status === "pendente").length;
+    toast(`${atual} salvo${r.estado === "rascunho" ? " como rascunho (" + r.faltando.length + " campo(s) faltando)" : ""}.${trad ? ` Tradução pendente em ${trad} campo(s).` : ""}`, 3500);
+  } catch (e) {
+    if (e.status === 409) { status("conflito", true); if (confirm("Este bloco mudou no banco desde que você abriu (outra aba ou outro computador). Recarregar a versão do banco? Seu texto fica no rascunho local.")) { await carregarBase(); abrir(atual); } return; }
+    status("não salvo: " + e.message, true);
+    toast(e.message + (e.dados?.erros ? ": " + e.dados.erros.join("; ") : "") + (e.dados?.faltando ? " (" + e.dados.faltando.map(x => ROT_CAMPO[x] || x).join(", ") + ")" : ""), 6000);
+  }
+}
+async function mudarEstado(cods, estado) {
+  try {
+    const r = await api("estado", { method: "POST", json: { codigos: cods, estado } });
+    const falhas = r.resultados.filter(x => !x.ok);
+    await recarregarMantendo();
+    if (falhas.length) toast(falhas.map(f => `${f.codigo}: ${f.erro}${f.faltando ? " (" + f.faltando.map(x => ROT_CAMPO[x] || x).join(", ") + ")" : ""}`).join(" · "), 7000);
+    else toast(`${cods.length} bloco(s): ${ESTADOS[estado]}.`);
+  } catch (e) { toast(e.message); }
+}
+async function recarregarMantendo() {
+  await carregarBase();
+  if (atual && idx.has(atual)) { if (!sujo) form = JSON.parse(JSON.stringify(idx.get(atual).dados)); desenharNav(); desenharColuna(); desenharBloco(); }
+  else { desenharNav(); desenharColuna(); desenharPrincipal(); }
+}
+
+/* publicar com a cadeia */
+function cadeiaAntes(cod) {
+  const vistos = new Set(), fila = [cod];
+  const antesDe = b => { const d = b.dados; return [...lista(d.sinais), ...lista(d.evidencias), ...lista(d.artefatos), ...lista(d.fontes), ...lista(d.atores), ...lista(d.responsaveis), ...lista(d.imagens), d.banner, d.capa].filter(Boolean); };
+  while (fila.length) { const c = fila.shift(), b = idx.get(c); if (!b) continue; for (const x of antesDe(b)) if (!vistos.has(x) && x !== cod) { vistos.add(x); fila.push(x); } }
+  return [...vistos].map(c => idx.get(c)).filter(Boolean).filter(b => !["responsavel", "imagem", "ator", "tag"].includes(b.tipo));
+}
+function publicarCadeia(cod) {
+  const t = idx.get(cod), itens = [t, ...cadeiaAntes(cod)];
+  const linhas = itens.map(b => { const f = faltando(b.tipo, b.dados), pronto = !f.length, ja = b.estado === "publico";
+    return `<tr><td><input type="checkbox" data-pub="${b.id}" ${pronto && !ja ? "checked" : ""} ${!pronto || ja ? "disabled" : ""}></td><td class="mono">${b.id}</td><td>${esc(titulo(b))}</td><td><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></td><td class="falta">${f.map(x => ROT_CAMPO[x] || x).join(", ")}</td></tr>`; }).join("");
+  abrirModal("Publicar com a cadeia", `<p>Tudo o que vem antes de ${cod}. Só blocos completos podem ser publicados; atores, responsáveis e imagens aparecem sozinhos quando um bloco público os usa.</p>
+    <table class="res-t"><tr><th></th><th>código</th><th>título</th><th>estado</th><th>falta</th></tr>${linhas}</table>`, [["Cancelar"], ["Publicar selecionados", async () => {
+      const sel = $$("[data-pub]:checked").map(x => x.dataset.pub); if (!sel.length) return true; await mudarEstado(sel, "publico"); return true; }, true]], true);
+}
+
+/* histórico */
+async function historico() {
+  try {
+    const r = await api("versoes/" + atual);
+    abrirModal(`Histórico · ${atual}`, r.versoes.length ? r.versoes.map((v, i) => `<div style="border-top:1px solid var(--fio-leve);padding:8px 0;display:grid;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><span class="mono">${new Date(v.em).toLocaleString("pt-BR")} · ${ESTADOS[v.estado] || v.estado}</span><span><button class="bt mini" data-ver="${i}">ver</button> <button class="bt mini" data-restaurar="${i}">restaurar no formulário</button></span></div><pre class="json" hidden data-json="${i}">${esc(JSON.stringify(v.dados, null, 2))}</pre></div>`).join("") : `<p class="vazio">Sem versões anteriores.</p>`, [["Fechar"]], true);
+    $$("[data-ver]").forEach(b => b.addEventListener("click", () => { const p = $(`[data-json="${b.dataset.ver}"]`); p.hidden = !p.hidden; }));
+    $$("[data-restaurar]").forEach(b => b.addEventListener("click", () => { form = JSON.parse(JSON.stringify(r.versoes[+b.dataset.restaurar].dados)); marcarSujo(); fecharModal(); desenharBloco(); toast("Versão carregada no formulário. Salve para gravar."); }));
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- novo bloco / escolher / link ---------- */
+function modalNovo(tipo) {
+  const tCampo = ["ator", "tag", "responsavel"].includes(tipo) ? "nome" : "titulo";
+  if (tipo === "imagem") return toast("Imagens entram subindo o arquivo, na tendência (Imagens) ou arrastando lá.");
+  if (tipo === "apontamento") return gesto("apontamento");
+  if (tipo === "fonte") return modalLink();
+  abrirModal("Novo · " + TIPOS[tipo].um, campoSimples("novo-titulo", tCampo === "nome" ? "Nome" : "Título", "") + `<p class="suave" style="font-size:13px">Nasce como rascunho. O resto você completa na página dele.</p>`, [["Cancelar"], ["Criar", async () => {
+    const v = $("#novo-titulo").value.trim(); if (!v) return false;
+    const dados = { [tCampo]: ["ator"].includes(tipo) ? v : { pt: v } };
+    try { const r = await api("bloco", { method: "POST", json: { tipo, dados, estado: "rascunho" } }); await carregarBase(); abrir(r.codigo); return true; } catch (e) { toast(e.message); return false; }
+  }, true]]);
+  setTimeout(() => $("#novo-titulo")?.focus(), 30);
+}
+function modalLink() {
+  abrirModal("Encontrei algo novo", campoSimples("in-link", "Link da fonte", "https://") + `<p class="suave" style="font-size:13px">O sistema tenta puxar o título da página. Você confere e completa depois.</p><div id="link-res"></div>`, [["Cancelar"], ["Criar fonte", async () => {
+    const u = $("#in-link").value.trim(); if (!/^https?:\/\//.test(u)) { toast("Cole um link começando com http(s)://"); return false; }
+    const dup = doTipo("fonte").find(f => f.dados.url === u); if (dup) { fecharModal(); abrir(dup.id); toast(`Essa fonte já existe: ${dup.id}.`); return true; }
+    let titulo_ = "", ano = "";
+    try { const r = await fetch("/api/link?url=" + encodeURIComponent(u)); if (r.ok) { const j = await r.json(); titulo_ = j.titulo || j.title || ""; } } catch {}
+    const m = /\b(20\d\d|19\d\d)\b/.exec(u); if (m) ano = Number(m[1]);
+    try { const r = await api("bloco", { method: "POST", json: { tipo: "fonte", dados: { url: u, titulo: titulo_, ano: ano || undefined, consultado_em: hoje() }, estado: "rascunho" } }); await carregarBase(); abrir(r.codigo); toast(`${r.codigo} criada. Confira título, tipo, ano e atores; depois, "O que ela revela" à direita.`, 5000); return true; }
+    catch (e) { toast(e.message); return false; }
+  }, true]]);
+  setTimeout(() => $("#in-link")?.focus(), 30);
+}
+function puxarTitulo() {
+  const u = form.url; if (!u) return toast("Preencha o link.");
+  fetch("/api/link?url=" + encodeURIComponent(u)).then(r => r.json()).then(j => { const t = j.titulo || j.title; if (!t) return toast("Não consegui ler o título dessa página."); form.titulo = t; marcarSujo(); desenharBloco(); }).catch(() => toast("Não consegui ler essa página."));
+}
+function escolher({ titulo: tt, tipos, excluir = [], criar }, pronto) {
+  const m = abrirModal(tt, `<div class="campo-busca"><input id="esc-q" placeholder="buscar por código ou título"></div><div id="esc-l" style="display:grid;gap:2px;max-height:50vh;overflow:auto"></div>`, [["Cancelar"]]);
+  const desenha = () => {
+    const q = norm($("#esc-q").value);
+    const itens = base.blocos.filter(b => tipos.includes(b.tipo) && !excluir.includes(b.id) && b.estado !== "arquivado" && (!q || norm(b.id + " " + titulo(b)).includes(q))).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 80);
+    $("#esc-l").innerHTML = itens.map(b => `<div class="item" data-esc="${b.id}" style="--c:${corTipo(b.tipo)}"><span></span><span><span class="t">${esc(titulo(b))}</span><span class="m"><span>${b.id}</span><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></span></span></div>`).join("")
+      + (criar && $("#esc-q").value.trim() ? `<button class="bt" data-esccriar style="justify-self:start;margin-top:6px">+ criar "${esc($("#esc-q").value.trim())}" como ${esc(TIPOS[tipos[0]].um.toLowerCase())}</button>` : "")
+      || `<p class="vazio">Nada encontrado.</p>`;
+    $$("[data-esc]").forEach(el => el.addEventListener("click", () => { fecharModal(); pronto(el.dataset.esc); }));
+    $("[data-esccriar]")?.addEventListener("click", async () => {
+      const tipo = tipos[0], v = $("#esc-q").value.trim(), k = ["ator", "tag", "responsavel"].includes(tipo) ? "nome" : "titulo";
+      try { const r = await api("bloco", { method: "POST", json: { tipo, dados: { [k]: tipo === "ator" || tipo === "fonte" ? v : { pt: v } }, estado: "rascunho" } }); await carregarBase(); fecharModal(); pronto(r.codigo); toast(`${r.codigo} criado como rascunho.`); } catch (e) { toast(e.message); }
+    });
+  };
+  $("#esc-q").addEventListener("input", desenha); desenha(); setTimeout(() => $("#esc-q").focus(), 30);
+}
+
+/* ---------- importar / exportar JSON ---------- */
+function modalImportar() {
+  abrirModal("Importar JSON (lote gira-sinais)", `<p style="font-size:14px">Cole um lote <span class="mono">gira-sinais</span> (gerado pela IA com a skill, ou exportado daqui) ou escolha o arquivo. Primeiro o sistema <b>simula</b>; nada é gravado até você confirmar.</p>
+    <textarea class="ta mono" id="imp-txt" rows="12" style="font-size:12px" placeholder='{"formato":"gira-sinais","versao":1,"blocos":[...]}'></textarea>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="file" id="imp-arq" accept="application/json,.json"><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="imp-tags"> criar tags que não existem</label>
+    <button class="bt mini" id="imp-modelo">ver um exemplo</button></div><div id="imp-res"></div>`, [["Fechar"], ["Simular", () => importar(true), false], ["Gravar", () => importar(false), true]], true);
+  $("#imp-arq").addEventListener("change", async e => { const f = e.target.files[0]; if (f) $("#imp-txt").value = await f.text(); });
+  $("#imp-modelo").addEventListener("click", () => { $("#imp-txt").value = JSON.stringify(EXEMPLO_LOTE, null, 2); });
+}
+async function importar(simular) {
+  let j; try { j = JSON.parse($("#imp-txt").value); } catch { $("#imp-res").innerHTML = `<p class="msg-erro">JSON inválido.</p>`; return false; }
+  j.simular = simular; if ($("#imp-tags").checked) j.criar_tags = true;
+  try {
+    const r = await api("lote", { method: "POST", json: j });
+    $("#imp-res").innerHTML = `${r.erros?.length ? `<div class="msg-erro">${r.erros.map(esc).join("<br>")}</div>` : simular ? `<div class="msg-ok">Simulação sem erros. Confira e clique em Gravar.</div>` : `<div class="msg-ok">Gravado.</div>`}
+      ${r.avisos?.length ? `<div class="msg-av">${r.avisos.map(esc).join("<br>")}</div>` : ""}
+      <table class="res-t"><tr><th>ação</th><th>código</th><th>ref</th><th>tipo</th><th>título</th><th>estado</th><th>falta</th></tr>${(r.blocos || []).map(b => `<tr><td>${b.acao}${b.automatico ? " (auto)" : ""}</td><td class="mono">${b.codigo}</td><td class="mono">${esc(b.ref || "")}</td><td>${esc(TIPOS[b.tipo]?.um || b.tipo)}</td><td>${esc(b.titulo)}</td><td><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></td><td class="falta">${(b.faltando || []).map(x => ROT_CAMPO[x] || x).join(", ")}</td></tr>`).join("")}</table>`;
+    if (!simular && r.ok) { await carregarBase(); desenharNav(); desenharColuna(); if (!atual) desenharPrincipal(); }
+  } catch (e) { $("#imp-res").innerHTML = `<p class="msg-erro">${esc(e.message)}</p>`; }
+  return false;
+}
+async function exportar(cods) {
+  try {
+    const j = await api("exportar" + (cods ? "?codigos=" + cods.join(",") : ""));
+    const blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `gira-sinais-${hoje()}${cods ? "-" + cods.length : ""}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) { toast(e.message); }
+}
+const EXEMPLO_LOTE = { formato: "gira-sinais", versao: 1, blocos: [
+  { ref: "@fonte", tipo: "fonte", dados: { titulo: "Título da matéria ou pesquisa", tipo_fonte: "Notícia", ano: 2026, url: "https://exemplo.org/materia", atores: ["Nome do ator"] } },
+  { ref: "@ato", tipo: "ato / artefato", dados: { natureza: "ato", subtipos: ["Pesquisa Científica"], fontes: ["@fonte"], titulo: "O que aconteceu", descricao: "Descrição do ato." } },
+  { ref: "@ev", tipo: "evidência", dados: { artefatos: ["@ato"], titulo: "O que foi aferido", descricao: "Descrição.", logica: "De 10% para 30%.", logica_tipo: "crescimento", logica_dados: { unidade: "%", de: { valor: 10 }, para: { valor: 30 } } } },
+  { codigo: "SNL-0002", dados: { evidencias: ["+@ev"] } },
+] };
+
+/* ---------- listas controladas ---------- */
+function desenharListas() {
+  const nomes = { tipo_fonte: "Tipos de fonte", subtipo_aat: "Subtipos de Ato / Artefato", tipo_ator: "Tipos de ator" };
+  $("#coluna").innerHTML = `<div class="col-cab"><h2>Listas controladas</h2></div><p class="suave" style="padding:12px;font-size:13px">Valores que aparecem como opções nos formulários. O "valor" é a chave guardada nos blocos; não mude o valor de um item já usado.</p>`;
+  $("#principal").innerHTML = `<div class="inicio">${Object.entries(nomes).map(([id, rot]) => `<section class="cp" data-listaed="${id}"><h2 style="font-size:20px;font-weight:500">${rot}</h2>
+    <table class="res-t"><tr><th>valor</th><th>PT</th><th>EN</th><th></th></tr>${(base.listas[id] || []).map(i => `<tr><td><input class="in" data-c="valor" value="${esc(i.valor)}"></td><td><input class="in" data-c="pt" value="${esc(i.pt)}"></td><td><input class="in" data-c="en" value="${esc(i.en || "")}"></td><td><button class="bt mini" data-tirar>×</button></td></tr>`).join("")}</table>
+    <div style="display:flex;gap:6px"><button class="bt mini" data-mais>+ item</button><button class="bt mini cheio" data-gravar>Salvar lista</button></div></section>`).join("")}</div>`;
+  $$("[data-listaed]").forEach(sec => {
+    const tab = $("table", sec);
+    $("[data-mais]", sec).addEventListener("click", () => tab.insertAdjacentHTML("beforeend", `<tr><td><input class="in" data-c="valor"></td><td><input class="in" data-c="pt"></td><td><input class="in" data-c="en"></td><td><button class="bt mini" data-tirar>×</button></td></tr>`));
+    tab.addEventListener("click", e => { if (e.target.matches("[data-tirar]")) e.target.closest("tr").remove(); });
+    $("[data-gravar]", sec).addEventListener("click", async () => {
+      const itens = $$("tr", tab).slice(1).map(tr => ({ valor: $("[data-c=valor]", tr).value.trim() || norm($("[data-c=pt]", tr).value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), pt: $("[data-c=pt]", tr).value.trim(), en: $("[data-c=en]", tr).value.trim() })).filter(i => i.pt);
+      try { await api("listas/" + sec.dataset.listaed, { method: "PUT", json: { itens } }); await carregarBase(); toast("Lista salva."); desenharListas(); } catch (e) { toast(e.message); }
+    });
+  });
+}
+
+/* ---------- modal genérico ---------- */
+function abrirModal(tt, corpo, botoes = [["Fechar"]], largo) {
+  fecharModal();
+  const v = document.createElement("div"); v.className = "veu"; v.id = "veu";
+  v.innerHTML = `<div class="modal${largo ? " largo" : ""}" role="dialog" aria-modal="true"><div class="md-cab"><b>${esc(tt)}</b><button class="bt mini leve" data-fechar>×</button></div><div class="md-corpo">${corpo}</div><div class="md-pe">${botoes.map((b, i) => `<button class="bt${b[2] ? " cheio" : ""}" data-bt="${i}">${esc(b[0])}</button>`).join("")}</div></div>`;
+  document.body.appendChild(v);
+  v.addEventListener("click", async e => {
+    if (e.target === v || e.target.closest("[data-fechar]")) return fecharModal();
+    const b = e.target.closest("[data-bt]"); if (!b) return;
+    const def = botoes[+b.dataset.bt]; if (!def[1]) return fecharModal();
+    b.disabled = true; const ok = await def[1](); b.disabled = false; if (ok) fecharModal();
+  });
+  return v;
+}
+function fecharModal() { $("#veu")?.remove(); }
+
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#veu")) fecharModal(); });
+window.addEventListener("hashchange", () => {
+  if (!$(".app")) return;
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (/^[A-Z]{3}-\d{4}$/.test(h)) { if (h !== atual && idx.has(h)) abrir(h); }
+  else if ((TIPOS[h] || h === "listas" || h === "") && h !== vista) irVista(h || "inicio");
+});
+iniciar();
+})();
+</script>
+</body>
+</html>
