@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.9 (2026-12-17) */
+/* versão: v0.1.10 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -966,16 +966,19 @@ function capaHTML(b) {
 }
 const capaLink = b => `<a class="capa-link" href="#${esc(b.id)}">${capaHTML(b)}<span class="capa-legenda"><span>${esc(b.id)}</span><span>${esc(data(b.criado))}</span></span></a>`;
 
-function miniHTML(cod) {
+// tons pela abstração (mesma cor do STEEP, intensidade diferente): tendência um tom acima, sinal no tom base,
+// correlações (sinais ao lado) um tom abaixo. Mistura pastel com vivo (acima) ou com papel (abaixo).
+const tom = (c, cv, n) => n > 0 ? `color-mix(in srgb, var(--${c}) 60%, var(--${cv}))` : n < 0 ? `color-mix(in srgb, var(--${c}) 45%, var(--papel))` : css(c);
+function miniHTML(cod, nivel) {
   const b = idx.get(cod); if (!b) return "";
-  const d = b.dados, [c] = corDe(b);
+  const d = b.dados, [c, cv] = corDe(b), n = nivel ?? (b.tipo === "tendencia" ? 1 : 0);
   let ets = "", extra = "";
   if (b.tipo === "sinal") ets = etDist(d.distancia) + refs(d, "steep").map(etSteep).join("");
   if (b.tipo === "ato_artefato") ets = refs(d, "subtipos").map(etSub).join("");
   if (b.tipo === "fonte") ets = `<span class="et">${esc(lista("tipo_fonte", d.tipo_fonte))}</span><span class="et cod">${esc(dominio(d.url))}</span>`;
   if (b.tipo === "evidencia") { const dx = rotuloLogica(b); if (dx) extra = `<span class="dx">${esc(dx)}</span>`; }
   const resumo = b.tipo === "fonte" ? refs(d, "atores").map(a => idx.get(a)?.dados.nome).filter(Boolean).join(", ") : primeiro(d.descricao);
-  return `<a class="mbloco" href="#${esc(cod)}" style="--c:${css(c)}">
+  return `<a class="mbloco" href="#${esc(cod)}" style="--c:${tom(c, cv, n)}">
     <span class="topo-mini"><span class="mono">${esc(cod)}</span><span class="versal">${esc(T().tipos[b.tipo])}</span></span>
     <b>${esc(tituloDe(b))}</b>${extra}${resumo ? `<p>${esc(resumo)}</p>` : ""}${ets ? `<span class="ets">${ets}</span>` : ""}</a>`;
 }
@@ -1421,7 +1424,7 @@ function conexoes(b) {
 function conexoesHTML(b) {
   return conexoes(b).filter(x => x[2].length).map(([rot, sentido, cods]) => `
     <section class="dir-sec"><div class="dir-cab"><span class="versal">${esc(rot)}<small>${cods.length}</small></span></div>
-    <div class="conex">${cods.map(miniHTML).join("")}</div></section>`).join("");
+    <div class="conex">${cods.map(x => miniHTML(x, rot === T().correlacoes ? -1 : undefined)).join("")}</div></section>`).join("");
 }
 function cadeiaHTML(cod) {
   return `<section class="dir-sec"><div class="dir-cab"><span class="versal">${esc(T().cadeia)}</span><span class="mono" style="font-size:14px;color:var(--ouro-vivo)">${esc(cod)}</span></div><div class="cadeia" id="cadeia"></div></section>

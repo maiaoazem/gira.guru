@@ -255,7 +255,7 @@ pre.json{font-family:var(--mono);font-size:12px;background:var(--branco);border:
 (() => {
 "use strict";
 /* =====================================================================
-   Editor do Acervo-Ateliê (/lab/sinais/edit) · v0.3
+   Editor do Acervo-Ateliê (/lab/sinais/edit) · v0.4
    Fala com /api/sinais/* (chave EDITOR_CHAVE). Desktop primeiro; no celular o caminho é o JSON (Importar).
    Rascunho local automático por bloco (localStorage 'gira-sinais-rascunhos'); o banco só recebe ao Salvar.
    Documentação: gira-docs/sinais.md
@@ -859,6 +859,7 @@ function desenharVizinhos(b, opc = {}) {
     const sent = g.lado === "antes" ? "de onde vem" : g.lado === "depois" ? "para onde vai" : "ao lado";
     h += `<section class="vz-sec" data-grupo="${g.campo}|${g.tipo}|${g.dono}"><div class="vz-cab"><span class="versal">${esc(g.rot)} · ${cods.length}</span><span class="sent">${sent}</span></div>
       ${cods.map(c => { const x = idx.get(c); return `<div class="vz-it" style="--c:${corTipo(x?.tipo)}" data-ir="${c}"><span><span class="t">${esc(titulo(x))}</span><span class="m"><span>${c}</span>${x ? `<span class="est ${x.estado}">${ESTADOS[x.estado]}</span>` : ""}</span></span><button class="x" data-desligar="${c}" title="desligar">×</button></div>`; }).join("")}
+      ${g.campo === "correlacoes" ? sugestoesCorrelacao(b, cods) : ""}
       <div class="vz-acoes"><button class="bt mini" data-ligar>Ligar existente</button><button class="bt mini" data-criar>${esc(g.novo || "Criar novo")}</button></div>
       <div class="vz-novo" hidden><input placeholder="título do novo ${esc(TIPOS[g.tipo].um.toLowerCase())}"><button class="bt mini" data-confirmar>Criar</button></div></section>`;
   }
@@ -870,6 +871,8 @@ function desenharVizinhos(b, opc = {}) {
   v.innerHTML = h || `<p style="color:#ffffff88;font-size:13px">Sem ligações para este tipo.</p>`;
   if ($("#rede-bloco", v)) desenharRede($("#rede-bloco", v), redeCadeia(b.id), { foco: b.id, compacta: true });
   $$("[data-ir]", v).forEach(el => el.addEventListener("click", e => { if (e.target.closest("[data-desligar]")) return; abrir(el.dataset.ir); }));
+  $$("[data-sugok]", v).forEach(bt => bt.addEventListener("click", () => { form.correlacoes = [...new Set([...lista(form.correlacoes), bt.dataset.sugok])]; marcarSujo(); desenharForm(b); desenharVizinhos(b); toast(`Correlação com ${bt.dataset.sugok} adicionada. Salve para gravar.`); }));
+  $$("[data-sugnao]", v).forEach(bt => bt.addEventListener("click", () => { const s = ignoradas(); s.add(parId(b.id, bt.dataset.sugnao)); try { localStorage.setItem(LS_IGN, JSON.stringify([...s])); } catch {} desenharVizinhos(b); }));
   $$(".vz-sec[data-grupo]", v).forEach(sec => {
     const [campo, tipo, dono] = sec.dataset.grupo.split("|");
     $("[data-ligar]", sec).addEventListener("click", () => escolher({ titulo: "Ligar " + TIPOS[tipo].um.toLowerCase(), tipos: [tipo], excluir: [b.id] }, cod => ligar(b, campo, tipo, dono, cod)));
@@ -881,6 +884,18 @@ function desenharVizinhos(b, opc = {}) {
   });
   $("[data-novoapt]", v)?.addEventListener("click", async () => { const n = $("#in-apt").value.trim(); if (!n) return; try { await api("bloco", { method: "POST", json: { tipo: "apontamento", dados: { nota: n, contexto: b.id } } }); await recarregarMantendo(); toast("Apontamento criado."); } catch (e) { toast(e.message); } });
   if (opc.foco === "antes") { const s = $(".vz-sec", v); s?.scrollIntoView({ block: "center" }); s?.querySelector("[data-ligar]")?.focus(); }
+}
+// sugestão de correlação: outros sinais que compartilham evidência com este (a dona aceita ou dispensa)
+const LS_IGN = "gira-sinais-sugestoes-ignoradas";
+const ignoradas = () => { try { return new Set(JSON.parse(localStorage.getItem(LS_IGN) || "[]")); } catch { return new Set(); } };
+const parId = (a, z) => [a, z].sort().join("|");
+function sugestoesCorrelacao(b, ja) {
+  const minhas = new Set(lista(form.evidencias)), ign = ignoradas();
+  const sug = base.blocos.filter(x => x.tipo === "sinal" && x.id !== b.id && x.estado !== "arquivado" && !ja.includes(x.id) && !lista(x.dados.correlacoes).includes(b.id) && !ign.has(parId(b.id, x.id)))
+    .map(x => ({ x, comuns: lista(x.dados.evidencias).filter(e => minhas.has(e)) })).filter(o => o.comuns.length);
+  return sug.map(({ x, comuns }) => `<div class="vz-it" style="--c:transparent;color:var(--papel);outline:1px dashed #ffc41488;outline-offset:-1px" data-sug="${x.id}"><span><span class="t">${esc(titulo(x))}</span>
+    <span class="m"><span>${x.id}</span><span title="evidências em comum">sugestão · ${comuns.join(" ")}</span></span></span>
+    <span style="display:flex;gap:4px"><button class="bt mini" data-sugok="${x.id}" style="background:var(--ouro-vivo);color:var(--mata);border-color:var(--ouro-vivo)">Correlacionar</button><button class="x" data-sugnao="${x.id}" title="dispensar" style="color:var(--papel)">×</button></span></div>`).join("");
 }
 // ligar/desligar: no campo deste bloco (form, salva junto) ou no campo do vizinho (grava o vizinho já)
 async function ligar(b, campo, tipo, dono, cod) {
