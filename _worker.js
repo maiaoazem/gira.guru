@@ -13,6 +13,7 @@ export default {
     if (url.pathname === '/api/imagem' && !SUBDOMINIOS[url.hostname]) return imagemExterna(request, url);
     if (url.pathname.startsWith('/api/slides/') && !SUBDOMINIOS[url.hostname]) return apiSlides(request, env, url);
     if (url.pathname.startsWith('/api/roteiros/') && !SUBDOMINIOS[url.hostname]) return apiRoteiros(request, env, url);
+    if (url.pathname.startsWith('/api/sinais/') && !SUBDOMINIOS[url.hostname]) return apiSinais(request, env, url);
     if (url.pathname.startsWith('/api/os/') && !SUBDOMINIOS[url.hostname]) return apiOS(request, env, url);
     if ((url.pathname === '/OS' || url.pathname === '/OS/' || url.pathname === '/os') && !SUBDOMINIOS[url.hostname]) return Response.redirect(url.origin + '/os/' + url.search, 301);
     const pasta = SUBDOMINIOS[url.hostname];
@@ -645,4 +646,560 @@ async function apiOS(request, env, url) {
   } catch (e) {
     return slidesJson({ erro: 'falha no banco: ' + (e && e.message || e) }, 500);
   }
+}
+
+// ======================================================================
+// Acervo-Ateliê (sinais): base de fontes, atos / artefatos, evidências, sinais e tendências.
+// Visualização: /lab/sinais/ · edição: /lab/sinais/edit · documentação: gira-docs/sinais.md
+//   GET  /api/sinais/publico                        aberto: só o que está público (nunca apontamentos)
+//   GET  /api/sinais/img/CODIGO                     aberto se a imagem é usada por bloco público; senão, chave
+//   com a chave (Authorization: Bearer EDITOR_CHAVE):
+//   GET  ping | tudo | versoes/COD | exportar?codigos=A,B
+//   POST bloco {tipo, dados, estado?}               cria (o servidor dá o código)
+//   PUT  bloco/COD {dados, base?}                   atualiza (base = 'atualizado' lido; diferente -> 409)
+//   POST estado {codigos:[...], estado}             rascunho | salvo | publico | arquivado
+//   POST lote {formato:'gira-sinais', versao:1, blocos:[...], simular?, criar_tags?}
+//   POST imagem (multipart: arquivo, credito, fonte?, fonte_url?, legenda?)
+//   PUT  relacao/ID {porque} · PUT listas/ID {itens} · POST traduzir/COD {forcar?} · POST semente
+// ======================================================================
+const SN_PREFIXO = { fonte: 'FNT', ato_artefato: 'AAT', evidencia: 'EVD', sinal: 'SNL', tendencia: 'TND', ator: 'ATR', responsavel: 'RSP', tag: 'TAG', imagem: 'IMG', apontamento: 'APT' };
+const SN_TIPO = Object.fromEntries(Object.entries(SN_PREFIXO).map(([t, p]) => [p, t]));
+const SN_TIPOS_PT = { fonte: 'fonte', 'ato/artefato': 'ato_artefato', 'ato / artefato': 'ato_artefato', ato: 'ato_artefato', artefato: 'ato_artefato', evidência: 'evidencia', evidencia: 'evidencia', sinal: 'sinal', tendência: 'tendencia', tendencia: 'tendencia', ator: 'ator', responsável: 'responsavel', responsavel: 'responsavel', tag: 'tag', imagem: 'imagem', apontamento: 'apontamento' };
+const SN_ESTADOS = ['rascunho', 'salvo', 'publico', 'arquivado'];
+const SN_DIST = ['provavel', 'plausivel', 'possivel', 'especulativo'];
+const SN_LOGICA = ['livre', 'destaque', 'crescimento', 'reducao', 'comparacao'];
+const SN_AUX = new Set(['ator', 'responsavel', 'tag', 'imagem']);   // visibilidade derivada de quem usa
+const SN_MODELO_TRAD = '@cf/meta/m2m100-1.2b';
+const SN_IMG_MAX = 8 * 1024 * 1024;
+// campos por tipo: texto bilíngue, referências (múltiplas e únicas), texto simples, números, listas, objetos e obrigatórios para "salvo"
+const SN_CAMPOS = {
+  fonte:        { texto: [], refs: { atores: 'ATR', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['titulo', 'tipo_fonte', 'url', 'consultado_em'], num: ['ano'], arr: [], obj: [], obrig: ['titulo', 'tipo_fonte', 'ano', 'url', 'atores'] },
+  ato_artefato: { texto: ['titulo', 'descricao'], refs: { fontes: 'FNT', atores: 'ATR', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['natureza'], num: [], arr: ['subtipos'], obj: [], obrig: ['natureza', 'subtipos', 'fontes', 'titulo', 'descricao'] },
+  evidencia:    { texto: ['titulo', 'descricao', 'logica', 'comentarios'], refs: { artefatos: 'AAT', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['logica_tipo'], num: [], arr: [], obj: ['logica_dados'], obrig: ['artefatos', 'titulo', 'descricao', 'logica'] },
+  sinal:        { texto: ['titulo', 'descricao', 'comentarios'], refs: { evidencias: 'EVD', correlacoes: 'SNL', tags: 'TAG', responsaveis: 'RSP' }, ref1: { derivado_de: 'SNL' }, str: ['distancia'], num: [], arr: ['steep'], obj: [], obrig: ['evidencias', 'titulo', 'descricao', 'distancia', 'steep'] },
+  tendencia:    { texto: ['titulo', 'descricao', 'comentarios'], refs: { sinais: 'SNL', imagens: 'IMG', tags: 'TAG', responsaveis: 'RSP' }, ref1: { banner: 'IMG', capa: 'IMG' }, str: [], num: [], arr: [], obj: [], obrig: ['sinais', 'titulo', 'descricao', '#imagem'] },
+  ator:         { texto: [], refs: { responsaveis: 'RSP' }, ref1: {}, str: ['nome', 'tipo_ator'], num: [], arr: [], obj: [], obrig: ['nome', 'tipo_ator'] },
+  responsavel:  { texto: ['cargo'], refs: {}, ref1: { imagem: 'IMG' }, str: ['nome', 'imagem_url'], num: [], arr: [], obj: [], obrig: ['nome', 'cargo'] },
+  tag:          { texto: ['nome'], refs: {}, ref1: {}, str: [], num: [], arr: [], obj: [], obrig: ['nome'] },
+  imagem:       { texto: ['legenda'], refs: { responsaveis: 'RSP' }, ref1: {}, str: ['url', 'chave', 'tipo_mime', 'credito', 'fonte', 'fonte_url'], num: [], arr: [], obj: [], obrig: ['credito', '#arquivo'] },
+  apontamento:  { texto: [], refs: {}, ref1: {}, str: ['nota', 'status', 'contexto'], num: [], arr: [], obj: [], obrig: ['nota', 'contexto'] },
+};
+const SN_TEXTO_MAX = 20000;
+let sinaisSchemaPronto = false;
+
+async function sinaisSchema(db) {
+  if (sinaisSchemaPronto) return;
+  await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS sinais_blocos (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, estado TEXT NOT NULL, dados TEXT NOT NULL, criado TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS sinais_blocos_tipo ON sinais_blocos(tipo, estado)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS sinais_relacoes (id TEXT PRIMARY KEY, de TEXT NOT NULL, para TEXT NOT NULL, tipo TEXT NOT NULL, origem TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS sinais_relacoes_de ON sinais_relacoes(de)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS sinais_relacoes_para ON sinais_relacoes(para)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS sinais_relacoes_origem ON sinais_relacoes(origem)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS sinais_versoes (id TEXT PRIMARY KEY, codigo TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS sinais_versoes_codigo ON sinais_versoes(codigo)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS sinais_listas (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+  ]);
+  sinaisSchemaPronto = true;
+}
+
+const snCodOk = s => typeof s === 'string' && /^[A-Z]{3}-\d{4}$/.test(s);
+const snPrefixo = c => String(c).slice(0, 3);
+const snLista = v => Array.isArray(v) ? v : v == null || v === '' ? [] : [v];
+const snUrlOk = u => { try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:'; } catch { return false; } };
+const snVazio = v => v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !String(v.pt || '').trim() && !('valor' in v));
+
+// texto bilíngue: aceita string (vira {pt}) ou {pt, en, en_status, en_modelo}
+function snTexto(v) {
+  if (v == null) return undefined;
+  if (typeof v === 'string') return { pt: v.slice(0, SN_TEXTO_MAX) };
+  if (typeof v !== 'object') return undefined;
+  const o = { pt: String(v.pt || '').slice(0, SN_TEXTO_MAX) };
+  if (typeof v.en === 'string' && v.en) o.en = v.en.slice(0, SN_TEXTO_MAX);
+  if (['auto', 'revisado', 'desatualizado', 'pendente'].includes(v.en_status)) o.en_status = v.en_status;
+  if (typeof v.en_modelo === 'string') o.en_modelo = v.en_modelo.slice(0, 80);
+  return o;
+}
+
+// valida e normaliza os dados de um bloco. `existe(cod)` diz se um código existe (no banco ou no lote).
+// Devolve { dados, erros, faltando }: erros impedem gravar; faltando só impede "salvo"/"publico".
+function snValidar(tipo, entrada, existe) {
+  const C = SN_CAMPOS[tipo], d = {}, erros = [], faltando = [];
+  if (!C) return { dados: {}, erros: ['tipo desconhecido: ' + tipo], faltando: [] };
+  const e = entrada && typeof entrada === 'object' ? entrada : {};
+  for (const f of C.texto) { const t = snTexto(e[f]); if (t) d[f] = t; }
+  for (const f of C.str) if (e[f] != null && e[f] !== '') d[f] = String(e[f]).slice(0, 2000);
+  for (const f of C.num) if (e[f] != null && e[f] !== '') { const n = Number(e[f]); if (Number.isFinite(n)) d[f] = n; else erros.push(`${f}: número inválido`); }
+  for (const f of C.arr) d[f] = [...new Set(snLista(e[f]).map(x => String(x).trim()).filter(Boolean))].slice(0, 50);
+  for (const [f, pre] of Object.entries(C.refs)) {
+    const xs = [...new Set(snLista(e[f]).map(String))];
+    d[f] = [];
+    for (const x of xs) { if (!snCodOk(x) || snPrefixo(x) !== pre) erros.push(`${f}: "${x}" não é ${pre}-NNNN`); else if (!existe(x)) erros.push(`${f}: ${x} não existe`); else d[f].push(x); }
+  }
+  for (const [f, pre] of Object.entries(C.ref1)) if (e[f]) {
+    const x = String(e[f]);
+    if (!snCodOk(x) || snPrefixo(x) !== pre) erros.push(`${f}: "${x}" não é ${pre}-NNNN`); else if (!existe(x)) erros.push(`${f}: ${x} não existe`); else d[f] = x;
+  }
+  for (const f of C.obj) if (e[f] && typeof e[f] === 'object') d[f] = JSON.parse(JSON.stringify(e[f]));
+  // regras por tipo
+  if (tipo === 'fonte') {
+    if (d.url && !snUrlOk(d.url)) erros.push('url: precisa começar com http(s)://');
+    if (d.consultado_em && !/^\d{4}-\d{2}-\d{2}$/.test(d.consultado_em)) erros.push('consultado_em: use AAAA-MM-DD');
+  }
+  if (tipo === 'ato_artefato' && d.natureza && !['ato', 'artefato'].includes(d.natureza)) erros.push('natureza: ato ou artefato');
+  if (tipo === 'sinal') {
+    if (d.distancia && !SN_DIST.includes(d.distancia)) erros.push('distancia: ' + SN_DIST.join(' | '));
+    d.steep = d.steep.map(s => s.toUpperCase().slice(0, 1)).filter(s => 'STEAP'.includes(s));
+    d.steep = [...new Set(d.steep)];
+  }
+  if (tipo === 'evidencia') {
+    if (d.logica_tipo && !SN_LOGICA.includes(d.logica_tipo)) erros.push('logica_tipo: ' + SN_LOGICA.join(' | '));
+    const L = d.logica_dados, t = d.logica_tipo || 'livre';
+    if (L) {
+      const n = v => Number.isFinite(Number(v));
+      if ((t === 'crescimento' || t === 'reducao') && !(L.de && L.para && n(L.de.valor) && n(L.para.valor))) erros.push('logica_dados: de.valor e para.valor numéricos');
+      if (t === 'comparacao' && !(Array.isArray(L.itens) && L.itens.length >= 2 && L.itens.length <= 4 && L.itens.every(i => n(i.valor)))) erros.push('logica_dados: 2 a 4 itens com valor numérico');
+      if (t === 'destaque' && !L.destaque) erros.push('logica_dados: destaque');
+      for (const k of ['de', 'para']) if (L[k]?.rotulo) L[k].rotulo = snTexto(L[k].rotulo);
+      if (Array.isArray(L.itens)) L.itens.forEach(i => { if (i.rotulo) i.rotulo = snTexto(i.rotulo); i.valor = Number(i.valor); });
+      if (L.de) L.de.valor = Number(L.de.valor); if (L.para) L.para.valor = Number(L.para.valor);
+      if (L.destaque) L.destaque = snTexto(L.destaque);
+    }
+  }
+  if (tipo === 'imagem' && d.fonte_url && !snUrlOk(d.fonte_url)) erros.push('fonte_url inválida');
+  if (tipo === 'apontamento') { if (d.status && !['aberto', 'elaborado'].includes(d.status)) erros.push('status: aberto | elaborado'); if (!d.status) d.status = 'aberto'; }
+  if (tipo !== 'responsavel' && tipo !== 'tag' && C.refs.responsaveis && !d.responsaveis?.length && existe('RSP-0001')) d.responsaveis = ['RSP-0001'];
+  // completude
+  for (const f of C.obrig) {
+    if (f === '#imagem') { if (!d.banner && !d.capa && !d.imagens?.length) faltando.push('imagem'); continue; }
+    if (f === '#arquivo') { if (!d.url && !d.chave) faltando.push('arquivo'); continue; }
+    if (snVazio(d[f])) faltando.push(f);
+  }
+  if (JSON.stringify(d).length > 400000) erros.push('bloco grande demais');
+  return { dados: d, erros, faltando };
+}
+
+// relações que nascem dos campos de um bloco (mesma regra da visualização)
+function snDerivar(cod, tipo, d) {
+  const out = [], add = (de, t, para) => { let a = de, b = para; if (t === 'correlaciona_se_com' && a > b) [a, b] = [b, a]; out.push({ id: `${a}|${t}|${b}`, de: a, para: b, tipo: t }); };
+  snLista(d.responsaveis).forEach(r => add(r, 'documenta', cod));
+  snLista(d.tags).forEach(t => add(t, 'classifica', cod));
+  if (tipo === 'fonte') snLista(d.atores).forEach(a => add(a, 'participa_de', cod));
+  if (tipo === 'ato_artefato') { snLista(d.fontes).forEach(f => add(f, 'revela', cod)); snLista(d.atores).forEach(a => add(a, 'participa_de', cod)); }
+  if (tipo === 'evidencia') snLista(d.artefatos).forEach(a => add(a, 'carrega', cod));
+  if (tipo === 'sinal') { snLista(d.evidencias).forEach(e => add(e, 'sustenta', cod)); snLista(d.correlacoes).forEach(s => add(cod, 'correlaciona_se_com', s)); if (d.derivado_de) add(d.derivado_de, 'deriva', cod); }
+  if (tipo === 'tendencia') { snLista(d.sinais).forEach(s => add(s, 'exemplifica', cod)); [d.banner, d.capa, ...snLista(d.imagens)].filter(Boolean).forEach(i => add(i, 'ilustra', cod)); }
+  if (tipo === 'responsavel' && d.imagem) add(d.imagem, 'ilustra', cod);
+  if (tipo === 'apontamento' && d.contexto) add(cod, 'refere_se_a', d.contexto);
+  const vistos = new Set(); return out.filter(r => !vistos.has(r.id) && vistos.add(r.id));
+}
+// regrava as relações de um bloco, preservando o "porquê" das que continuam
+async function snRelacoesOps(db, cod, tipo, d, agora) {
+  const novas = snDerivar(cod, tipo, d);
+  const { results } = await db.prepare('SELECT id FROM sinais_relacoes WHERE origem = ?').bind(cod).all();
+  const atuais = new Set(results.map(r => r.id)), novasIds = new Set(novas.map(r => r.id));
+  const ops = [];
+  for (const id of atuais) if (!novasIds.has(id)) ops.push(db.prepare('DELETE FROM sinais_relacoes WHERE id = ? AND origem = ?').bind(id, cod));
+  for (const r of novas) if (!atuais.has(r.id)) ops.push(db.prepare('INSERT INTO sinais_relacoes (id, de, para, tipo, origem, dados, atualizado) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(r.id, r.de, r.para, r.tipo, cod, '{}', agora));
+  return ops;
+}
+
+// ---- tradução PT -> EN protegendo as marcações (/p, **…**, __…__) ----
+async function snTraduzirTexto(env, s) {
+  if (!env.AI || !s) throw new Error('sem IA');
+  const pars = s.split(/\s+\/p\s+/);
+  const out = [];
+  for (const p of pars) {
+    const partes = p.split(/(\*\*.+?\*\*|__.+?__)/g);
+    const trad = await Promise.all(partes.map(async x => {
+      if (!x.trim()) return x;
+      const m = /^(\*\*|__)(.+)\1$/.exec(x);
+      const miolo = m ? m[2] : x;
+      const r = await env.AI.run(SN_MODELO_TRAD, { text: miolo, source_lang: 'portuguese', target_lang: 'english' });
+      const t = (r && r.translated_text || '').trim();
+      if (!t) throw new Error('tradução vazia');
+      const lead = /^\s/.test(miolo) ? ' ' : '', tail = /\s$/.test(miolo) ? ' ' : '';
+      return m ? `${m[1]}${t}${m[1]}` : lead + t + tail;
+    }));
+    out.push(trad.join('').replace(/\s{2,}/g, ' ').trim());
+  }
+  return out.join(' /p ');
+}
+// decide, campo a campo, o que traduzir. antigo = dados gravados antes (ou null).
+async function snTraduzirBloco(env, tipo, d, antigo, forcar = false) {
+  const C = SN_CAMPOS[tipo]; if (!C) return;
+  const campos = C.texto.map(f => [d, f]);
+  if (tipo === 'evidencia' && d.logica_dados) {
+    const L = d.logica_dados, LA = antigo?.logica_dados || {};
+    if (L.destaque) campos.push([L, 'destaque', LA]);
+    for (const k of ['de', 'para']) if (L[k]?.rotulo) campos.push([L[k], 'rotulo', LA[k]]);
+    (L.itens || []).forEach((it, i) => { if (it.rotulo) campos.push([it, 'rotulo', (LA.itens || [])[i]]); });
+  }
+  for (const [obj, f, objAntigo] of campos) {
+    const t = obj[f]; if (!t || !t.pt) continue;
+    const velho = (objAntigo !== undefined ? objAntigo : antigo)?.[f];
+    const ptMudou = !velho || velho.pt !== t.pt;
+    if (t.en_status === 'revisado') { if (ptMudou && velho && velho.en === t.en) t.en_status = 'desatualizado'; continue; }
+    if (!forcar && !ptMudou && t.en && t.en_status === 'auto') continue;
+    if (!forcar && t.en_status === 'desatualizado') continue;
+    try { t.en = await snTraduzirTexto(env, t.pt); t.en_status = 'auto'; t.en_modelo = SN_MODELO_TRAD; }
+    catch { if (!t.en) t.en_status = 'pendente'; else if (ptMudou) t.en_status = 'pendente'; }
+  }
+}
+
+async function snProximosCodigos(db, prefixo, n) {
+  const r = await db.prepare('SELECT id FROM sinais_blocos WHERE id LIKE ? ORDER BY id DESC LIMIT 1').bind(prefixo + '-%').first();
+  let k = r ? parseInt(r.id.slice(4), 10) : 0;
+  return Array.from({ length: n }, () => `${prefixo}-${String(++k).padStart(4, '0')}`);
+}
+async function snMapaExistentes(db) {
+  const { results } = await db.prepare('SELECT id, tipo, estado, dados, atualizado FROM sinais_blocos').all();
+  return new Map(results.map(r => [r.id, r]));
+}
+function snEstadoFinal(pedido, faltando, tipo) {
+  let e = SN_ESTADOS.includes(pedido) ? pedido : 'salvo';
+  if (tipo === 'apontamento' && e === 'publico') e = 'salvo';                 // apontamento NUNCA público
+  if (faltando.length && (e === 'salvo' || e === 'publico')) e = 'rascunho';  // incompleto não publica
+  return e;
+}
+
+// pacote público: blocos públicos + auxiliares usados por eles + relações entre visíveis
+async function snPublico(db) {
+  const mapa = await snMapaExistentes(db);
+  const vis = new Set();
+  for (const [id, r] of mapa) if (r.estado === 'publico' && !SN_AUX.has(r.tipo) && r.tipo !== 'apontamento') vis.add(id);
+  // auxiliares (atores, responsáveis, tags, imagens) entram se algum visível os usa
+  const usados = new Set();
+  for (const id of vis) { const r = mapa.get(id), d = JSON.parse(r.dados); snDerivar(id, r.tipo, d).forEach(x => { usados.add(x.de); usados.add(x.para); }); }
+  for (const id of usados) { const r = mapa.get(id); if (r && SN_AUX.has(r.tipo) && r.estado !== 'arquivado') vis.add(id); }
+  // responsáveis puxam a própria imagem
+  for (const id of [...vis]) { const r = mapa.get(id); if (r.tipo === 'responsavel') { const d = JSON.parse(r.dados); if (d.imagem && mapa.has(d.imagem)) vis.add(d.imagem); } }
+  const blocos = [...vis].map(id => { const r = mapa.get(id); return { id, tipo: r.tipo, publico: 1, dados: JSON.parse(r.dados), criado: r.criado, atualizado: r.atualizado }; });
+  const { results } = await db.prepare('SELECT id, de, para, tipo, dados FROM sinais_relacoes').all();
+  const relacoes = results.filter(x => vis.has(x.de) && vis.has(x.para)).map(x => ({ id: x.id, de: x.de, para: x.para, tipo: x.tipo, dados: JSON.parse(x.dados) }));
+  const listas = {};
+  for (const l of (await db.prepare('SELECT id, dados FROM sinais_listas').all()).results) listas[l.id] = JSON.parse(l.dados);
+  return { schema: 'gira-sinais', version: 1, listas, blocos, relacoes };
+}
+
+async function apiSinais(request, env, url) {
+  if (!env.DB) return slidesJson({ erro: 'banco não ligado ao Worker' }, 503);
+  const rota = url.pathname.slice('/api/sinais/'.length).replace(/\/+$/, '');
+  const db = env.DB;
+  try {
+    await sinaisSchema(db);
+    // ---- rotas abertas ----
+    if (request.method === 'GET' && rota === 'publico') return slidesJson(await snPublico(db), 200, { 'cache-control': 'public, max-age=30' });
+    if (request.method === 'GET' && rota.startsWith('img/')) {
+      const cod = decodeURIComponent(rota.slice(4));
+      if (!snCodOk(cod) || snPrefixo(cod) !== 'IMG') return slidesJson({ erro: 'código inválido' }, 400);
+      const r = await db.prepare('SELECT dados, estado FROM sinais_blocos WHERE id = ?').bind(cod).first();
+      if (!r) return slidesJson({ erro: 'não encontrada' }, 404);
+      const pub = await snPublico(db);
+      const visivel = r.estado !== 'arquivado' && pub.blocos.some(b => b.id === cod);
+      if (!visivel && !(env.EDITOR_CHAVE && await slidesChaveOk(request, env))) return slidesJson({ erro: 'não encontrada' }, 404);
+      const d = JSON.parse(r.dados);
+      if (d.chave && env.IMAGENS) {
+        const obj = await env.IMAGENS.get(d.chave);
+        if (!obj) return slidesJson({ erro: 'arquivo não encontrado' }, 404);
+        return new Response(obj.body, { headers: { 'content-type': d.tipo_mime || 'image/jpeg', 'cache-control': visivel ? 'public, max-age=86400' : 'private, no-store', 'x-content-type-options': 'nosniff' } });
+      }
+      if (d.url && d.url.startsWith('/')) return Response.redirect(url.origin + d.url, 302);
+      return slidesJson({ erro: 'sem arquivo' }, 404);
+    }
+    // ---- daqui em diante, só com a chave ----
+    if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+    if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
+    const agora = new Date().toISOString();
+
+    if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true, ia: !!env.AI, imagens: !!env.IMAGENS });
+
+    if (request.method === 'GET' && rota === 'tudo') {
+      const blocos = (await db.prepare('SELECT id, tipo, estado, dados, criado, atualizado FROM sinais_blocos').all()).results.map(r => ({ ...r, dados: JSON.parse(r.dados) }));
+      const relacoes = (await db.prepare('SELECT id, de, para, tipo, origem, dados FROM sinais_relacoes').all()).results.map(r => ({ ...r, dados: JSON.parse(r.dados) }));
+      const listas = {}; for (const l of (await db.prepare('SELECT id, dados FROM sinais_listas').all()).results) listas[l.id] = JSON.parse(l.dados);
+      return slidesJson({ schema: 'gira-sinais', version: 1, blocos, relacoes, listas, em: agora });
+    }
+
+    if (request.method === 'GET' && rota.startsWith('versoes/')) {
+      const cod = rota.slice(8); if (!snCodOk(cod)) return slidesJson({ erro: 'código inválido' }, 400);
+      const { results } = await db.prepare('SELECT id, dados, atualizado FROM sinais_versoes WHERE codigo = ? ORDER BY atualizado DESC LIMIT 100').bind(cod).all();
+      return slidesJson({ versoes: results.map(r => ({ id: r.id, em: r.atualizado, ...JSON.parse(r.dados) })) });
+    }
+
+    if (request.method === 'POST' && rota === 'bloco') {
+      const corpo = await request.json();
+      const tipo = SN_TIPOS_PT[String(corpo.tipo || '').toLowerCase()] || corpo.tipo;
+      if (!SN_CAMPOS[tipo]) return slidesJson({ erro: 'tipo desconhecido' }, 400);
+      const mapa = await snMapaExistentes(db);
+      const v = snValidar(tipo, corpo.dados, c => mapa.has(c));
+      if (v.erros.length) return slidesJson({ erro: 'dados inválidos', erros: v.erros }, 400);
+      if (tipo === 'apontamento' && !mapa.has(v.dados.contexto)) return slidesJson({ erro: 'apontamento precisa de contexto existente' }, 400);
+      const [cod] = await snProximosCodigos(db, SN_PREFIXO[tipo], 1);
+      await snTraduzirBloco(env, tipo, v.dados, null);
+      const estado = snEstadoFinal(corpo.estado, v.faltando, tipo);
+      const ops = [db.prepare('INSERT INTO sinais_blocos (id, tipo, estado, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?)').bind(cod, tipo, estado, JSON.stringify(v.dados), agora, agora), ...(await snRelacoesOps(db, cod, tipo, v.dados, agora))];
+      for (let i = 0; i < ops.length; i += 50) await db.batch(ops.slice(i, i + 50));
+      return slidesJson({ ok: true, codigo: cod, estado, faltando: v.faltando, dados: v.dados, criado: agora, atualizado: agora });
+    }
+
+    if (request.method === 'PUT' && rota.startsWith('bloco/')) {
+      const cod = rota.slice(6); if (!snCodOk(cod)) return slidesJson({ erro: 'código inválido' }, 400);
+      const corpo = await request.json();
+      const atual = await db.prepare('SELECT tipo, estado, dados, atualizado FROM sinais_blocos WHERE id = ?').bind(cod).first();
+      if (!atual) return slidesJson({ erro: 'não encontrado' }, 404);
+      if (corpo.base && corpo.base !== atual.atualizado) return slidesJson({ erro: 'o bloco mudou desde que você abriu', atualizado: atual.atualizado }, 409);
+      const mapa = await snMapaExistentes(db);
+      const v = snValidar(atual.tipo, corpo.dados, c => mapa.has(c) && c !== cod);
+      if (v.erros.length) return slidesJson({ erro: 'dados inválidos', erros: v.erros }, 400);
+      const antigo = JSON.parse(atual.dados);
+      if (atual.estado === 'publico') { const novosF = snNovasFaltas(atual.tipo, antigo, v.faltando, c => mapa.has(c)); if (novosF.length) return slidesJson({ erro: 'bloco público não pode ficar incompleto', faltando: novosF }, 400); }
+      await snTraduzirBloco(env, atual.tipo, v.dados, antigo);
+      let estado = atual.estado;
+      if (corpo.estado) estado = snEstadoFinal(corpo.estado, v.faltando, atual.tipo);
+      else if (estado === 'rascunho' && !v.faltando.length) estado = 'salvo';
+      else if (estado === 'salvo' && v.faltando.length) estado = 'rascunho';
+      const ops = [
+        db.prepare('INSERT INTO sinais_versoes (id, codigo, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(`${cod}@${atual.atualizado}`, cod, JSON.stringify({ estado: atual.estado, dados: antigo }), atual.atualizado),
+        db.prepare('UPDATE sinais_blocos SET dados = ?, estado = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(v.dados), estado, agora, cod),
+        ...(await snRelacoesOps(db, cod, atual.tipo, v.dados, agora)),
+      ];
+      for (let i = 0; i < ops.length; i += 50) await db.batch(ops.slice(i, i + 50));
+      return slidesJson({ ok: true, codigo: cod, estado, faltando: v.faltando, dados: v.dados, atualizado: agora });
+    }
+
+    if (request.method === 'POST' && rota === 'estado') {
+      const corpo = await request.json();
+      const alvo = String(corpo.estado || '');
+      if (!SN_ESTADOS.includes(alvo)) return slidesJson({ erro: 'estado: ' + SN_ESTADOS.join(' | ') }, 400);
+      const mapa = await snMapaExistentes(db);
+      const res = [], ops = [];
+      for (const cod of [...new Set(snLista(corpo.codigos))].slice(0, 500)) {
+        const r = mapa.get(cod); if (!r) { res.push({ codigo: cod, ok: false, erro: 'não existe' }); continue; }
+        const d = JSON.parse(r.dados), v = snValidar(r.tipo, d, c => mapa.has(c));
+        if (alvo === 'publico' && r.tipo === 'apontamento') { res.push({ codigo: cod, ok: false, erro: 'apontamento nunca é público' }); continue; }
+        if ((alvo === 'publico' || alvo === 'salvo') && v.faltando.length) { res.push({ codigo: cod, ok: false, erro: 'incompleto', faltando: v.faltando }); continue; }
+        if (r.estado === alvo) { res.push({ codigo: cod, ok: true, estado: alvo }); continue; }
+        ops.push(db.prepare('INSERT INTO sinais_versoes (id, codigo, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(`${cod}@${r.atualizado}`, cod, JSON.stringify({ estado: r.estado, dados: d }), r.atualizado));
+        ops.push(db.prepare('UPDATE sinais_blocos SET estado = ?, atualizado = ? WHERE id = ?').bind(alvo, agora, cod));
+        res.push({ codigo: cod, ok: true, estado: alvo });
+      }
+      for (let i = 0; i < ops.length; i += 50) await db.batch(ops.slice(i, i + 50));
+      return slidesJson({ ok: true, resultados: res, atualizado: agora });
+    }
+
+    if (request.method === 'POST' && rota === 'lote') return slidesJson(await snLote(db, env, await request.json(), agora));
+
+    if (request.method === 'POST' && rota === 'semente') {
+      const n = await db.prepare('SELECT COUNT(*) AS n FROM sinais_blocos').first();
+      if (n && n.n > 0) return slidesJson({ erro: 'o banco já tem blocos; a semente só entra num banco vazio' }, 409);
+      const r = await env.ASSETS.fetch(new Request(url.origin + '/lab/sinais/semente.json'));
+      if (!r.ok) return slidesJson({ erro: 'semente não encontrada' }, 404);
+      const s = await r.json(), ops = [];
+      for (const b of s.blocos || []) {
+        if (!snCodOk(b.id) || !SN_CAMPOS[b.tipo]) continue;
+        const estado = b.tipo === 'apontamento' ? 'salvo' : b.estado || (b.publico ? 'publico' : 'salvo');
+        ops.push(db.prepare('INSERT INTO sinais_blocos (id, tipo, estado, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?)').bind(b.id, b.tipo, estado, JSON.stringify(b.dados || {}), b.criado || agora.slice(0, 10), b.atualizado || agora.slice(0, 10)));
+        for (const x of snDerivar(b.id, b.tipo, b.dados || {})) ops.push(db.prepare('INSERT INTO sinais_relacoes (id, de, para, tipo, origem, dados, atualizado) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(x.id, x.de, x.para, x.tipo, b.id, '{}', agora));
+      }
+      for (const [id, itens] of Object.entries(s.listas || {})) ops.push(db.prepare('INSERT INTO sinais_listas (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado').bind(id, JSON.stringify(itens), agora));
+      for (let i = 0; i < ops.length; i += 50) await db.batch(ops.slice(i, i + 50));
+      return slidesJson({ ok: true, gravados: ops.length });
+    }
+
+    if (request.method === 'PUT' && rota.startsWith('relacao/')) {
+      const id = decodeURIComponent(rota.slice(8)), corpo = await request.json();
+      const r = await db.prepare('SELECT id FROM sinais_relacoes WHERE id = ?').bind(id).first();
+      if (!r) return slidesJson({ erro: 'relação não existe' }, 404);
+      const porque = snTexto(corpo.porque);
+      await db.prepare('UPDATE sinais_relacoes SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(porque ? { porque } : {}), agora, id).run();
+      return slidesJson({ ok: true });
+    }
+
+    if (request.method === 'PUT' && rota.startsWith('listas/')) {
+      const id = rota.slice(7); if (!['tipo_fonte', 'subtipo_aat', 'tipo_ator'].includes(id)) return slidesJson({ erro: 'lista desconhecida' }, 400);
+      const corpo = await request.json();
+      const itens = snLista(corpo.itens).filter(i => i && i.valor && i.pt).map(i => ({ valor: String(i.valor).slice(0, 60), pt: String(i.pt).slice(0, 120), en: String(i.en || '').slice(0, 120) })).slice(0, 200);
+      await db.prepare('INSERT INTO sinais_listas (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado').bind(id, JSON.stringify(itens), agora).run();
+      return slidesJson({ ok: true, itens });
+    }
+
+    if (request.method === 'POST' && rota.startsWith('traduzir/')) {
+      const cod = rota.slice(9); if (!snCodOk(cod)) return slidesJson({ erro: 'código inválido' }, 400);
+      const corpo = await request.json().catch(() => ({}));
+      const r = await db.prepare('SELECT tipo, dados FROM sinais_blocos WHERE id = ?').bind(cod).first();
+      if (!r) return slidesJson({ erro: 'não encontrado' }, 404);
+      const d = JSON.parse(r.dados);
+      if (corpo.forcar) for (const f of SN_CAMPOS[r.tipo].texto) if (d[f]) d[f].en_status = 'auto';
+      await snTraduzirBloco(env, r.tipo, d, corpo.forcar ? null : d, !!corpo.forcar);
+      await db.prepare('UPDATE sinais_blocos SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(d), agora, cod).run();
+      return slidesJson({ ok: true, dados: d, atualizado: agora });
+    }
+
+    if (request.method === 'POST' && rota === 'imagem') {
+      if (!env.IMAGENS) return slidesJson({ erro: 'armazenamento de imagens não ligado' }, 503);
+      const form = await request.formData();
+      const arq = form.get('arquivo');
+      if (!arq || typeof arq === 'string') return slidesJson({ erro: 'envie o arquivo' }, 400);
+      if (arq.size > SN_IMG_MAX) return slidesJson({ erro: 'imagem acima de 8 MB' }, 413);
+      const bytes = new Uint8Array(await arq.arrayBuffer());
+      const mime = snMimeImagem(bytes);
+      if (!mime) return slidesJson({ erro: 'formato aceito: JPEG, PNG, WebP ou GIF' }, 415);
+      const credito = String(form.get('credito') || '').trim();
+      if (!credito) return slidesJson({ erro: 'crédito é obrigatório' }, 400);
+      const [cod] = await snProximosCodigos(db, 'IMG', 1);
+      const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[mime];
+      const chave = `sinais/${cod}.${ext}`;
+      await env.IMAGENS.put(chave, bytes, { httpMetadata: { contentType: mime } });
+      const mapa = await snMapaExistentes(db);
+      const v = snValidar('imagem', { chave, tipo_mime: mime, credito, fonte: form.get('fonte') || '', fonte_url: form.get('fonte_url') || '', legenda: form.get('legenda') || '' }, c => mapa.has(c));
+      if (v.erros.length) { await env.IMAGENS.delete(chave); return slidesJson({ erro: 'dados inválidos', erros: v.erros }, 400); }
+      await snTraduzirBloco(env, 'imagem', v.dados, null);
+      const ops = [db.prepare('INSERT INTO sinais_blocos (id, tipo, estado, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?)').bind(cod, 'imagem', 'salvo', JSON.stringify(v.dados), agora, agora), ...(await snRelacoesOps(db, cod, 'imagem', v.dados, agora))];
+      await db.batch(ops);
+      return slidesJson({ ok: true, codigo: cod, dados: v.dados, estado: 'salvo', criado: agora, atualizado: agora });
+    }
+
+    if (request.method === 'GET' && rota === 'exportar') {
+      const pedidos = (url.searchParams.get('codigos') || '').split(',').filter(snCodOk);
+      const mapa = await snMapaExistentes(db);
+      const cods = pedidos.length ? pedidos : [...mapa.keys()];
+      const blocos = cods.filter(c => mapa.has(c)).map(c => { const r = mapa.get(c); return { codigo: c, tipo: r.tipo, estado: r.estado, dados: JSON.parse(r.dados) }; });
+      return slidesJson({ formato: 'gira-sinais', versao: 1, exportado_em: agora, blocos });
+    }
+
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    console.error('sinais', e);
+    return slidesJson({ erro: 'falha no servidor' }, 500);
+  }
+}
+
+// um bloco público pode continuar com faltas que já tinha (ex.: base inicial sem STEEP), mas não ganhar faltas novas
+function snNovasFaltas(tipo, antigo, faltando, existe) {
+  const antes = new Set(snValidar(tipo, antigo, existe).faltando);
+  return faltando.filter(f => !antes.has(f));
+}
+
+function snMimeImagem(b) {
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  return null;
+}
+
+// Lote "gira-sinais": cria e atualiza vários blocos de uma vez, ligando-os entre si.
+// { formato:'gira-sinais', versao:1, simular?:bool, criar_tags?:bool, blocos:[
+//     { ref:'@paper', tipo:'fonte', estado?:'rascunho|salvo|publico', dados:{...} },     -> bloco novo, chamado de @paper no lote
+//     { codigo:'SNL-0002', dados:{ evidencias:['+@ev1'] } }                             -> atualiza um existente
+// ]}
+// Nas referências vale código (FNT-0001), ref do lote (@paper) ou nome (atores e tags, por nome).
+// Num bloco existente, campos de lista aceitam '+X' (acrescenta) e '-X' (tira); sem sinal, a lista é trocada.
+async function snLote(db, env, corpo, agora) {
+  const avisos = [], erros = [];
+  if (!corpo || corpo.formato !== 'gira-sinais') return { ok: false, erros: ['formato precisa ser "gira-sinais"'] };
+  const itens = snLista(corpo.blocos).slice(0, 500);
+  const mapa = await snMapaExistentes(db);
+  // nomes de atores e tags já existentes
+  const porNome = { ATR: new Map(), TAG: new Map() };
+  const norm = s => String(s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  for (const [id, r] of mapa) { const d = JSON.parse(r.dados); if (r.tipo === 'ator') porNome.ATR.set(norm(d.nome), id); if (r.tipo === 'tag') porNome.TAG.set(norm(d.nome?.pt), id); }
+  // 1) códigos para os novos (por tipo, em sequência)
+  const novos = itens.filter(i => !i.codigo);
+  const refs = new Map();
+  const porTipo = {};
+  for (const i of novos) {
+    const tipo = SN_TIPOS_PT[String(i.tipo || '').toLowerCase()] || i.tipo;
+    if (!SN_CAMPOS[tipo]) { erros.push(`${i.ref || '(sem ref)'}: tipo desconhecido "${i.tipo}"`); continue; }
+    i._tipo = tipo; (porTipo[tipo] ||= []).push(i);
+  }
+  for (const [tipo, lista] of Object.entries(porTipo)) {
+    const cods = await snProximosCodigos(db, SN_PREFIXO[tipo], lista.length);
+    lista.forEach((i, k) => { i._cod = cods[k]; if (i.ref) { if (refs.has(i.ref)) erros.push(`ref repetida: ${i.ref}`); refs.set(i.ref, cods[k]); } });
+  }
+  // atores e tags pedidos por nome que não existem: atores são criados; tags só com criar_tags
+  const extras = [];
+  const resolver = (x, pre) => {
+    x = String(x).trim();
+    if (snCodOk(x)) return x;
+    if (x.startsWith('@')) { if (refs.has(x)) return refs.get(x); erros.push(`referência ${x} não definida no lote`); return null; }
+    if (pre === 'ATR' || pre === 'TAG') {
+      const k = norm(x); if (porNome[pre].has(k)) return porNome[pre].get(k);
+      if (pre === 'TAG' && !corpo.criar_tags) { avisos.push(`tag "${x}" não existe (use criar_tags: true para criar)`); return null; }
+      const tipo = pre === 'ATR' ? 'ator' : 'tag';
+      extras.push({ _tipo: tipo, _nome: x }); porNome[pre].set(k, '?' + extras.length); return '?' + extras.length;
+    }
+    erros.push(`referência inválida: "${x}"`); return null;
+  };
+  const campoRef = (tipo, f) => SN_CAMPOS[tipo].refs[f] || SN_CAMPOS[tipo].ref1[f];
+  const prepararDados = (tipo, dados, anterior) => {
+    const d = { ...(anterior || {}), ...(dados || {}) };
+    for (const f of [...Object.keys(SN_CAMPOS[tipo].refs), ...Object.keys(SN_CAMPOS[tipo].ref1)]) {
+      if (!(f in (dados || {}))) continue;
+      const pre = campoRef(tipo, f), um = f in SN_CAMPOS[tipo].ref1;
+      if (um) { d[f] = dados[f] ? resolver(dados[f], pre) : undefined; continue; }
+      const vals = snLista(dados[f]).map(String), delta = vals.some(v => /^[+-]/.test(v));
+      let base = delta ? snLista(anterior?.[f]) : [];
+      for (const v of vals) {
+        const sinal = /^[+-]/.test(v) ? v[0] : '+', cod = resolver(v.replace(/^[+-]/, ''), pre);
+        if (!cod) continue;
+        base = sinal === '-' ? base.filter(c => c !== cod) : [...base, cod];
+      }
+      d[f] = [...new Set(base)];
+    }
+    // listas controladas: aceita o rótulo em vez do valor
+    return d;
+  };
+  // códigos para os extras
+  const plano = [];
+  for (const i of novos) if (i._cod) plano.push({ cod: i._cod, tipo: i._tipo, novo: true, estadoPedido: i.estado, dados: prepararDados(i._tipo, i.dados, null), ref: i.ref });
+  for (const i of itens.filter(i => i.codigo)) {
+    const r = mapa.get(i.codigo); if (!r) { erros.push(`${i.codigo}: não existe`); continue; }
+    plano.push({ cod: i.codigo, tipo: r.tipo, novo: false, estadoPedido: i.estado, antigo: JSON.parse(r.dados), dados: prepararDados(r.tipo, i.dados, JSON.parse(r.dados)), base: r });
+  }
+  const contaExtra = { ator: 0, tag: 0 };
+  for (const [tipo, n] of Object.entries(extras.reduce((a, x) => (a[x._tipo] = (a[x._tipo] || 0) + 1, a), {}))) {
+    const cods = await snProximosCodigos(db, SN_PREFIXO[tipo], n);
+    extras.filter(x => x._tipo === tipo).forEach((x, k) => { x._cod = cods[k]; });
+  }
+  const trocaExtra = v => typeof v === 'string' && v.startsWith('?') ? extras[+v.slice(1) - 1]._cod : v;
+  for (const p of plano) for (const [f, val] of Object.entries(p.dados)) p.dados[f] = Array.isArray(val) ? val.map(trocaExtra) : trocaExtra(val);
+  for (const x of extras) plano.push({ cod: x._cod, tipo: x._tipo, novo: true, estadoPedido: 'salvo', dados: x._tipo === 'ator' ? { nome: x._nome, tipo_ator: '' } : { nome: { pt: x._nome } }, extra: true });
+  // listas controladas por rótulo
+  const listas = {}; for (const l of (await db.prepare('SELECT id, dados FROM sinais_listas').all()).results) listas[l.id] = JSON.parse(l.dados);
+  const valorLista = (nome, v) => { if (!v) return v; const L = listas[nome] || []; const k = norm(v); const it = L.find(x => norm(x.valor) === k || norm(x.pt) === k || norm(x.en) === k); if (!it) avisos.push(`${nome}: "${v}" não está na lista controlada`); return it ? it.valor : v; };
+  for (const p of plano) {
+    if (p.tipo === 'fonte' && p.dados.tipo_fonte) p.dados.tipo_fonte = valorLista('tipo_fonte', p.dados.tipo_fonte);
+    if (p.tipo === 'ator' && p.dados.tipo_ator) p.dados.tipo_ator = valorLista('tipo_ator', p.dados.tipo_ator);
+    if (p.tipo === 'ato_artefato' && p.dados.subtipos) p.dados.subtipos = snLista(p.dados.subtipos).map(s => valorLista('subtipo_aat', s));
+    if (p.tipo === 'fonte' && !p.dados.consultado_em && p.novo) p.dados.consultado_em = agora.slice(0, 10);
+  }
+  // 2) validar tudo contra o banco + o próprio lote
+  const noLote = new Set(plano.map(p => p.cod));
+  const existe = c => mapa.has(c) || noLote.has(c);
+  for (const p of plano) {
+    const v = snValidar(p.tipo, p.dados, existe);
+    p.dados = v.dados; p.faltando = v.faltando;
+    v.erros.forEach(e => erros.push(`${p.ref || p.cod}: ${e}`));
+    if (!p.novo && p.base.estado === 'publico') { const nf = snNovasFaltas(p.tipo, p.antigo, v.faltando, existe); if (nf.length) erros.push(`${p.cod}: público não pode ficar incompleto (${nf.join(', ')})`); }
+    p.estado = p.novo ? snEstadoFinal(p.estadoPedido || 'salvo', v.faltando, p.tipo) : (p.estadoPedido ? snEstadoFinal(p.estadoPedido, v.faltando, p.tipo) : (p.base.estado === 'rascunho' && !v.faltando.length ? 'salvo' : p.base.estado === 'salvo' && v.faltando.length ? 'rascunho' : p.base.estado));
+  }
+  const resumo = plano.map(p => ({ codigo: p.cod, ref: p.ref, tipo: p.tipo, acao: p.novo ? 'criar' : 'atualizar', estado: p.estado, faltando: p.faltando, titulo: (p.dados.titulo?.pt ?? p.dados.titulo ?? p.dados.nome?.pt ?? p.dados.nome ?? p.dados.nota ?? '').toString().slice(0, 140), automatico: !!p.extra }));
+  if (erros.length || corpo.simular) return { ok: !erros.length, simulado: !!corpo.simular, erros, avisos, blocos: resumo };
+  // 3) gravar
+  const ops = [];
+  for (const p of plano) {
+    await snTraduzirBloco(env, p.tipo, p.dados, p.antigo || null);
+    if (p.novo) ops.push(db.prepare('INSERT INTO sinais_blocos (id, tipo, estado, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?)').bind(p.cod, p.tipo, p.estado, JSON.stringify(p.dados), agora, agora));
+    else {
+      ops.push(db.prepare('INSERT INTO sinais_versoes (id, codigo, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(`${p.cod}@${p.base.atualizado}`, p.cod, JSON.stringify({ estado: p.base.estado, dados: p.antigo }), p.base.atualizado));
+      ops.push(db.prepare('UPDATE sinais_blocos SET dados = ?, estado = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(p.dados), p.estado, agora, p.cod));
+    }
+  }
+  for (let i = 0; i < ops.length; i += 50) await db.batch(ops.slice(i, i + 50));
+  const rops = [];
+  for (const p of plano) rops.push(...(await snRelacoesOps(db, p.cod, p.tipo, p.dados, agora)));
+  for (let i = 0; i < rops.length; i += 50) await db.batch(rops.slice(i, i + 50));
+  return { ok: true, erros, avisos, blocos: resumo, criados: Object.fromEntries([...refs]), em: agora };
 }

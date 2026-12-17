@@ -6,5 +6,11 @@
   // banco D1 do site (criador de slides primeiro; sinais, projetos etc. depois). O ID não é segredo.
   "d1_databases": [
     { "binding": "DB", "database_name": "gira-dados", "database_id": "a880a18a-0c6b-4620-8755-8adbe5c5cafe" }
-  ]
+  ],
+  // imagens do acervo de sinais (bucket criado pela dona em 2026-12-17)
+  "r2_buckets": [
+    { "binding": "IMAGENS", "bucket_name": "gira-images" }
+  ],
+  // tradução PT -> EN do acervo de sinais (Workers AI, cota gratuita diária)
+  "ai": { "binding": "AI" }
 }

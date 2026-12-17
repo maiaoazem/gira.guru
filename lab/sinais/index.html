@@ -722,7 +722,7 @@ async function carregar() {
       const r = await fetch(url, { headers: { Accept: "application/json" } });
       if (!r.ok) continue;
       const j = await r.json();
-      if (j && Array.isArray(j.blocos)) return j;
+      if (j && Array.isArray(j.blocos) && j.blocos.length) return j;   // banco vazio: usa a semente
     } catch {}
   }
   throw new Error("sem dados");
