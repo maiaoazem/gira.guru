@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.6 (2026-12-17) */
+/* versão: v0.1.7 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -138,6 +138,25 @@ strong{font-weight:600}
 .quadro.tem-img .quadro-txt a{cursor:pointer}
 .cartaz .botao{border-color:var(--ouro-vivo)}
 .cartaz .botao:hover,.cartaz .botao:focus-visible{background:var(--ouro-vivo);color:var(--mata)}
+
+/* faixa de imagens da tendência (cores), slideshow e créditos */
+.tn-imagens{padding:var(--passo-3) 0 var(--passo-4)}
+.tn-imagens .trilho{gap:var(--passo-2)}
+.tn-img{position:relative;display:block;height:clamp(180px,22vw,300px);aspect-ratio:16/9;padding:0;border:0;background:var(--mata);cursor:zoom-in;overflow:hidden}
+.tn-img img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.tn-img .tn-cred{position:absolute;left:10px;bottom:10px;background:var(--ouro-vivo);color:var(--mata);font-family:var(--mono);font-size:12px;padding:4px 8px;opacity:0;transition:opacity 200ms 0s;pointer-events:none;text-align:left}
+.tn-img:hover .tn-cred,.tn-img:focus-visible .tn-cred{opacity:1;transition-delay:900ms}
+.tn-img:focus-visible{outline:2px solid var(--mata);outline-offset:2px}
+.slides{position:fixed;inset:0;z-index:2000;background:var(--mata);color:var(--ouro-vivo);display:grid;grid-template-rows:auto 1fr auto;padding:var(--passo-2) var(--passo-3)}
+.slides[hidden]{display:none}
+.slides-topo,.slides-pe{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:var(--mono);font-size:13px}
+.slides-palco{position:relative;display:grid;place-items:center;min-height:0;padding:var(--passo-2) 0}
+.slides-palco img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.slides button{border:1px solid var(--ouro-vivo);background:none;color:var(--ouro-vivo);font:500 11px/1 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;cursor:pointer}
+.slides button:hover,.slides button:focus-visible{background:var(--ouro-vivo);color:var(--mata);outline:none}
+.slides-nav{display:flex;gap:8px}
+.creditos-img{padding:var(--passo-3);border-top:1px solid var(--fio)}
+.creditos-img ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px 24px;font-family:var(--mono);font-size:12px;color:var(--texto-suave);margin-top:10px}
 
 /* ---------- abas ---------- */
 .abas-linha{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--passo-2);padding:6px var(--passo-3) 0;border-bottom:1px solid var(--fio)}
@@ -593,7 +612,7 @@ const UI = {
     escreveu: "Tendências que escreveu", mapeou: "Sinais que mapeou", adicionou: "Fontes que adicionou", listou: "Evidências que listou", registrou: "Atos / Artefatos que registrou",
     altTend: { sinais: "o que emerge", evidencias: "o que foi aferido", atos: "o que acontece", fontes: "onde encontramos", responsaveis: "quem documentou" },
     antesDepois: ["antes", "depois"], diferenca: "diferença",
-    tendencia: "Tendência", sinalDist: "Sinal", credito: "crédito",
+    tendencia: "Tendência", sinalDist: "Sinal", credito: "crédito", creditosImg: "Créditos das imagens", imagens: "Imagens", fechar: "Fechar",
     meses: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
   },
   en: {
@@ -617,7 +636,7 @@ const UI = {
     escreveu: "Trends written", mapeou: "Signals mapped", adicionou: "Sources added", listou: "Evidence listed", registrou: "Acts / Artifacts recorded",
     altTend: { sinais: "what emerges", evidencias: "what was measured", atos: "what is happening", fontes: "where we found it", responsaveis: "who documented it" },
     antesDepois: ["before", "after"], diferenca: "difference",
-    tendencia: "Trend", sinalDist: "Signal", credito: "credit",
+    tendencia: "Trend", sinalDist: "Signal", credito: "credit", creditosImg: "Image credits", imagens: "Images", fechar: "Close",
     meses: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
   }
 };
@@ -881,7 +900,10 @@ function coresArte(b) {
 // três campos independentes: banner (cartaz da home) · capa (card da lista) · imagens (carrossel da página da tendência)
 const temImg = x => x && idx.has(x);
 function bannerDe(b) { const d = b.dados; return [d.banner, d.capa, ...refs(d, "imagens")].find(temImg) || null; }
-function carrosselDe(b) { const d = b.dados, im = refs(d, "imagens").filter(temImg); return im.length ? [...new Set(im)] : [bannerDe(b)].filter(Boolean); }
+// faixa interna: banner e capa entram junto com as imagens de referência, sem repetir
+function carrosselDe(b) { const d = b.dados; return [...new Set([d.banner, d.capa, ...refs(d, "imagens")].filter(temImg))]; }
+function srcImg(cod) { const d = idx.get(cod).dados; return d.url || "/api/sinais/img/" + encodeURIComponent(cod); }
+function creditoImg(cod) { const d = idx.get(cod).dados; return [d.credito, d.fonte || (d.fonte_url ? dominio(d.fonte_url) : "")].filter(Boolean).join(" · "); }
 function imagemDe(b, cols, linhas, escolhida) {
   const capa = escolhida || b.dados.capa || refs(b.dados, "imagens")[0];
   const img = capa && idx.get(capa);
@@ -940,13 +962,8 @@ function quadroHTML(b, on, imgCod) {
   const sinais = antes(cod, "exemplifica").sort().slice(0, 3);
   const evs = daCadeia(cod, "evidencia", "antes").slice(0, 3);
   const resp = refs(d, "responsaveis").filter(r => idx.has(r));
-  const img = imgCod && idx.get(imgCod), di = img?.dados || {};
-  const ficha = img ? `<button class="q-cred" type="button" data-cred aria-expanded="false">${esc(imgCod)} · ${esc(t.credito)}</button>
-    <div class="q-ficha" role="note">${ts(di.legenda) ? `<p>${esc(ts(di.legenda))}</p>` : ""}<dl>
-      ${di.credito ? `<div><dt>${esc(t.credito)}</dt><dd>${esc(di.credito)}</dd></div>` : ""}
-      ${di.fonte_url ? `<div><dt>${esc(t.fonteLink)}</dt><dd><a href="${esc(di.fonte_url)}" target="_blank" rel="noopener">${esc(di.fonte || dominio(di.fonte_url))}</a></dd></div>` : di.fonte ? `<div><dt>${esc(t.fonteLink)}</dt><dd>${esc(di.fonte)}</dd></div>` : ""}</dl></div>` : "";
-  return `<div class="quadro${on ? " on" : ""}${img ? " tem-img" : ""}" data-quadro="${esc(cod)}" role="group" aria-roledescription="slide" aria-label="${esc(ts(d.titulo))}">
-    <div class="quadro-img">${imagemDe(b, 64, 36, imgCod)}</div><div class="quadro-tinta"></div>${ficha}
+  return `<div class="quadro${on ? " on" : ""}" data-quadro="${esc(cod)}" role="group" aria-roledescription="slide" aria-label="${esc(ts(d.titulo))}">
+    <div class="quadro-img">${imagemDe(b, 64, 36, imgCod)}</div><div class="quadro-tinta"></div>
     <div class="quadro-txt">
       <div class="q-esq">
         <div class="q-fontes">${fontes.map(f => `<a class="q-fonte" href="#${esc(f.id)}"><span class="ano">${esc(f.dados.ano || "")}</span><small>${esc(f.dados.titulo)}</small><b>${esc(dominio(f.dados.url).replace(/^www\./, ""))}</b></a>`).join("")}</div>
@@ -969,7 +986,7 @@ function quadroHTML(b, on, imgCod) {
 function cartazHTML(lista, unica = false) {
   if (!lista.length) return "";
   const t = T();
-  const quadros = unica ? (carrosselDe(lista[0]).length ? carrosselDe(lista[0]) : [null]).map(im => [lista[0], im]) : lista.map(b => [b, bannerDe(b)]);
+  const quadros = unica ? [[lista[0], bannerDe(lista[0])]] : lista.map(b => [b, bannerDe(b)]);
   const atual = unica ? 0 : quadroAtual % quadros.length;
   const rot = (q, i) => unica ? (q[1] || q[0].id) : ts(q[0].dados.titulo);
   return `<section class="cartaz" aria-label="${esc(t.abas.tendencias)}">
@@ -995,13 +1012,6 @@ function ligarCartaz(raiz, lista, unica = false) {
   $$("[data-ponto]", raiz).forEach(p => {
     p.addEventListener("click", () => ir(+p.dataset.ponto));
     p.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); ir(atual + (e.key === "ArrowRight" ? 1 : -1)); $$("[data-ponto]", raiz)[atual].focus(); } });
-  });
-  // clicar na imagem (fora dos textos) ou no botão mostra legenda, crédito e fonte
-  quadros.forEach(q => {
-    if (!q.classList.contains("tem-img")) return;
-    const alterna = () => { const on = q.classList.toggle("ficha-on"); const bt = $("[data-cred]", q); if (bt) bt.setAttribute("aria-expanded", String(on)); };
-    $("[data-cred]", q)?.addEventListener("click", alterna);
-    q.addEventListener("click", e => { if (e.target.closest("a,button,.q-ficha")) return; alterna(); });
   });
 }
 
@@ -1379,12 +1389,29 @@ function gcardAto(a) {
     <h3>${esc(tituloDe(ab))}</h3><span class="gc-pe">${esc(a)} · ${ne} ${esc(plural("evidencia", ne))}</span></a>`;
 }
 
+// slideshow das imagens da tendência
+function ligarSlides(raiz, imgs) {
+  const sl = $("#slides", raiz); if (!sl || !imgs.length) return;
+  let i = 0, volta = null;
+  const mostra = k => { i = (k + imgs.length) % imgs.length; $("#slides-img", sl).src = srcImg(imgs[i]); $("#slides-img", sl).alt = ts(idx.get(imgs[i]).dados.legenda);
+    $("#slides-n", sl).textContent = `${String(i + 1).padStart(2, "0")} / ${String(imgs.length).padStart(2, "0")}`; $("#slides-cred", sl).textContent = `${imgs[i]} · ${creditoImg(imgs[i])}`; };
+  const abre = k => { volta = document.activeElement; mostra(k); sl.hidden = false; document.body.style.overflow = "hidden"; $("[data-fechar]", sl).focus(); };
+  const fecha = () => { sl.hidden = true; document.body.style.overflow = ""; volta?.focus?.(); };
+  $$("[data-slide]", raiz).forEach(bt => bt.addEventListener("click", () => abre(+bt.dataset.slide)));
+  $("[data-fechar]", sl).addEventListener("click", fecha);
+  $("[data-ant]", sl).addEventListener("click", () => mostra(i - 1));
+  $("[data-prox]", sl).addEventListener("click", () => mostra(i + 1));
+  sl.addEventListener("click", e => { if (e.target === sl || e.target.classList.contains("slides-palco")) fecha(); });
+  document.addEventListener("keydown", e => { if (sl.hidden || !sl.isConnected) return; if (e.key === "Escape") fecha(); if (e.key === "ArrowRight") mostra(i + 1); if (e.key === "ArrowLeft") mostra(i - 1); });
+}
+
 /* página da tendência: uma home própria */
 function detalheTendencia(b) {
   const t = T(), d = b.dados, cod = b.id, alvo = $("#detalhe");
   const sinais = antes(cod, "exemplifica").sort();
   const evs = daCadeia(cod, "evidencia", "antes"), atos = daCadeia(cod, "ato_artefato", "antes"), fontes = daCadeia(cod, "fonte", "antes");
   const resp = refs(d, "responsaveis").filter(r => idx.has(r));
+  const imgs = carrosselDe(b);
   const respTodos = unico([...resp, ...[...cadeia(cod).antes].flatMap(x => refs(idx.get(x)?.dados, "responsaveis"))]);
   const forca = (n, rot, par, ancora) => `<a class="forca" data-par="${par}" href="#secao-${ancora}" data-ancora="${ancora}"><span class="versal">${esc(rot)}</span><span class="n">${n}</span></a>`;
   const tons = ["rosa-vivo", "rosa-tipo", "ouro-vivo", "turquesa-vivo", "violeta-vivo"];
@@ -1402,6 +1429,7 @@ function detalheTendencia(b) {
         <dl class="ficha">${fichaDe(b)}</dl>
       </aside>
     </div>
+    ${imgs.length ? `<div class="tn-imagens marquee"><div class="trilho">${imgs.map((im, i) => `<button class="tn-img" type="button" data-slide="${i}" aria-label="${esc(ts(idx.get(im).dados.legenda) || im)}"><img src="${esc(srcImg(im))}" alt="" loading="lazy"><span class="tn-cred">${esc(im)} · ${esc(creditoImg(im))}</span></button>`).join("")}</div></div>` : ""}
     ${momento("sinais", "violeta", t.abas.sinais, sinais.length, `<div class="tn-sinais"><div class="gcards">${sinais.map(gcardSinal).join("")}</div>
       <aside><div class="lado-cab"><span class="versal">${esc(t.abas.evidencias)}</span></div>${evs.map(evLinha).join("")}</aside></div>`)}
     ${momento("evidencias", "cobalto", t.abas.evidencias, evs.length, `<div class="conex" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${evs.map(miniHTML).join("")}</div>`)}
@@ -1409,10 +1437,18 @@ function detalheTendencia(b) {
     ${momento("fontes", "ouro", t.abas.fontes, fontes.length, `<div class="corrida">${fontes.map(f => capaLink(idx.get(f))).join("")}</div>`)}
     <section class="tn-cadeia"><div class="colunas"><div><div class="dir-cab"><span class="versal">${esc(t.cadeia)}</span></div><div class="cadeia" id="cadeia"></div></div>
       <div><div class="dir-cab"><span class="versal">${esc(t.relacoes)}</span></div><ul class="rels">${relacoesHTML(cod)}</ul></div></div></section>
-  </article>`;
+    ${imgs.length ? `<section class="creditos-img"><span class="versal">${esc(t.creditosImg)}</span><ul>${imgs.map(im => `<li>${esc(im)} · ${esc(creditoImg(im))}</li>`).join("")}</ul></section>` : ""}
+  </article>
+  <div class="slides" id="slides" hidden role="dialog" aria-modal="true" aria-label="${esc(t.imagens)}">
+    <div class="slides-topo"><span id="slides-n"></span><button type="button" data-fechar>${esc(t.fechar)} ×</button></div>
+    <div class="slides-palco"><img id="slides-img" alt=""></div>
+    <div class="slides-pe"><span id="slides-cred"></span><span class="slides-nav"><button type="button" data-ant>←</button><button type="button" data-prox>→</button></span></div>
+  </div>`;
   $$("[data-ancora]", alvo).forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#secao-" + a.dataset.ancora)?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   desenharCadeia(cod);
   ligarCartaz($(".cartaz", alvo), [b], true);
+  ligarMarquees(alvo);
+  ligarSlides(alvo, imgs);
   ligarCorridas(alvo);
   ligarCopiar(alvo);
 }
