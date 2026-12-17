@@ -1513,8 +1513,7 @@ function detalheTendencia(b) {
       </aside>
     </div>
     ${imgs.length ? `<div class="tn-imagens marquee"><div class="trilho">${imgs.map((im, i) => `<button class="tn-img" type="button" data-slide="${i}" aria-label="${esc(ts(idx.get(im).dados.titulo) || ts(idx.get(im).dados.legenda) || im)}"><img src="${esc(srcImg(im))}" alt="" loading="lazy"><span class="tn-cred">${esc(im)} · ${esc(creditoImg(im))}</span></button>`).join("")}</div></div>` : ""}
-    ${momento("sinais", "violeta", t.abas.sinais, sinais.length, `<div class="tn-sinais"><div class="gcards">${sinais.map(gcardSinal).join("")}</div>
-      <aside><div class="lado-cab"><span class="versal">${esc(t.abas.evidencias)}</span></div>${evs.map(evLinha).join("")}</aside></div>`)}
+    ${momento("sinais", "violeta", t.abas.sinais, sinais.length, `<div class="gcards">${sinais.map(gcardSinal).join("")}</div>`)}
     ${momento("evidencias", "cobalto", t.abas.evidencias, evs.length, `<div class="conex" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${evs.map(miniHTML).join("")}</div>`)}
     ${momento("atos", "turquesa", t.abas.atos, atos.length, `<div class="gcards">${atos.map(gcardAto).join("")}</div>`)}
     ${momento("fontes", "ouro", t.abas.fontes, fontes.length, `<div class="corrida">${fontes.map(f => capaLink(idx.get(f))).join("")}</div>`)}
