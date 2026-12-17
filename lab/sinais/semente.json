@@ -152,7 +152,25 @@
         "tags": [],
         "responsaveis": [
           "RSP-0001"
-        ]
+        ],
+        "logica_tipo": "crescimento",
+        "logica_dados": {
+          "unidade": "%",
+          "de": {
+            "valor": 11,
+            "rotulo": {
+              "pt": "com IA disponível",
+              "en": "with AI available"
+            }
+          },
+          "para": {
+            "valor": 20,
+            "rotulo": {
+              "pt": "após retirar a IA",
+              "en": "after removing AI"
+            }
+          }
+        }
       }
     },
     {
@@ -192,7 +210,27 @@
         "tags": [],
         "responsaveis": [
           "RSP-0001"
-        ]
+        ],
+        "logica_tipo": "comparacao",
+        "logica_dados": {
+          "unidade": "%",
+          "itens": [
+            {
+              "valor": 57,
+              "rotulo": {
+                "pt": "grupo que usou IA",
+                "en": "group that used AI"
+              }
+            },
+            {
+              "valor": 74,
+              "rotulo": {
+                "pt": "grupo controle",
+                "en": "control group"
+              }
+            }
+          ]
+        }
       }
     },
     {
@@ -232,7 +270,14 @@
         "tags": [],
         "responsaveis": [
           "RSP-0001"
-        ]
+        ],
+        "logica_tipo": "destaque",
+        "logica_dados": {
+          "destaque": {
+            "pt": "6–17 p.p.",
+            "en": "6–17 p.p."
+          }
+        }
       }
     },
     {
@@ -255,8 +300,8 @@
           "en_modelo": "Claude Opus 5.5"
         },
         "descricao": {
-          "pt": "Parte da nossa capacidade de execução de tarefas passa a já estar condicionada à disponibilidade de sistemas de inteligência artificial. Esse acoplamento humano-máquina amplia nossa capacidade de realização, mas sua interrupção pode gerar uma redução do desempenho independente (sem assistência da máquina) e da disposição humana para sustentar o esforço cognitivo (o stress de execução autônoma). Cada tarefa que fazemos com o suporte da máquina é, de forma subjetiva, paga com parte de nossa capacidade de fazermos a tarefa sem a máquina.",
-          "en": "Part of our capacity to carry out tasks is already conditioned on the availability of artificial intelligence systems. This human-machine coupling expands our capacity to achieve, but its interruption can reduce independent performance (without machine assistance) and the human willingness to sustain cognitive effort (the stress of autonomous execution). Every task we do with the machine's support is, subjectively, paid for with part of our capacity to do the task without the machine.",
+          "pt": "Parte da nossa capacidade de execução de tarefas passa a já estar condicionada à disponibilidade de sistemas de inteligência artificial. /p Esse acoplamento humano-máquina amplia nossa capacidade de realização, mas sua interrupção pode gerar uma redução do desempenho independente (sem assistência da máquina) e da disposição humana para sustentar o esforço cognitivo (o stress de execução autônoma). /p __Cada tarefa que fazemos com o suporte da máquina é, de forma subjetiva, paga com parte de nossa capacidade de fazermos a tarefa sem a máquina.__",
+          "en": "Part of our capacity to carry out tasks is already conditioned on the availability of artificial intelligence systems. /p This human-machine coupling expands our capacity to achieve, but its interruption can reduce independent performance (without machine assistance) and the human willingness to sustain cognitive effort (the stress of autonomous execution). /p __Every task we do with the machine's support is, subjectively, paid for with part of our capacity to do the task without the machine.__",
           "en_status": "auto",
           "en_modelo": "Claude Opus 5.5"
         },

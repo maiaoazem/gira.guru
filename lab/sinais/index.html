@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.2 (2026-12-17) */
+/* versão: v0.1.3 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -54,14 +54,14 @@ strong{font-weight:600}
 .feixe{display:flex;flex-direction:column}
 .feixe i{display:block;height:8px}
 
-/* ---------- barra do topo ---------- */
-.topo{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--passo-2) var(--passo-4);padding:var(--passo-3) var(--passo-3) var(--passo-3)}
-.topo-meta{font-family:var(--mono);font-size:14px;color:var(--texto-suave);padding-bottom:6px}
-.topo-dir{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--passo-2)}
-.busca{width:min(420px,100%)}
-.busca-campo{display:flex;border:1px solid var(--fio);margin-top:6px}
-.busca input{flex:1;min-width:0;border:0;background:transparent;font:400 16px/1.2 var(--grotesca);padding:6px 12px;height:31px;outline:none;color:var(--texto)}
+/* ---------- linha de botões (fina) ---------- */
+.botoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding:10px var(--passo-3)}
+.busca{width:min(360px,100%)}
+.busca-campo{display:flex;border:1px solid var(--fio)}
+.busca input{flex:1;min-width:0;border:0;background:transparent;font:400 15px/1.2 var(--grotesca);padding:4px 10px;height:29px;outline:none;color:var(--texto)}
 .busca input::-webkit-search-cancel-button{display:none}
+.busca input::placeholder{color:var(--texto-suave);text-transform:uppercase;font-size:12px;letter-spacing:.12em}
+.busca input:focus::placeholder{color:transparent}
 .busca-campo:focus-within{outline:1px solid var(--fio);outline-offset:2px}
 .busca-campo button{border:0;border-left:1px solid var(--fio);background:none;width:34px;cursor:pointer;font-size:20px;line-height:1}
 .busca-campo button:hover{background:var(--mata);color:var(--ouro-vivo)}
@@ -77,6 +77,8 @@ strong{font-weight:600}
 @keyframes risca{to{stroke-dashoffset:0}}
 .sel.pequena{font-size:11px;letter-spacing:.12em;font-weight:500;text-transform:uppercase}
 .sel.pequena > *{padding:6px 10px}
+.idioma{font-size:12px;letter-spacing:.12em;font-weight:500}
+.idioma > *{padding:5px 10px;height:29px}
 
 /* ---------- cartaz das tendências (topo da home e da página da tendência) ---------- */
 .cartaz{background:var(--mata);color:var(--ouro-vivo);padding:var(--passo-2) var(--passo-3)}
@@ -138,7 +140,12 @@ strong{font-weight:600}
 .cartaz .botao:hover,.cartaz .botao:focus-visible{background:var(--ouro-vivo);color:var(--mata)}
 
 /* ---------- abas ---------- */
-.abas{display:flex;align-items:flex-end;gap:3px;padding:var(--passo-3) var(--passo-3) 0;border-bottom:1px solid var(--fio);overflow-x:auto;scrollbar-width:none;min-height:44px}
+.abas-linha{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--passo-2);padding:6px var(--passo-3) 0;border-bottom:1px solid var(--fio)}
+.abas{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;scrollbar-width:none;min-height:44px;min-width:0}
+.abas-dir{display:flex;align-items:center;gap:8px;padding-bottom:8px;flex:none}
+.abas-dir .voltar{border:1px solid currentColor;padding:6px 10px;font:500 11px/1 var(--grotesca);letter-spacing:.12em;text-transform:uppercase;height:29px}
+.abas-dir .voltar:hover{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
+.abas-dir .copiar{height:29px}
 .abas::-webkit-scrollbar{display:none}
 .aba{--t:var(--papel);--tv:var(--papel);flex:0 0 auto;display:flex;align-items:flex-end;gap:10px;height:30px;padding:0 34px 7px 12px;border:0;cursor:pointer;
   background:var(--t);color:var(--sobre-faixa);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 100%,0 100%);
@@ -190,6 +197,27 @@ strong{font-weight:600}
 .corrida.arrastando{cursor:grabbing;scroll-snap-type:none;user-select:none;-webkit-user-select:none}
 .corrida.arrastando *{pointer-events:none}
 
+/* corrida automática (marquee): corre a 38px/s, para no cursor, arrasta */
+.marquee{overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.marquee.arrastando{cursor:grabbing}
+.marquee .trilho{display:flex;gap:var(--passo-2);width:max-content;will-change:transform}
+.marquee .trilho > *{flex:0 0 auto}
+
+/* lógica das evidências: destaque, crescimento, redução, comparação */
+.lg{display:block}
+.lg .lg-num{display:block;font-size:34px;line-height:1;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lg .lg-dif{display:inline-block;font-family:var(--mono);font-size:12px;margin-top:6px}
+.lg-barras{display:grid;gap:6px;margin:12px 0;max-width:280px}
+.lg-barra{display:grid;gap:3px}
+.lg-barra span{display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:1.2;letter-spacing:.04em}
+.lg-barra i{display:block;height:6px;background:#14141422;position:relative}
+.lg-barra i b{position:absolute;left:0;top:0;bottom:0;background:var(--bar,var(--rosa-vivo))}
+.lg-barra.de i b{opacity:.45}
+.lg.grande .lg-num{font-size:clamp(44px,5vw,72px)}
+.lg.grande .lg-barras{max-width:420px}
+.lg.grande .lg-barra span{font-size:13px}
+.lg.grande .lg-barra i{height:10px}
+
 /* ---------- tendências: cards ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:var(--passo-4) var(--passo-3)}
 .tcard{display:flex;flex-direction:column;color:var(--texto);min-width:0}
@@ -224,7 +252,7 @@ strong{font-weight:600}
 .prog-linha .quando b{display:block;font-weight:400;font-size:20px}
 .prog-linha .meio{max-width:68ch}
 .prog-linha h3{font-size:clamp(22px,2.2vw,32px);line-height:1.02;font-weight:500;letter-spacing:-.015em;text-transform:uppercase;font-stretch:90%;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-.prog-linha p{font-size:15px;line-height:1.45;margin-top:10px}
+.prog-linha p{font-size:15px;line-height:1.45;margin-top:10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .prog-linha .lado{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .prog-linha .lado .ets{justify-content:flex-end}
 
@@ -306,6 +334,8 @@ strong{font-weight:600}
 .rod-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:var(--passo-3)}
 .rod-cab h2{font-size:clamp(28px,3vw,44px);line-height:1;font-weight:500;letter-spacing:-.03em}
 .rod-cab h2 small{font-family:var(--mono);font-size:14px;font-weight:400;letter-spacing:0;margin-left:10px;color:var(--texto-suave)}
+.rod-atores{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--passo-3)}
+.rod-meta{font-family:var(--mono);font-size:11px;color:var(--texto-suave);padding:12px var(--passo-3)}
 .atores-seq{font-size:clamp(22px,2.4vw,34px);line-height:1.35;font-weight:500;letter-spacing:-.015em;max-width:72ch}
 .atores-seq a{text-decoration:none;white-space:nowrap}
 .atores-seq a:hover,.atores-seq a:focus-visible{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;outline:none}
@@ -327,9 +357,9 @@ strong{font-weight:600}
 .voltar svg{width:18px;height:10px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform var(--tempo-fecha) var(--curva-portal)}
 .voltar:hover svg{transform:translateX(-6px)}
 .det-cab{padding:var(--passo-3) var(--passo-3) var(--passo-4)}
-.det-cab .dados{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:var(--passo-4)}
+.det-cab .dados{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:var(--passo-3)}
 .det-cab.com-capa{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--passo-3);align-items:start}
-.det-cab.com-capa .dados{grid-column:1/-1;margin-bottom:0}
+.det-cab.com-capa .dados{margin-top:var(--passo-3)}
 .det-cab.com-capa .capa-link{width:200px}
 .det-titulo{font-size:clamp(38px,4.2vw,76px);line-height:.92;font-weight:500;letter-spacing:-.045em;text-wrap:balance}
 .retrato{display:block;width:180px;height:180px;object-fit:cover;filter:grayscale(1) contrast(1.05);border:1px solid var(--sobre-faixa);margin-bottom:var(--passo-3)}
@@ -526,7 +556,7 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 /* ---------- textos da interface ---------- */
 const UI = {
   pt: {
-    abas: { tendencias: "Tendências", sinais: "Sinais", evidencias: "Evidências", atos: "Atos / Artefatos", fontes: "Fontes", atores: "Atores", responsaveis: "Responsáveis" },
+    abas: { tendencias: "Tendências", sinais: "Sinais", evidencias: "Evidências", atos: "Atos / Artefatos", fontes: "Fontes", atores: "Atores", responsaveis: "Pesquisadores e estrategistas" },
     tipos: { fonte: "Fonte", ato_artefato: "Ato / Artefato", evidencia: "Evidência", sinal: "Sinal", tendencia: "Tendência", ator: "Ator", responsavel: "Responsável", tag: "Tag" },
     plural: { fonte: ["fonte", "fontes"], ato_artefato: ["Ato / Artefato", "Atos / Artefatos"], evidencia: ["evidência", "evidências"], sinal: ["sinal", "sinais"], tendencia: ["tendência", "tendências"], ator: ["ator", "atores"], responsavel: ["responsável", "responsáveis"] },
     buscar: "Buscar no acervo", limpar: "Limpar", distancia: "Distância prospectiva", todas: "Todas",
@@ -545,11 +575,12 @@ const UI = {
     atoresFonte: "Atores da fonte", atorDedicado: "Ator dedicado", correlacoes: "Correlações",
     escreveu: "Tendências que escreveu", mapeou: "Sinais que mapeou", adicionou: "Fontes que adicionou", listou: "Evidências que listou", registrou: "Atos / Artefatos que registrou",
     altTend: { sinais: "o que emerge", evidencias: "o que foi aferido", atos: "o que acontece", fontes: "onde encontramos", responsaveis: "quem documentou" },
+    antesDepois: ["antes", "depois"], diferenca: "diferença",
     tendencia: "Tendência", sinalDist: "Sinal", credito: "crédito",
     meses: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
   },
   en: {
-    abas: { tendencias: "Trends", sinais: "Signals", evidencias: "Evidence", atos: "Acts / Artifacts", fontes: "Sources", atores: "Actors", responsaveis: "Curators" },
+    abas: { tendencias: "Trends", sinais: "Signals", evidencias: "Evidence", atos: "Acts / Artifacts", fontes: "Sources", atores: "Actors", responsaveis: "Researchers and strategists" },
     tipos: { fonte: "Source", ato_artefato: "Act / Artifact", evidencia: "Evidence", sinal: "Signal", tendencia: "Trend", ator: "Actor", responsavel: "Curator", tag: "Tag" },
     plural: { fonte: ["source", "sources"], ato_artefato: ["Act / Artifact", "Acts / Artifacts"], evidencia: ["evidence", "evidence"], sinal: ["signal", "signals"], tendencia: ["trend", "trends"], ator: ["actor", "actors"], responsavel: ["curator", "curators"] },
     buscar: "Search the archive", limpar: "Clear", distancia: "Prospective distance", todas: "All",
@@ -568,6 +599,7 @@ const UI = {
     atoresFonte: "Source actors", atorDedicado: "Dedicated actor", correlacoes: "Correlations",
     escreveu: "Trends written", mapeou: "Signals mapped", adicionou: "Sources added", listou: "Evidence listed", registrou: "Acts / Artifacts recorded",
     altTend: { sinais: "what emerges", evidencias: "what was measured", atos: "what is happening", fontes: "where we found it", responsaveis: "who documented it" },
+    antesDepois: ["before", "after"], diferenca: "difference",
     tendencia: "Trend", sinalDist: "Signal", credito: "credit",
     meses: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
   }
@@ -753,23 +785,41 @@ function tituloDe(b) {
   return ts(d.titulo) || b.id;
 }
 
-/* ---------- destaque numérico: campo `destaque` ou leitura da lógica ---------- */
-function destaque(b) {
-  const manual = ts(b.dados?.destaque);
-  const s = ts(b.dados?.logica);
-  const pcts = [...s.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)].map(m => parseFloat(m[1].replace(",", ".")));
-  if (manual) return { rot: manual, barras: pcts.slice(0, 2) };
-  if (!s) return null;
-  const PP = "(?:pontos percentuais|percentage points|p\\.\\s?p\\.)";
-  const faixa = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:até|a|to|-|–)\\s*(\\d+(?:[.,]\\d+)?)\\s*${PP}`, "i").exec(s);
-  const pp = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${PP}`, "i").exec(s);
-  let rot;
-  if (faixa) rot = `${faixa[1]}–${faixa[2]} p.p.`;
-  else if (pp) rot = `${pp[1]} p.p.`;
-  else if (pcts.length >= 2) rot = `${pcts[0]}→${pcts[1]}%`;
-  else if (pcts.length === 1) rot = `${pcts[0]}%`;
-  else return null;
-  return { rot, barras: pcts.slice(0, 2) };
+/* ---------- lógica das evidências ----------
+   logica_tipo: livre | destaque | crescimento | reducao | comparacao (ausente = livre)
+   logica_dados:
+     destaque               { destaque: Texto }
+     crescimento | reducao  { unidade, de: {valor, rotulo?: Texto}, para: {valor, rotulo?: Texto} }
+     comparacao             { unidade, itens: [{valor, rotulo: Texto}] (2 a 4) }
+   Barras só quando os valores dividem a mesma unidade; em % a escala é 0–100, nas outras, o maior valor. */
+const num = v => typeof v === "number" ? v : parseFloat(String(v ?? "").replace(",", "."));
+const fmt = v => { const n = num(v); return isFinite(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", lang === "pt" ? "," : ".")) : ""; };
+function difUnidade(u) { return u === "%" ? " p.p." : u ? " " + u : ""; }
+function logicaInfo(b) {
+  const d = b.dados || {}, tipo = d.logica_tipo || "livre", L = d.logica_dados || {}, u = L.unidade || "";
+  const sufixo = u === "%" ? "%" : u ? " " + u : "";
+  if (tipo === "destaque") { const t = ts(L.destaque); return t ? { tipo, rot: t, barras: [] } : null; }
+  if ((tipo === "crescimento" || tipo === "reducao") && L.de && L.para) {
+    const de = num(L.de.valor), pa = num(L.para.valor); if (!isFinite(de) || !isFinite(pa)) return null;
+    const dif = pa - de;
+    return { tipo, rot: `${fmt(de)}→${fmt(pa)}${sufixo}`, dif: `${dif >= 0 ? "+" : "−"}${fmt(Math.abs(dif))}${difUnidade(u)}`,
+      barras: [{ v: de, r: ts(L.de.rotulo) || T().antesDepois[0], de: true }, { v: pa, r: ts(L.para.rotulo) || T().antesDepois[1] }], u };
+  }
+  if (tipo === "comparacao" && Array.isArray(L.itens) && L.itens.length >= 2) {
+    const it = L.itens.map(x => ({ v: num(x.valor), r: ts(x.rotulo) })).filter(x => isFinite(x.v));
+    if (it.length < 2) return null;
+    const rot = it.length === 2 ? `${fmt(Math.abs(it[0].v - it[1].v))}${difUnidade(u)}` : it.map(x => fmt(x.v)).join(" · ") + sufixo;
+    return { tipo, rot, dif: it.length === 2 ? `${T().diferenca}` : "", barras: it, u };
+  }
+  return null;
+}
+const rotuloLogica = b => logicaInfo(b)?.rot || "";
+function logicaHTML(b, grande = false) {
+  const info = logicaInfo(b); if (!info) return "";
+  const max = info.u === "%" ? 100 : Math.max(...info.barras.map(x => Math.abs(x.v)), 1);
+  const sufixo = info.u === "%" ? "%" : info.u ? " " + info.u : "";
+  return `<span class="lg${grande ? " grande" : ""}"><span class="lg-num">${esc(info.rot)}</span>${info.dif ? `<span class="lg-dif">${esc(info.dif)}</span>` : ""}
+    ${info.barras.length ? `<span class="lg-barras">${info.barras.map(x => `<span class="lg-barra${x.de ? " de" : ""}"><span><span>${esc(x.r)}</span><span>${esc(fmt(x.v) + sufixo)}</span></span><i><b style="width:${Math.max(2, Math.min(100, Math.abs(x.v) / max * 100))}%"></b></i></span>`).join("")}</span>` : ""}</span>`;
 }
 
 /* ---------- peças pequenas ---------- */
@@ -848,7 +898,7 @@ function miniHTML(cod) {
   if (b.tipo === "sinal") ets = etDist(d.distancia) + refs(d, "steep").map(etSteep).join("");
   if (b.tipo === "ato_artefato") ets = refs(d, "subtipos").map(etSub).join("");
   if (b.tipo === "fonte") ets = `<span class="et">${esc(lista("tipo_fonte", d.tipo_fonte))}</span><span class="et cod">${esc(dominio(d.url))}</span>`;
-  if (b.tipo === "evidencia") { const dx = destaque(b); if (dx) extra = `<span class="dx">${esc(dx.rot)}</span>`; }
+  if (b.tipo === "evidencia") { const dx = rotuloLogica(b); if (dx) extra = `<span class="dx">${esc(dx)}</span>`; }
   const resumo = b.tipo === "fonte" ? refs(d, "atores").map(a => idx.get(a)?.dados.nome).filter(Boolean).join(", ") : primeiro(d.descricao);
   return `<a class="mbloco" href="#${esc(cod)}" style="--c:${css(c)}">
     <span class="topo-mini"><span class="mono">${esc(cod)}</span><span class="versal">${esc(T().tipos[b.tipo])}</span></span>
@@ -939,22 +989,18 @@ function moldura() {
   const t = T();
   const ult = [...idx.values()].map(b => b.atualizado || "").sort().pop();
   $("#app").innerHTML = `
-  <header class="topo">
-    <span class="topo-meta">${idx.size} ${esc(t.blocos)}${ult ? ` · ${esc(t.atualizado)} ${esc(data(ult))}` : ""}</span>
-    <div class="topo-dir">
-      <label class="busca"><span class="versal">${esc(t.buscar)}</span>
-        <span class="busca-campo"><input type="search" id="busca" autocomplete="off" value="${esc(busca)}"><button type="button" id="limpar" aria-label="${esc(t.limpar)}">×</button></span></label>
-      <div class="sel versal" role="group" aria-label="Idioma">
-        <button type="button" data-lang="pt" aria-pressed="${lang === "pt"}">PT${CIRC}</button>
-        <button type="button" data-lang="en" aria-pressed="${lang === "en"}">EN${CIRC}</button>
-      </div>
-    </div>
-  </header>
   <div id="cartaz"></div>
-  <div class="abas" role="tablist">${Object.keys(ABA_TIPO).map(k => {
-    const tipo = ABA_TIPO[k], [c, cv, escura] = COR_TIPO[tipo];
-    return `<button class="aba${escura ? " escura" : ""}" role="tab" data-aba="${k}" style="--t:${css(c)};--tv:${css(cv)}" aria-selected="false">${esc(t.abas[k])} <span class="n">${doTipo(tipo).length}</span></button>`;
-  }).join("")}</div>
+  <div class="botoes" id="botoes">
+    <label class="busca"><span class="busca-campo"><input type="search" id="busca" autocomplete="off" placeholder="${esc(t.buscar)}" aria-label="${esc(t.buscar)}" value="${esc(busca)}"><button type="button" id="limpar" aria-label="${esc(t.limpar)}">×</button></span></label>
+    ${idiomaHTML()}
+  </div>
+  <div class="abas-linha" id="abas-linha">
+    <div class="abas" role="tablist">${Object.keys(ABA_TIPO).map(k => {
+      const tipo = ABA_TIPO[k], [c, cv, escura] = COR_TIPO[tipo];
+      return `<button class="aba${escura ? " escura" : ""}" role="tab" data-aba="${k}" style="--t:${css(c)};--tv:${css(cv)}" aria-selected="false">${esc(t.abas[k])} <span class="n">${doTipo(tipo).length}</span></button>`;
+    }).join("")}</div>
+    <div class="abas-dir" id="abas-dir"></div>
+  </div>
   <div id="lista">
     <div class="barra" id="barra"><div class="filtro" id="filtro-dist"></div><span class="contagem" id="contagem"></span></div>
     <div class="tags-linha" id="tags"></div>
@@ -965,12 +1011,15 @@ function moldura() {
   <div class="feixe" aria-hidden="true">
     <i style="background:var(--rosa-vivo)"></i><i style="background:var(--ouro-vivo)"></i><i style="background:var(--turquesa)"></i>
     <i style="background:var(--violeta-vivo)"></i><i style="background:var(--rosa)"></i><i style="background:var(--cobalto-vivo)"></i>
-  </div>`;
-  $$("[data-lang]").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; document.documentElement.lang = lang === "en" ? "en" : "pt-BR"; atualizarURL(); moldura(); rota(); }));
+  </div>
+  <p class="rod-meta">${idx.size} ${esc(t.blocos)}${ult ? ` · ${esc(t.atualizado)} ${esc(data(ult))}` : ""}</p>`;
+  if (!$("#app").dataset.ligado) $("#app").dataset.ligado = "1", $("#app").addEventListener("click", e => {
+    const bl = e.target.closest("[data-lang]"); if (!bl) return;
+    lang = bl.dataset.lang; document.documentElement.lang = lang === "en" ? "en" : "pt-BR"; atualizarURL(); moldura(); rota(false);
+  });
   $$(".aba").forEach(b => b.addEventListener("click", () => { busca = ""; $("#busca").value = ""; irPara(b.dataset.aba); }));
   $("#busca").addEventListener("input", e => {
     busca = e.target.value;
-    if (!$("#detalhe").hidden) { atualizarURL(ultima); mostrarLista(); }
     desenharCartaz(); desenharLista();
   });
   $("#limpar").addEventListener("click", () => { busca = ""; $("#busca").value = ""; desenharCartaz(); desenharLista(); $("#busca").focus(); });
@@ -978,7 +1027,7 @@ function moldura() {
 }
 function desenharCartaz() {
   const alvo = $("#cartaz");
-  const mostrar = !busca.trim() && $("#detalhe").hidden;
+  const mostrar = !busca.trim() && $("#detalhe").hidden && aba === "tendencias";
   if (!mostrar) { alvo.innerHTML = ""; return; }
   const ultimas = recentes("tendencia").slice(0, 3);
   alvo.innerHTML = cartazHTML(ultimas);
@@ -999,9 +1048,9 @@ function desenharRodape() {
       <div class="rod-cab"><h2>${esc(t.abas.responsaveis)}<small>${resp.length}</small></h2></div>
       <div class="corrida">${resp.map(b => pessoaHTML(b.id)).join("")}</div>
     </section>
-    <section class="rod-sec">
-      <div class="rod-cab"><h2>${esc(t.abas.atores)}<small>${atores.length}</small></h2><a class="botao" href="#atores">${esc(t.lerTodas)}${SETA}</a></div>
+    <section class="rod-sec rod-atores" aria-label="${esc(t.abas.atores)}">
       <p class="atores-seq">${atores.map(b => `<a href="#${esc(b.id)}">${esc(b.dados.nome)}</a>`).join(`<span class="ponto" aria-hidden="true"></span> `)}</p>
+      <a class="botao" href="#atores">${esc(t.lerTodas)}${SETA}</a>
     </section>`;
   ligarCorridas($("#rodape"));
 }
@@ -1017,6 +1066,46 @@ function ligarCorridas(raiz) {
   });
 }
 
+// corrida automática: 38px/s, para com o cursor, arrasta com inércia
+const marquees = new Set();
+function ligarMarquees(raiz) {
+  const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $$(".marquee", raiz).forEach(el => {
+    const tr = $(".trilho", el); if (!tr || el.dataset.ligado) return; el.dataset.ligado = "1";
+    const orig = [...tr.children];
+    if (!orig.length) return;
+    const larguraSet = () => tr.scrollWidth / (tr.children.length / orig.length);
+    // repete o conjunto até cobrir duas larguras da caixa
+    let guarda = 0;
+    while (tr.scrollWidth < el.clientWidth * 2 + 400 && guarda++ < 20) orig.forEach(n => { const c = n.cloneNode(true); c.setAttribute("aria-hidden", "true"); c.tabIndex = -1; tr.appendChild(c); });
+    const set = tr.scrollWidth / (tr.children.length / orig.length) * 1;
+    const passo = orig.reduce((a, n) => a + n.getBoundingClientRect().width, 0) + orig.length * parseFloat(getComputedStyle(tr).columnGap || 16);
+    const m = { el, tr, x: 0, v: 0, sobre: false, arr: false, moveu: false, passo: passo || set };
+    el.addEventListener("pointerenter", () => m.sobre = true);
+    el.addEventListener("pointerleave", () => m.sobre = false);
+    let x0 = 0, px = 0, ult = 0;
+    el.addEventListener("pointerdown", e => { if (e.button) return; m.arr = true; m.moveu = false; x0 = px = e.clientX; ult = performance.now(); });
+    window.addEventListener("pointermove", e => { if (!m.arr) return; const dx = e.clientX - px, agora = performance.now(); if (Math.abs(e.clientX - x0) > 4) { m.moveu = true; el.classList.add("arrastando"); } m.x += dx; m.v = dx / Math.max(1, agora - ult) * 16; px = e.clientX; ult = agora; });
+    const solta = () => { m.arr = false; el.classList.remove("arrastando"); };
+    window.addEventListener("pointerup", solta); window.addEventListener("pointercancel", solta);
+    el.addEventListener("click", e => { if (m.moveu) { e.preventDefault(); e.stopPropagation(); m.moveu = false; } }, true);
+    if (parado) return;
+    marquees.add(m);
+  });
+  if (!parado && marquees.size && !ligarMarquees.rodando) { ligarMarquees.rodando = true; let t0 = performance.now(); const quadro = agora => {
+    const dt = Math.min(64, agora - t0); t0 = agora;
+    for (const m of marquees) {
+      if (!m.el.isConnected) { marquees.delete(m); continue; }
+      if (!m.arr) { if (Math.abs(m.v) > .05) { m.x += m.v; m.v *= .94; } else if (!m.sobre) m.x -= 38 * dt / 1000; }
+      if (m.x <= -m.passo) m.x += m.passo; if (m.x > 0) m.x -= m.passo;
+      m.tr.style.transform = `translateX(${m.x}px)`;
+    }
+    requestAnimationFrame(quadro);
+  }; requestAnimationFrame(quadro); }
+}
+
+function rolarAbas() { const el = $("#abas-linha"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "auto" }); }
+
 function atualizarURL(hash) {
   const p = new URLSearchParams(location.search);
   if (lang === "en") p.set("lang", "en"); else p.delete("lang");
@@ -1024,13 +1113,13 @@ function atualizarURL(hash) {
   history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + (hash !== undefined ? (hash ? "#" + hash : "") : location.hash));
 }
 function irPara(hash) { atualizarURL(hash); rota(); }
-function mostrarLista() { $("#rodape").hidden = false; $("#lista").hidden = false; $("#detalhe").hidden = true; $("#detalhe").innerHTML = ""; $(".abas").hidden = false; }
+function mostrarLista() { $("#lista").hidden = false; $("#detalhe").hidden = true; $("#detalhe").innerHTML = ""; $("#botoes").hidden = false; $("#abas-dir").innerHTML = ""; }
 
 /* ---------- busca ---------- */
 const normal = s => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 function textoBusca(b) {
   const d = b.dados || {};
-  const partes = [b.id, d.nome, d.titulo, d.descricao, d.logica, d.comentarios, d.cargo, d.url, d.destaque].map(v => typeof v === "string" ? v : v ? `${v.pt || ""} ${v.en || ""}` : "");
+  const partes = [b.id, d.nome, d.titulo, d.descricao, d.logica, d.comentarios, d.cargo, d.url, d.logica_dados?.destaque].map(v => typeof v === "string" ? v : v ? `${v.pt || ""} ${v.en || ""}` : "");
   refs(d, "tags").forEach(t => { const tb = idx.get(t); if (tb) partes.push(ts(tb.dados.nome)); });
   refs(d, "subtipos").forEach(s => partes.push(lista("subtipo_aat", s)));
   if (d.tipo_fonte) partes.push(lista("tipo_fonte", d.tipo_fonte));
@@ -1077,6 +1166,7 @@ function desenharLista() {
   const fn = { tendencias: vTendencias, sinais: vSinais, evidencias: vEvidencias, atos: vAtos, fontes: vFontes, atores: vAtores, responsaveis: vResponsaveis }[aba];
   painel.innerHTML = fn(itens);
   ligarCorridas(painel);
+  ligarMarquees(painel);
   animar(painel);
 }
 function animar(el) { el.classList.remove("entra"); void el.offsetWidth; el.classList.add("entra"); $$(".entra > *", el).forEach((x, i) => x.style.setProperty("--i", i)); }
@@ -1096,7 +1186,7 @@ function vTendencias(itens) {
       <div class="tcard-corpo">
         <div class="meta2"><span>${esc(data(b.criado))}</span><span>${resp.map(r => `<a href="#${esc(r)}">${esc(idx.get(r).dados.nome)}</a>`).join(", ")}</span></div>
         <h2><a href="#${esc(b.id)}">${esc(ts(d.titulo))}</a></h2>
-        ${sinais.length ? `<div class="corrida sinais-corrida">${sinais.map(miniSinal).join("")}</div>` : ""}
+        ${sinais.length ? `<div class="marquee sinais-corrida"><div class="trilho">${sinais.map(miniSinal).join("")}</div></div>` : ""}
       </div>
       <a class="tcard-ler" href="#${esc(b.id)}"><span>${esc(t.ler)}</span>${SETA}</a>
     </article>`;
@@ -1117,7 +1207,7 @@ function vEvidencias(itens) {
   const t = T(), tons = ["rosa-vivo", "rosa-tipo", "rosa", "ouro-vivo", "ouro"];
   return `<div><div class="tab-cab"><span>${esc(t.tipos.evidencia)}</span><span>${esc(t.subtipos)}</span><span>${esc(t.logica)}</span><span>${esc(t.descricao)}</span></div>
   ${itens.slice().reverse().map((b, i) => {
-    const d = b.dados, dx = destaque(b), st = steepDe(b)[0];
+    const d = b.dados, st = steepDe(b)[0];
     const bar = st && STEEP[st] ? STEEP[st].tv : tons[i % tons.length];
     const arts = antes(b.id, "carrega");
     const subs = [...new Set(arts.flatMap(a => refs(idx.get(a).dados, "subtipos")))];
@@ -1126,7 +1216,7 @@ function vEvidencias(itens) {
       <span><span class="cod">${esc(b.id)}</span><h3>${esc(ts(d.titulo))}</h3>
         ${arts.map(a => `<span class="ligado">${esc(tituloDe(idx.get(a)))}<span class="mono">${esc(a)}</span></span>`).join("")}</span>
       <span>${nats.length ? `<span class="natureza">${esc(nats.join(" · "))}</span>` : ""}<span class="ets">${subs.map(etSub).join("")}</span></span>
-      <span>${dx ? `<span class="destaque">${esc(dx.rot)}</span>${dx.barras.length ? `<span class="barras">${dx.barras.map(v => `<i><b style="width:${Math.min(100, v)}%"></b></i>`).join("")}</span>` : ""}` : ""}<span class="txt">${esc(ts(d.logica))}</span></span>
+      <span>${logicaHTML(b)}<span class="txt" style="margin-top:10px">${esc(ts(d.logica))}</span></span>
       <span><span class="txt corta">${esc(ts(d.descricao))}</span></span>
     </a>`;
   }).join("")}</div>`;
@@ -1148,8 +1238,8 @@ function vAtos(itens) {
         <span class="mono">${esc(b.id)}</span>
         <span><b>${esc(ts(d.titulo))}</b><span class="ets">${refs(d, "subtipos").map(etSub).join("")}</span></span>
         <dl class="lig">
-          ${fs.length ? `<dt>${esc(t.fonteLink)}</dt><dd>${fs.map(f => `${esc(dominio(idx.get(f).dados.url))} <span class="mono">${esc(f)}</span>`).join("<br>")}</dd>` : ""}
-          ${atFonte.length ? `<dt>${esc(t.atoresFonte)}</dt><dd>${esc(atFonte.map(a => idx.get(a).dados.nome).join(" · "))}</dd>` : ""}
+          ${fs.length ? `<dd>${fs.map(f => `${esc(dominio(idx.get(f).dados.url))} <span class="mono">${esc(f)}</span>`).join("<br>")}</dd>` : ""}
+          ${atFonte.length ? `<dd style="margin-top:6px">${esc(atFonte.map(a => idx.get(a).dados.nome).join(" · "))}</dd>` : ""}
           ${atProprio.length ? `<dt>${esc(t.atorDedicado)}</dt><dd>${esc(atProprio.map(a => idx.get(a).dados.nome).join(" · "))}</dd>` : ""}
         </dl>
         <span class="n" title="${esc(plural("evidencia", ne))}">${ne}</span></a>`;
@@ -1215,14 +1305,15 @@ function conexoes(b) {
 }
 function conexoesHTML(b) {
   return conexoes(b).filter(x => x[2].length).map(([rot, sentido, cods]) => `
-    <section class="dir-sec"><div class="dir-cab"><span class="versal">${esc(rot)}<small>${cods.length}</small></span>${sentido ? `<span class="sentido">${esc(sentido)}</span>` : ""}</div>
+    <section class="dir-sec"><div class="dir-cab"><span class="versal">${esc(rot)}<small>${cods.length}</small></span></div>
     <div class="conex">${cods.map(miniHTML).join("")}</div></section>`).join("");
 }
 function cadeiaHTML(cod) {
   return `<section class="dir-sec"><div class="dir-cab"><span class="versal">${esc(T().cadeia)}</span><span class="mono" style="font-size:14px;color:var(--ouro-vivo)">${esc(cod)}</span></div><div class="cadeia" id="cadeia"></div></section>
     <section class="dir-sec" style="border-bottom:0"><div class="dir-cab"><span class="versal">${esc(T().relacoes)}</span></div><ul class="rels">${relacoesHTML(cod)}</ul></section>`;
 }
-const topoDetalhe = () => `<a class="voltar versal" href="#${esc(ultima)}">${SETA_ESQ}${esc(T().voltar)}</a><button class="copiar" type="button" data-copiar>${esc(T().copiar)}</button>`;
+const idiomaHTML = () => `<div class="sel idioma" role="group" aria-label="Idioma"><button type="button" data-lang="pt" aria-pressed="${lang === "pt"}">PT${CIRC}</button><button type="button" data-lang="en" aria-pressed="${lang === "en"}">EN${CIRC}</button></div>`;
+const topoDetalhe = () => `${idiomaHTML()}<a class="voltar" href="#${esc(ultima)}">${SETA_ESQ}${esc(T().voltar)}</a><button class="copiar" type="button" data-copiar>${esc(T().copiar)}</button>`;
 
 function detalhe(cod) {
   const b = idx.get(cod), t = T(), alvo = $("#detalhe");
@@ -1231,18 +1322,16 @@ function detalhe(cod) {
   if (b.tipo === "tendencia") { detalheTendencia(b); return; }
   const d = b.dados || {}, [c] = corDe(b), titulo = tituloDe(b);
   const resp = refs(d, "responsaveis").filter(r => idx.has(r));
+  const dados_ = `<div class="dados"><span class="versal">${esc(t.tipos[b.tipo] || b.tipo)}</span><button class="link-codigo" type="button" data-copiar>${esc(cod)}</button></div>`;
   const cab = b.tipo === "fonte"
-    ? `<div class="det-cab com-capa"><div class="dados"><span class="versal">${esc(t.tipos[b.tipo])}</span><button class="link-codigo" type="button" data-copiar>${esc(cod)}</button></div>
-        <a class="capa-link" href="${esc(d.url || "#" + cod)}" target="_blank" rel="noopener">${capaHTML(b)}</a><h1 class="det-titulo">${esc(titulo)}</h1></div>`
-    : `<div class="det-cab"><div class="dados"><span class="versal">${esc(t.tipos[b.tipo] || b.tipo)}</span><button class="link-codigo" type="button" data-copiar>${esc(cod)}</button></div>
-        ${b.tipo === "responsavel" && d.imagem_url ? `<img class="retrato" src="${esc(d.imagem_url)}" alt="">` : ""}<h1 class="det-titulo">${esc(titulo)}</h1>${b.tipo === "responsavel" ? `<p class="comentario" style="margin-top:var(--passo-3)">${esc(ts(d.cargo))}</p>` : ""}</div>`;
-  const ficha = fichaDe(b), dx = b.tipo === "evidencia" ? destaque(b) : null;
+    ? `<div class="det-cab com-capa"><a class="capa-link" href="${esc(d.url || "#" + cod)}" target="_blank" rel="noopener">${capaHTML(b)}</a><div><h1 class="det-titulo">${esc(titulo)}</h1>${dados_}</div></div>`
+    : `<div class="det-cab">${b.tipo === "responsavel" && d.imagem_url ? `<img class="retrato" src="${esc(d.imagem_url)}" alt="">` : ""}<h1 class="det-titulo">${esc(titulo)}</h1>${b.tipo === "responsavel" ? `<p class="comentario" style="margin-top:var(--passo-2)">${esc(ts(d.cargo))}</p>` : ""}${dados_}</div>`;
+  const ficha = fichaDe(b), lg = b.tipo === "evidencia" ? logicaHTML(b, true) : "";
   alvo.innerHTML = `<div class="det">
     <section class="det-esq${c === "rosa" ? " fundo-rosa" : ""}" style="--c:${css(c)}">
-      <div class="det-topo">${topoDetalhe()}</div>
       ${cab}
       ${d.descricao ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.descricao)}</span></div>${paragrafos(d.descricao)}</div>` : ""}
-      ${d.logica ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.logica)}</span>${dx ? `<span class="destaque">${esc(dx.rot)}</span>` : ""}</div>${paragrafos(d.logica, "logica")}</div>` : ""}
+      ${d.logica || lg ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.logica)}</span></div>${lg ? `<div style="margin-bottom:var(--passo-3)">${lg}</div>` : ""}${paragrafos(d.logica, "logica")}</div>` : ""}
       ${ficha ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.ficha)}</span></div><dl class="ficha">${ficha}</dl></div>` : ""}
       ${ts(d.comentarios) ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.comentarios)}</span></div>${paragrafos(d.comentarios, "comentario")}</div>` : ""}
       ${b.tipo === "fonte" && d.url ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.fonteLink)}</span></div><ol class="fontes-lista"><li><a href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(dominio(d.url))}</span>${SETA_DIR}</a></li></ol></div>` : ""}
@@ -1264,12 +1353,11 @@ function detalheTendencia(b) {
   const forca = (n, rot, par, ancora) => `<a class="forca" data-par="${par}" href="#secao-${ancora}" data-ancora="${ancora}"><span class="versal">${esc(rot)}</span><span class="n">${n}</span></a>`;
   const tons = ["rosa-vivo", "rosa-tipo", "ouro-vivo", "turquesa-vivo", "violeta-vivo"];
   const evLinha = (e, i) => {
-    const eb = idx.get(e), dx = destaque(eb), st = steepDe(eb)[0], bar = st && STEEP[st] ? STEEP[st].tv : tons[i % tons.length];
-    return `<a class="ev-l" href="#${esc(e)}"><span class="dxb${bar === "rosa-tipo" || bar === "cobalto-vivo" ? " escura" : ""}" style="--bar:${css(bar)}">${esc(dx ? dx.rot : e)}</span><span><span class="ev-t">${esc(tituloDe(eb))}</span><span class="mono">${esc(e)}</span></span></a>`;
+    const eb = idx.get(e), dx = rotuloLogica(eb), st = steepDe(eb)[0], bar = st && STEEP[st] ? STEEP[st].tv : tons[i % tons.length];
+    return `<a class="ev-l" href="#${esc(e)}"><span class="dxb${bar === "rosa-tipo" || bar === "cobalto-vivo" ? " escura" : ""}" style="--bar:${css(bar)}">${esc(dx || e)}</span><span><span class="ev-t">${esc(tituloDe(eb))}</span><span class="mono">${esc(e)}</span></span></a>`;
   };
   const momento = (id, cor, titulo, alt, corpo) => `<section class="momento" id="secao-${id}" style="--c:${css(cor)}"><div class="momento-cab"><h2>${esc(titulo)}</h2><span class="alt">${esc(alt)}</span></div><div class="momento-corpo">${corpo}</div></section>`;
   alvo.innerHTML = `<article class="tn">
-    <div class="tn-topo">${topoDetalhe()}</div>
     ${cartazHTML([b], true)}
     <div class="tn-corpo">
       <div class="tn-texto">${paragrafos(d.descricao)}${ts(d.comentarios) ? `<div class="comentarios">${paragrafos(d.comentarios, "comentario")}</div>` : ""}</div>
@@ -1347,20 +1435,21 @@ function ligarCopiar(raiz) {
 }
 
 /* ---------- rota ---------- */
-function rota() {
+// rolar: true = navegação (vai ao topo; na aba Tendências, até as abas); false = só redesenha
+function rota(rolar = true) {
   const h = decodeURIComponent(location.hash.slice(1));
   const tagM = /^tag\/([A-Z]{3}-\d{4})$/.exec(h);
   const cod = tagM ? tagM[1] : /^[A-Z]{3}-\d{4}$/.test(h) ? h : null;
   fiosAtual = null;
   if (cod) {
     const b = idx.get(cod);
-    $("#lista").hidden = true; $("#detalhe").hidden = false;
-    $(".abas").hidden = b?.tipo === "tendencia";
-    $("#rodape").hidden = b?.tipo === "tendencia";   // a tendência já mostra suas fontes e responsáveis
+    $("#lista").hidden = true; $("#detalhe").hidden = false; $("#botoes").hidden = true;
     $("#cartaz").innerHTML = "";
+    $("#abas-dir").innerHTML = topoDetalhe();
+    ligarCopiar($("#abas-dir"));
     marcarAba(b ? Object.keys(ABA_TIPO).find(k => ABA_TIPO[k] === b.tipo) : null);
     detalhe(cod);
-    window.scrollTo({ top: 0 });
+    if (rolar) window.scrollTo({ top: 0 });
     return;
   }
   aba = LISTA_TIPO[h] ? h : "tendencias";
@@ -1368,11 +1457,12 @@ function rota() {
   document.title = `${T().abas[aba]} · Acervo-Ateliê · gira.`;
   mostrarLista();
   desenharCartaz(); desenharTags(); desenharLista();
+  if (rolar) { if (aba === "tendencias" && h) rolarAbas(); else window.scrollTo({ top: 0 }); }
 }
 function marcarAba(k) { $$(".aba").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === k))); }
 
-window.addEventListener("hashchange", () => { atualizarURL(); rota(); });
-carregar().then(pkg => { preparar(pkg); document.documentElement.lang = lang === "en" ? "en" : "pt-BR"; moldura(); rota(); })
+window.addEventListener("hashchange", () => { atualizarURL(); rota(true); });
+carregar().then(pkg => { preparar(pkg); document.documentElement.lang = lang === "en" ? "en" : "pt-BR"; moldura(); rota(false); if (location.hash && location.hash !== "#tendencias") window.scrollTo({ top: 0 }); })
   .catch(() => { $("#app").innerHTML = `<p class="vazio" style="padding:var(--passo-4) var(--passo-3)">${esc(T().nada)}</p>`; });
 })();
 </script>
