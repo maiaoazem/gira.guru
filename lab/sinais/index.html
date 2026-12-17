@@ -234,6 +234,8 @@ strong{font-weight:600}
 .lg-barra i{display:block;height:6px;background:#14141422;position:relative}
 .lg-barra i b{position:absolute;left:0;top:0;bottom:0;background:var(--bar,var(--rosa-vivo))}
 .lg-barra.de i b{opacity:.45}
+.lg-barra i.div::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:currentColor;opacity:.6}
+.lg-barra i.div b{left:auto}
 .lg.grande .lg-num{font-size:clamp(44px,5vw,72px)}
 .lg.grande .lg-barras{max-width:420px}
 .lg.grande .lg-barra span{font-size:13px}
@@ -860,24 +862,31 @@ function logicaInfo(b) {
   if ((tipo === "crescimento" || tipo === "reducao") && L.de && L.para) {
     const de = num(L.de.valor), pa = num(L.para.valor); if (!isFinite(de) || !isFinite(pa)) return null;
     const dif = pa - de;
-    return { tipo, rot: `${fmt(de)}→${fmt(pa)}${sufixo}`, dif: `${dif >= 0 ? "+" : "−"}${fmt(Math.abs(dif))}${difUnidade(u)}`,
+    return { tipo, rot: ts(L.destaque) || `${fmt(de)}→${fmt(pa)}${sufixo}`, dif: `${dif >= 0 ? "+" : "−"}${fmt(Math.abs(dif))}${difUnidade(u)}`,
       barras: [{ v: de, r: ts(L.de.rotulo) || T().antesDepois[0], de: true }, { v: pa, r: ts(L.para.rotulo) || T().antesDepois[1] }], u };
   }
   if (tipo === "comparacao" && Array.isArray(L.itens) && L.itens.length >= 2) {
     const it = L.itens.map(x => ({ v: num(x.valor), r: ts(x.rotulo) })).filter(x => isFinite(x.v));
     if (it.length < 2) return null;
-    const rot = it.length === 2 ? `${fmt(Math.abs(it[0].v - it[1].v))}${difUnidade(u)}` : it.map(x => fmt(x.v)).join(" · ") + sufixo;
-    return { tipo, rot, dif: it.length === 2 ? `${T().diferenca}` : "", barras: it, u };
+    const sinal = it.some(x => x.v < 0), sg = v => (sinal && v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
+    const rot = ts(L.destaque) || (it.length === 2 && !sinal ? `${fmt(Math.abs(it[0].v - it[1].v))}${difUnidade(u)}` : it.map(x => sg(x.v)).join(" · ") + sufixo);
+    return { tipo, rot, dif: it.length === 2 && !sinal && !ts(L.destaque) ? `${T().diferenca}` : "", barras: it, u, sinal };
   }
   return null;
 }
 const rotuloLogica = b => logicaInfo(b)?.rot || "";
 function logicaHTML(b, grande = false) {
   const info = logicaInfo(b); if (!info) return "";
-  const max = info.u === "%" ? 100 : Math.max(...info.barras.map(x => Math.abs(x.v)), 1);
+  const maxAbs = Math.max(...info.barras.map(x => Math.abs(x.v)), 1);
+  const max = info.u === "%" && !info.sinal ? 100 : maxAbs;
   const sufixo = info.u === "%" ? "%" : info.u ? " " + info.u : "";
+  // valores negativos: barras divergentes a partir do zero (centro)
+  const barra = x => info.sinal
+    ? `<i class="div"><b style="${x.v < 0 ? "right:50%" : "left:50%"};width:${x.v === 0 ? 0 : Math.max(1, Math.abs(x.v) / maxAbs * 50)}%"></b></i>`
+    : `<i><b style="width:${Math.max(2, Math.min(100, Math.abs(x.v) / max * 100))}%"></b></i>`;
+  const val = x => (info.sinal && x.v > 0 ? "+" : x.v < 0 ? "−" : "") + fmt(Math.abs(x.v)) + sufixo;
   return `<span class="lg${grande ? " grande" : ""}"><span class="lg-num">${esc(info.rot)}</span>${info.dif ? `<span class="lg-dif">${esc(info.dif)}</span>` : ""}
-    ${info.barras.length ? `<span class="lg-barras">${info.barras.map(x => `<span class="lg-barra${x.de ? " de" : ""}"><span><span>${esc(x.r)}</span><span>${esc(fmt(x.v) + sufixo)}</span></span><i><b style="width:${Math.max(2, Math.min(100, Math.abs(x.v) / max * 100))}%"></b></i></span>`).join("")}</span>` : ""}</span>`;
+    ${info.barras.length ? `<span class="lg-barras">${info.barras.map(x => `<span class="lg-barra${x.de ? " de" : ""}"><span><span>${esc(x.r)}</span><span>${esc(val(x))}</span></span>${barra(x)}</span>`).join("")}</span>` : ""}</span>`;
 }
 
 /* ---------- peças pequenas ---------- */

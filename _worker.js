@@ -764,6 +764,8 @@ function snValidar(tipo, entrada, existe) {
       if (Array.isArray(L.itens)) L.itens.forEach(i => { if (i.rotulo) i.rotulo = snTexto(i.rotulo); i.valor = Number(i.valor); });
       if (L.de) L.de.valor = Number(L.de.valor); if (L.para) L.para.valor = Number(L.para.valor);
       if (L.destaque) L.destaque = snTexto(L.destaque);
+      // unidade é só a unidade (%, p.p., ataques/mês): números digitados ali saem
+      if (L.unidade != null) L.unidade = String(L.unidade).replace(/[-+−]?\d+(?:[.,]\d+)?/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
     }
   }
   if (tipo === 'imagem' && d.fonte_url && !snUrlOk(d.fonte_url)) erros.push('fonte_url inválida');
@@ -856,11 +858,12 @@ async function snMapaExistentes(db) {
   const { results } = await db.prepare('SELECT id, tipo, estado, dados, criado, atualizado FROM sinais_blocos').all();
   return new Map(results.map(r => [r.id, r]));
 }
+const SN_PUB_AUTO = new Set(['tag', 'ator']);
 function snEstadoFinal(pedido, faltando, tipo) {
   let e = SN_ESTADOS.includes(pedido) ? pedido : 'salvo';
   if (tipo === 'apontamento' && e === 'publico') e = 'salvo';                 // apontamento NUNCA público
   if (faltando.length && (e === 'salvo' || e === 'publico')) e = 'rascunho';  // incompleto não publica
-  if (tipo === 'tag' && !faltando.length && e !== 'arquivado') e = 'publico';  // tags são públicas desde a criação
+  if (SN_PUB_AUTO.has(tipo) && !faltando.length && e !== 'arquivado') e = 'publico';  // tags e atores são públicos desde a criação
   return e;
 }
 
@@ -980,6 +983,7 @@ async function apiSinais(request, env, url) {
       if (corpo.estado) estado = snEstadoFinal(corpo.estado, v.faltando, atual.tipo);
       else if (estado === 'rascunho' && !v.faltando.length) estado = 'salvo';
       else if (estado === 'salvo' && v.faltando.length) estado = 'rascunho';
+      if (SN_PUB_AUTO.has(atual.tipo) && !v.faltando.length && estado !== 'arquivado') estado = 'publico';
       const ops = [
         db.prepare('INSERT INTO sinais_versoes (id, codigo, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(`${cod}@${atual.atualizado}`, cod, JSON.stringify({ estado: atual.estado, dados: antigo }), atual.atualizado),
         db.prepare('UPDATE sinais_blocos SET dados = ?, estado = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(v.dados), estado, agora, cod),
@@ -1205,6 +1209,7 @@ async function snLote(db, env, corpo, agora) {
     v.erros.forEach(e => erros.push(`${p.ref || p.cod}: ${e}`));
     if (!p.novo && p.base.estado === 'publico') { const nf = snNovasFaltas(p.tipo, p.antigo, v.faltando, existe); if (nf.length) erros.push(`${p.cod}: público não pode ficar incompleto (${nf.join(', ')})`); }
     p.estado = p.novo ? snEstadoFinal(p.estadoPedido || 'salvo', v.faltando, p.tipo) : (p.estadoPedido ? snEstadoFinal(p.estadoPedido, v.faltando, p.tipo) : (p.base.estado === 'rascunho' && !v.faltando.length ? 'salvo' : p.base.estado === 'salvo' && v.faltando.length ? 'rascunho' : p.base.estado));
+    if (SN_PUB_AUTO.has(p.tipo) && !v.faltando.length && p.estado !== 'arquivado') p.estado = 'publico';
   }
   const resumo = plano.map(p => ({ codigo: p.cod, ref: p.ref, tipo: p.tipo, acao: p.novo ? 'criar' : 'atualizar', estado: p.estado, faltando: p.faltando, titulo: (p.dados.titulo?.pt ?? p.dados.titulo ?? p.dados.nome?.pt ?? p.dados.nome ?? p.dados.nota ?? '').toString().slice(0, 140), automatico: !!p.extra }));
   if (erros.length || corpo.simular) return { ok: !erros.length, simulado: !!corpo.simular, erros, avisos, blocos: resumo };

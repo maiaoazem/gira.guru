@@ -109,7 +109,19 @@ a{color:inherit}
 .ferr button:hover{border-color:var(--fio)}
 .previa{border-left:3px solid var(--rosa);padding:6px 12px;background:var(--branco);font-size:15px;line-height:1.5}
 .previa p + p{margin-top:.7em}
-.previa mark{background:var(--rosa);color:var(--violeta-tipo);padding:0 .1em}
+.previa mark{background:var(--rosa);color:var(--violeta-tipo);padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.previa strong{font-weight:600}
+.previa .pv-rot{display:block;font-family:var(--mono);font-size:10px;color:var(--suave);margin-bottom:6px}
+.previa{font-size:17px;line-height:1.5;padding:12px 16px}
+.lg-prev{background:var(--branco);border:1px solid var(--fio-leve);padding:12px 14px;display:grid;gap:8px}
+.lg-prev .num{font-size:34px;font-weight:500;letter-spacing:-.03em;line-height:1}
+.lg-prev .dif{font-family:var(--mono);font-size:12px}
+.lg-prev .br{display:grid;gap:3px;max-width:360px}
+.lg-prev .br span{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.lg-prev .br i{display:block;height:8px;background:#14141422;position:relative}
+.lg-prev .br i b{position:absolute;top:0;bottom:0;background:var(--cobalto-vivo)}
+.lg-prev .br i.div::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--texto)}
+.bt.salvando{opacity:.8;cursor:progress}
 .en{border:1px dashed var(--fio-leve);padding:8px 10px;display:grid;gap:6px}
 .en summary{cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}
 .en summary::-webkit-details-marker{display:none}
@@ -243,7 +255,7 @@ pre.json{font-family:var(--mono);font-size:12px;background:var(--branco);border:
 (() => {
 "use strict";
 /* =====================================================================
-   Editor do Acervo-Ateliê (/lab/sinais/edit) · v0.2
+   Editor do Acervo-Ateliê (/lab/sinais/edit) · v0.3
    Fala com /api/sinais/* (chave EDITOR_CHAVE). Desktop primeiro; no celular o caminho é o JSON (Importar).
    Rascunho local automático por bloco (localStorage 'gira-sinais-rascunhos'); o banco só recebe ao Salvar.
    Documentação: gira-docs/sinais.md
@@ -321,7 +333,18 @@ function faltando(tipo, d) {
   }
   return out;
 }
-function inlineMd(p) { return esc(p).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<mark>$1</mark>"); }
+// mesmas regras da visualização: \* \_ literais, **negrito**, __destaque__, 1ª frase do 1º parágrafo em negrito (menos comentários)
+function inlineMd(p) {
+  let t = p.replace(/\\\*/g, "\u0001").replace(/\\_/g, "\u0002");
+  t = esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<mark>$1</mark>");
+  return t.replace(/\u0001/g, "*").replace(/\u0002/g, "_");
+}
+function negritoInicial(p) {
+  if (p.startsWith("**") || p.startsWith("__")) return p;
+  const m = /^(.+?[.!?:])(\s|$)/.exec(p); if (!m || /\*\*|__/.test(m[1])) return p;
+  return `**${m[1]}**${p.slice(m[1].length)}`;
+}
+const previaHTML = (s, comNegrito) => paras(s).map((x, i) => `<p>${inlineMd(i === 0 && comNegrito ? negritoInicial(x) : x)}</p>`).join("");
 const paras = s => String(s || "").split(/\n{2,}|(?:^|\s)\/p(?:\s|$)/).map(x => x.trim()).filter(Boolean);
 
 /* ---------- API ---------- */
@@ -602,7 +625,7 @@ function campoTexto(chaveC, rot, { obg, linha, ajuda } = {}) {
 function ligarTextos(raiz) {
   $$("[data-texto]", raiz).forEach(box => {
     const k = box.dataset.texto, pt = $("[data-pt]", box), en = $("[data-en]", box), pv = $(".previa", box);
-    const prev = () => { if (!pv.hidden) pv.innerHTML = paras(pt.value).map(x => `<p>${inlineMd(x)}</p>`).join("") || "<p class='suave'>vazio</p>"; };
+    const prev = () => { if (!pv.hidden) pv.innerHTML = `<span class="pv-rot">como fica no site</span>` + (previaHTML(pt.value, k !== "comentarios") || "<p class='suave'>vazio</p>"); };
     pt.addEventListener("input", () => { form[k] = { ...(form[k] || {}), pt: pt.value }; prev(); marcarSujo(); });
     en.addEventListener("input", () => { form[k] = { ...(form[k] || {}), en: en.value, en_status: "revisado" }; marcarSujo(); });
     $$("[data-ins]", box).forEach(bt => bt.addEventListener("click", () => {
@@ -719,18 +742,41 @@ function desenharForm(b) {
 }
 
 /* lógica da evidência */
+const unidadeHTML = L => `<div class="cp"><span class="versal">Unidade <span class="suave" style="text-transform:none;letter-spacing:0">(só a unidade; os números vão nos valores)</span></span>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="opcoes">${["%", "p.p."].map(u => `<button type="button" class="op${L.unidade === u ? " on" : ""}" data-unid="${u}">${u}</button>`).join("")}</span>
+  <input class="in" data-lg="unidade" value="${esc(L.unidade || "")}" placeholder="ou outra: ataques/mês, anos…" style="max-width:240px"></div></div>`;
+const destaqueOpcHTML = L => `<label class="cp"><span class="versal">Número em destaque <span class="suave" style="text-transform:none;letter-spacing:0">(opcional; se vazio, o site monta a partir dos valores)</span></span><input class="in" data-lg="destaque" value="${esc(txt(L.destaque))}" placeholder="ex.: até 48% mais rápido" style="max-width:360px"></label>`;
+function lgNum(v) { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(",", ".")); return n; }
+const lgFmt = v => { const n = lgNum(v); return isFinite(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",")) : ""; };
+// prévia do gráfico: mesma regra do site (logicaInfo/logicaHTML em /lab/sinais/)
+function atualizarLogicaPrev() {
+  const el = $("#lg-prev"); if (!el) return;
+  const t = form.logica_tipo || "livre", L = form.logica_dados || {}, u = String(L.unidade || "").replace(/[-+−]?\d+(?:[.,]\d+)?/g, "").trim();
+  const suf = u === "%" ? "%" : u ? " " + u : "", difU = u === "%" ? " p.p." : suf, dest = limpo(txt(L.destaque));
+  let num = "", dif = "", barras = [], sinal = false;
+  if (t === "destaque") num = dest;
+  if ((t === "crescimento" || t === "reducao") && L.de && L.para) { const a = lgNum(L.de.valor), z = lgNum(L.para.valor); if (isFinite(a) && isFinite(z)) { num = dest || `${lgFmt(a)}→${lgFmt(z)}${suf}`; dif = `${z - a >= 0 ? "+" : "−"}${lgFmt(Math.abs(z - a))}${difU}`; barras = [{ v: a, r: txt(L.de.rotulo) || "antes" }, { v: z, r: txt(L.para.rotulo) || "depois" }]; } }
+  if (t === "comparacao") { barras = (L.itens || []).map(x => ({ v: lgNum(x.valor), r: txt(x.rotulo) })).filter(x => isFinite(x.v)); sinal = barras.some(x => x.v < 0);
+    const sg = v => (sinal && v > 0 ? "+" : v < 0 ? "−" : "") + lgFmt(Math.abs(v));
+    if (barras.length >= 2) { num = dest || (barras.length === 2 && !sinal ? `${lgFmt(Math.abs(barras[0].v - barras[1].v))}${difU}` : barras.map(x => sg(x.v)).join(" · ") + suf); dif = barras.length === 2 && !sinal && !dest ? "diferença" : ""; } }
+  if (!num) { el.innerHTML = `<span class="suave" style="font-size:13px">Preencha os valores para ver o gráfico.</span>`; return; }
+  const maxAbs = Math.max(...barras.map(x => Math.abs(x.v)), 1), max = u === "%" && !sinal ? 100 : maxAbs;
+  el.innerHTML = `<span class="pv-rot mono suave" style="font-size:10px">como fica no site</span><span class="num">${esc(num)}</span>${dif ? `<span class="dif">${esc(dif)}</span>` : ""}
+    ${barras.map(x => `<span class="br"><span><span>${esc(x.r)}</span><span>${esc((sinal && x.v > 0 ? "+" : x.v < 0 ? "−" : "") + lgFmt(Math.abs(x.v)) + suf)}</span></span>${sinal ? `<i class="div"><b style="${x.v < 0 ? "right:50%" : "left:50%"};width:${x.v === 0 ? 0 : Math.max(1, Math.abs(x.v) / maxAbs * 50)}%"></b></i>` : `<i><b style="left:0;width:${Math.max(2, Math.min(100, Math.abs(x.v) / max * 100))}%"></b></i>`}</span>`).join("")}`;
+}
 function logicaHTML() {
   const t = form.logica_tipo || "livre", L = form.logica_dados || {};
   let campos = "";
   const rot = v => esc(txt(v));
   if (t === "destaque") campos = `<label class="cp"><span class="versal">Número em destaque</span><input class="in" data-lg="destaque" value="${rot(L.destaque)}" placeholder="ex.: 6–17 p.p."></label>`;
-  if (t === "crescimento" || t === "reducao") campos = `<div class="grade3"><label class="cp"><span class="versal">Unidade</span><input class="in" data-lg="unidade" value="${esc(L.unidade || "")}" placeholder="% ou p.p. ou ataques/mês"></label></div>
+  if (t === "crescimento" || t === "reducao") campos = `${unidadeHTML(L)}${destaqueOpcHTML(L)}
     <div class="grade2"><div class="cp"><span class="versal">De</span><input class="in" data-lg="de.valor" type="number" step="any" value="${esc(L.de?.valor ?? "")}"><input class="in" data-lg="de.rotulo" value="${rot(L.de?.rotulo)}" placeholder="rótulo (opcional): antes"></div>
     <div class="cp"><span class="versal">Para</span><input class="in" data-lg="para.valor" type="number" step="any" value="${esc(L.para?.valor ?? "")}"><input class="in" data-lg="para.rotulo" value="${rot(L.para?.rotulo)}" placeholder="rótulo (opcional): depois"></div></div>`;
   if (t === "comparacao") { const it = (L.itens && L.itens.length ? L.itens : [{}, {}]);
-    campos = `<div class="grade3"><label class="cp"><span class="versal">Unidade</span><input class="in" data-lg="unidade" value="${esc(L.unidade || "")}" placeholder="%"></label></div>` + it.map((x, i) => `<div class="grade2"><input class="in" data-lg="itens.${i}.rotulo" value="${rot(x.rotulo)}" placeholder="rótulo ${i + 1}"><input class="in" data-lg="itens.${i}.valor" type="number" step="any" value="${esc(x.valor ?? "")}" placeholder="valor"></div>`).join("")
+    campos = unidadeHTML(L) + destaqueOpcHTML(L) + it.map((x, i) => `<div class="grade2"><input class="in" data-lg="itens.${i}.rotulo" value="${rot(x.rotulo)}" placeholder="rótulo ${i + 1}"><input class="in" data-lg="itens.${i}.valor" type="number" step="any" value="${esc(x.valor ?? "")}" placeholder="valor"></div>`).join("")
       + `<div style="display:flex;gap:6px">${it.length < 4 ? `<button type="button" class="bt mini" data-lgitem="+">+ item</button>` : ""}${it.length > 2 ? `<button type="button" class="bt mini" data-lgitem="-">− item</button>` : ""}</div>`; }
   return `<div class="cp" style="border-left:3px solid var(--cobalto);padding-left:12px">${campoOpcoes("logica_tipo", "Formato da lógica", LOGICA)}${campos}
+    ${t !== "livre" ? `<div class="lg-prev" id="lg-prev"></div>` : ""}
     <button type="button" class="bt mini" data-sugerir style="justify-self:start">Sugerir a partir do texto</button></div>`;
 }
 function ligarLogica(raiz) {
@@ -740,8 +786,10 @@ function ligarLogica(raiz) {
     const ult = cam[cam.length - 1], v = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value;
     if (ult === "rotulo" || ult === "destaque") o[ult] = { pt: v }; else o[ult] = v;
     if (cam[0] === "itens") L.itens = L.itens.map(x => x || {});
-    marcarSujo();
+    marcarSujo(); atualizarLogicaPrev();
   }));
+  $$("[data-unid]", raiz).forEach(b => b.addEventListener("click", () => { const L = form.logica_dados = form.logica_dados || {}; L.unidade = L.unidade === b.dataset.unid ? "" : b.dataset.unid; marcarSujo(); desenharForm(idx.get(atual)); }));
+  atualizarLogicaPrev();
   $$("[data-lgitem]", raiz).forEach(b => b.addEventListener("click", () => { const L = form.logica_dados = form.logica_dados || {}; L.itens = L.itens && L.itens.length ? L.itens : [{}, {}]; b.dataset.lgitem === "+" ? L.itens.push({}) : L.itens.pop(); marcarSujo(); desenharForm(idx.get(atual)); }));
   $("[data-sugerir]", raiz)?.addEventListener("click", () => {
     const s = limpo(txt(form.logica)), pcts = [...s.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)].map(m => parseFloat(m[1].replace(",", ".")));
@@ -939,11 +987,17 @@ window.addEventListener("resize", () => redeFios && redeFios());
 async function salvar() {
   if (!atual) return;
   const b = idx.get(atual);
-  status("salvando…");
   const dados = JSON.parse(JSON.stringify(form));
+  // vai traduzir? (texto em PT novo ou mudado, sem revisão humana no EN)
+  const textos = [...(TEXTO_CAMPOS[b.tipo] || []).map(k => [dados[k], b.dados[k]])];
+  if (b.tipo === "evidencia" && dados.logica_dados) { const L = dados.logica_dados, LA = b.dados.logica_dados || {}; textos.push([L.destaque, LA.destaque]); ["de", "para"].forEach(k => textos.push([L[k]?.rotulo, LA[k]?.rotulo])); (L.itens || []).forEach((x, i) => textos.push([x.rotulo, (LA.itens || [])[i]?.rotulo])); }
+  const nTrad = textos.filter(([n, v]) => n && n.pt && n.en_status !== "revisado" && (!v || v.pt !== n.pt || !n.en)).length;
+  const bs = $("#bt-salvar"); if (bs) { bs.disabled = true; bs.classList.add("salvando"); bs.textContent = nTrad ? "Salvando e traduzindo…" : "Salvando…"; }
+  status(nTrad ? `salvando · traduzindo ${nTrad} campo(s) para o inglês…` : "salvando…");
+  const aviso = nTrad ? setTimeout(() => toast(`Traduzindo ${nTrad} campo(s) para o inglês. Pode levar alguns segundos; não feche a página.`, 6000), 700) : null;
   if (b.tipo === "evidencia" && (dados.logica_tipo || "livre") === "livre") delete dados.logica_dados;
   try {
-    const r = await api("bloco/" + atual, { method: "PUT", json: { dados, base: b.atualizado } });
+    const r = await api("bloco/" + atual, { method: "PUT", json: { dados, base: b.atualizado } }).finally(() => { clearTimeout(aviso); if (bs && bs.isConnected) { bs.disabled = false; bs.classList.remove("salvando"); bs.textContent = sujo ? "Salvar ●" : "Salvar"; } });
     delete rascunhos[atual]; localStorage.setItem(LS_RASC, JSON.stringify(rascunhos)); sujo = false;
     await carregarBase(); form = JSON.parse(JSON.stringify(idx.get(atual).dados));
     desenharNav(); desenharColuna(); desenharBloco();
