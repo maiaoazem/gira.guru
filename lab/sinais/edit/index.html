@@ -168,6 +168,12 @@ a{color:inherit}
 .apt{background:#ffffff12;padding:8px 10px;margin-bottom:6px;font-size:13px;display:grid;gap:4px}
 .apt .m{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#ffffffaa}
 
+[data-opc="distancia"]{flex-wrap:wrap}
+[data-opc="distancia"] .op{padding:6px 9px;font-size:14px;white-space:nowrap}
+.op .bq{display:inline-flex;gap:2px;margin-right:8px;vertical-align:middle}
+.op .bq b{width:7px;height:7px;border:1px solid currentColor;display:block}
+.op .bq b.on{background:currentColor}
+
 /* rede de relações */
 .rede{background:var(--mata);color:var(--papel);padding:16px 18px 20px;display:grid;gap:12px;align-content:start}
 .rede-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -641,9 +647,11 @@ function campoLista(k, rot, nomeLista, { obg, multi } = {}) {
   const L = base.listas[nomeLista] || [], v = lista(form[k]);
   return `<div class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}</span><div class="opcoes" data-lista="${k}" data-multi="${multi ? 1 : ""}">${L.map(i => `<button type="button" class="op${v.includes(i.valor) ? " on" : ""}" data-v="${esc(i.valor)}">${esc(i.pt)}</button>`).join("")}<button type="button" class="op" data-irlistas title="editar a lista">+</button></div></div>`;
 }
+// distância prospectiva: do mais perto ao mais distante (cone de futuros), com os mesmos bloquinhos do site
+const blocosDist = val => { const n = Object.keys(DIST).indexOf(val); return `<span class="bq" aria-hidden="true">${Object.keys(DIST).map((_, i) => `<b class="${i <= n ? "on" : ""}"></b>`).join("")}</span>`; };
 function campoOpcoes(k, rot, opcoes, { obg, ordem } = {}) {
   const v = ordem ? lista(form[k]) : form[k];
-  return `<div class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}${ordem ? ` <span class="suave" style="text-transform:none;letter-spacing:0">(clique na ordem; o 1º é o principal)</span>` : ""}</span><div class="opcoes" data-opc="${k}" data-ordem="${ordem ? 1 : ""}">${Object.entries(opcoes).map(([val, r]) => { const i = ordem ? v.indexOf(val) : -1; return `<button type="button" class="op${(ordem ? i >= 0 : v === val) ? " on" : ""}" data-v="${val}">${esc(r)}${i >= 0 ? `<span class="ord">${i + 1}</span>` : ""}</button>`; }).join("")}</div></div>`;
+  return `<div class="cp"><span class="versal${obg ? " obg" : ""}">${esc(rot)}${ordem ? ` <span class="suave" style="text-transform:none;letter-spacing:0">(clique na ordem; o 1º é o principal)</span>` : k === "distancia" ? ` <span class="suave" style="text-transform:none;letter-spacing:0">(do mais perto ao mais distante)</span>` : ""}</span><div class="opcoes" data-opc="${k}" data-ordem="${ordem ? 1 : ""}">${Object.entries(opcoes).map(([val, r]) => { const i = ordem ? v.indexOf(val) : -1; return `<button type="button" class="op${(ordem ? i >= 0 : v === val) ? " on" : ""}" data-v="${val}">${k === "distancia" ? blocosDist(val) : ""}${esc(r)}${i >= 0 ? `<span class="ord">${i + 1}</span>` : ""}</button>`; }).join("")}</div></div>`;
 }
 function campoRefs(k, rot, tipoAlvo, { obg, um } = {}) {
   const v = um ? lista(form[k]).slice(0, 1) : lista(form[k]);
@@ -719,7 +727,7 @@ function desenharForm(b) {
       h += campoTexto("descricao", "Descrição", { obg: 1 }) + campoTexto("logica", "Lógica", { obg: 1, ajuda: "Suporte factual, quantitativo ou argumentativo. Os números para o gráfico vão nos campos abaixo." });
       h += logicaHTML() + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("artefatos", "Ato / Artefato", "ato_artefato", { obg: 1 }) + tagsResp(); break;
     case "sinal":
-      h += campoTexto("descricao", "Descrição", { obg: 1 }) + `<div class="grade2">${campoOpcoes("distancia", "Distância prospectiva", DIST, { obg: 1 })}${campoOpcoes("steep", "STEEP", STEEP, { obg: 1, ordem: 1 })}</div>`;
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + campoOpcoes("distancia", "Distância prospectiva", DIST, { obg: 1 }) + campoOpcoes("steep", "STEEP", STEEP, { obg: 1, ordem: 1 });
       h += campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("evidencias", "Evidências", "evidencia", { obg: 1 }) + campoRefs("correlacoes", "Correlações", "sinal");
       if (form.derivado_de) h += `<div class="cp"><span class="versal">Derivado de</span><div class="chips">${chipHTML(form.derivado_de, "derivado_de")}</div></div>`;
       h += tagsResp(); break;
