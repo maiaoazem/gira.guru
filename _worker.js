@@ -753,6 +753,8 @@ function snValidar(tipo, entrada, existe) {
     if (d.consultado_em && !/^\d{4}-\d{2}-\d{2}$/.test(d.consultado_em)) erros.push('consultado_em: use AAAA-MM-DD');
   }
   if (tipo === 'ato_artefato' && d.natureza && !['ato', 'artefato'].includes(d.natureza)) erros.push('natureza: ato ou artefato');
+  // imagem por endereço: arquivo do próprio site (repo, caminho que começa com /) ou link http(s)
+  if (tipo === 'imagem' && d.url && !(/^\/[A-Za-z0-9._\-\/%]+\.(jpe?g|png|webp|gif|avif)$/i.test(d.url) || snUrlOk(d.url))) erros.push('url da imagem: caminho do site (/pasta/arquivo.jpg) ou link http(s)');
   if (tipo === 'sinal') {
     if (d.distancia && !SN_DIST.includes(d.distancia)) erros.push('distancia: ' + SN_DIST.join(' | '));
     d.steep = d.steep.map(s => s.toUpperCase().slice(0, 1)).filter(s => 'STEAP'.includes(s));

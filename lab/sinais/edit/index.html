@@ -122,6 +122,12 @@ a{color:inherit}
 .lg-prev .br i b{position:absolute;top:0;bottom:0;background:var(--cobalto-vivo)}
 .lg-prev .br i.div::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--texto)}
 .bt.salvando{opacity:.8;cursor:progress}
+.ei-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:56vh;overflow:auto;margin-top:10px}
+.ei-it{display:grid;gap:4px;text-align:left;border:1px solid var(--fio-leve);background:var(--branco);padding:6px;cursor:pointer;font:inherit;color:inherit}
+.ei-it:hover{border-color:var(--texto)}
+.ei-it img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#1414140d}
+.ei-it .mono{font-size:10px;color:var(--suave)}
+.ei-it span:last-child{font-size:12px;overflow-wrap:anywhere}
 .imp-ok{display:grid;gap:4px;background:var(--mata);color:var(--ouro-vivo);padding:16px 18px;margin:8px 0}
 .imp-ok b{font-size:22px;font-weight:500}
 .imp-ok span{color:var(--papel);font-size:14px}
@@ -711,6 +717,7 @@ function ligarCampos(raiz) {
   }));
   $$("[data-addref]", raiz).forEach(bt => bt.addEventListener("click", () => {
     const k = bt.dataset.addref, um = !!bt.dataset.um;
+    if (bt.dataset.alvo === "imagem") return escolherImagem([...lista(form[k])], cod => { form[k] = um ? cod : [...lista(form[k]), cod]; if (k === "imagens" && !form.capa) form.capa = cod; marcarSujo(); desenharForm(idx.get(atual)); });
     escolher({ titulo: "Escolher " + TIPOS[bt.dataset.alvo].um.toLowerCase(), tipos: [bt.dataset.alvo], excluir: [atual, ...lista(form[k])], criar: true }, cod => {
       form[k] = um ? cod : [...lista(form[k]), cod]; marcarSujo(); desenharForm(idx.get(atual)); desenharVizinhos(idx.get(atual));
     });
@@ -1132,6 +1139,58 @@ function escolher({ titulo: tt, tipos, excluir = [], criar }, pronto) {
     });
   };
   $("#esc-q").addEventListener("input", desenha); desenha(); setTimeout(() => $("#esc-q").focus(), 30);
+}
+
+/* ---------- escolher imagem: acervo (IMG) ou repositório do site ---------- */
+// O repositório é público: a lista vem da API do GitHub (sem chave, guardada na sessão). Escolher um arquivo do repo
+// cria um bloco IMG com url = caminho do site (sem subir de novo); se o arquivo já tem IMG, usa o existente.
+const REPO_API = "https://api.github.com/repos/maiaoazem/gira.guru/git/trees/main?recursive=1";
+const EXT_IMG = /\.(jpe?g|png|webp|gif|avif)$/i, FORA_REPO = /^(\.|node_modules\/|docs\/|scripts\/)|\/fonts?\//;
+async function arquivosRepo() {
+  try { const c = JSON.parse(sessionStorage.getItem("gira-repo-imagens") || "null"); if (c && Date.now() - c.em < 10 * 60e3) return c.lista; } catch {}
+  const r = await fetch(REPO_API, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(r.status === 403 ? "o GitHub limitou as consultas por agora; tente em alguns minutos" : "não consegui ler o repositório");
+  const j = await r.json();
+  const lista = (j.tree || []).filter(x => x.type === "blob" && EXT_IMG.test(x.path) && !FORA_REPO.test(x.path) && (x.size || 0) < 8e6).map(x => "/" + x.path);
+  try { sessionStorage.setItem("gira-repo-imagens", JSON.stringify({ em: Date.now(), lista })); } catch {}
+  return lista;
+}
+function escolherImagem(excluir, pronto) {
+  abrirModal("Escolher imagem", `<div class="opcoes" id="ei-abas"><button type="button" class="op on" data-ei="acervo">Acervo de imagens</button><button type="button" class="op" data-ei="repo">Repositório do site</button></div>
+    <div class="campo-busca" style="margin-top:8px"><input id="ei-q" placeholder="buscar por título, crédito ou pasta"></div><div id="ei-l" class="ei-grade"></div>`, [["Cancelar"]], true);
+  let fonte = "acervo", repo = null;
+  const porUrl = new Map(base.blocos.filter(b => b.tipo === "imagem" && b.dados.url).map(b => [b.dados.url, b.id]));
+  const desenha = async () => {
+    const q = norm($("#ei-q").value), l = $("#ei-l");
+    if (fonte === "acervo") {
+      const its = base.blocos.filter(b => b.tipo === "imagem" && b.estado !== "arquivado" && !excluir.includes(b.id) && (!q || norm(b.id + " " + titulo(b) + " " + (b.dados.credito || "") + " " + (b.dados.url || "")).includes(q))).sort((a, b) => b.id.localeCompare(a.id));
+      l.innerHTML = its.map(b => `<button type="button" class="ei-it" data-eiacervo="${b.id}"><img src="${esc(srcImg(b))}" alt="" loading="lazy"><span class="mono">${b.id}</span><span>${esc(txt(b.dados.titulo) || b.dados.credito || "")}</span></button>`).join("") || `<p class="vazio">Nenhuma imagem no acervo ainda. Veja a aba Repositório do site.</p>`;
+    } else {
+      if (!repo) { l.innerHTML = `<p class="suave">Lendo o repositório…</p>`; try { repo = await arquivosRepo(); } catch (e) { l.innerHTML = `<p class="msg-erro">${esc(e.message)}</p>`; return; } }
+      const its = repo.filter(p => !q || norm(p).includes(q)).slice(0, 120);
+      l.innerHTML = its.map(p => { const ja = porUrl.get(p); return `<button type="button" class="ei-it" data-eirepo="${esc(p)}"><img src="${esc(p)}" alt="" loading="lazy"><span class="mono">${ja ? ja + " · já no acervo" : esc(p.split("/").slice(1, -1).join("/").replace(/^lab\//, ""))}</span><span>${esc(p.split("/").pop())}</span></button>`; }).join("") || `<p class="vazio">Nada encontrado.</p>`;
+    }
+    $$("[data-eiacervo]", l).forEach(b => b.addEventListener("click", () => { fecharModal(); pronto(b.dataset.eiacervo); }));
+    $$("[data-eirepo]", l).forEach(b => b.addEventListener("click", () => {
+      const p = b.dataset.eirepo, ja = porUrl.get(p);
+      if (ja) { fecharModal(); pronto(ja); return; }
+      registrarImagemRepo(p, pronto);
+    }));
+  };
+  $$("[data-ei]").forEach(b => b.addEventListener("click", () => { fonte = b.dataset.ei; $$("[data-ei]").forEach(x => x.classList.toggle("on", x === b)); desenha(); }));
+  $("#ei-q").addEventListener("input", desenha); desenha(); setTimeout(() => $("#ei-q").focus(), 30);
+}
+function registrarImagemRepo(caminho, pronto) {
+  abrirModal("Usar imagem do repositório", `<div style="display:grid;grid-template-columns:160px 1fr;gap:14px;align-items:start"><img src="${esc(caminho)}" alt="" style="width:100%;display:block"><div style="display:grid;gap:8px"><span class="mono" style="font-size:12px;overflow-wrap:anywhere">${esc(caminho)}</span>
+    ${campoSimples("rp-credito", "Crédito *", "ex.: Pierre-Emmanuel Testard")}<div class="grade2">${campoSimples("rp-fonte", "Fonte (nome)", "ex.: visie.io")}${campoSimples("rp-fonte-url", "Fonte (link)", "https://")}</div>${campoSimples("rp-titulo", "Título (opcional, PT)", "")}</div></div>
+    <p class="suave" style="font-size:13px">A imagem não é subida de novo: o acervo aponta para o arquivo do site.</p>`, [["Cancelar"], ["Usar imagem", async () => {
+    const credito = $("#rp-credito").value.trim(); if (!credito) { toast("O crédito é obrigatório."); return false; }
+    try {
+      const fu = $("#rp-fonte-url").value.trim();
+      const r = await api("bloco", { method: "POST", json: { tipo: "imagem", estado: "salvo", dados: { url: caminho, credito, fonte: $("#rp-fonte").value.trim(), ...(fu ? { fonte_url: fu } : {}), titulo: { pt: $("#rp-titulo").value.trim() } } } });
+      await recarregarMantendo(); pronto(r.codigo); toast(`${r.codigo} criada a partir do repositório.`); return true;
+    } catch (e) { toast(e.message); return false; }
+  }, true]]);
 }
 
 /* ---------- importar / exportar JSON ---------- */
