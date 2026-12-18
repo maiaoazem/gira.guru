@@ -676,7 +676,7 @@ const SN_MODELO_TRAD = '@cf/meta/m2m100-1.2b';
 const SN_IMG_MAX = 8 * 1024 * 1024;
 // campos por tipo: texto bilíngue, referências (múltiplas e únicas), texto simples, números, listas, objetos e obrigatórios para "salvo"
 const SN_CAMPOS = {
-  fonte:        { texto: [], refs: { atores: 'ATR', tags: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['titulo', 'tipo_fonte', 'url', 'consultado_em'], num: ['ano'], arr: [], obj: [], obrig: ['titulo', 'tipo_fonte', 'ano', 'url', 'atores'] },
+  fonte:        { texto: [], refs: { atores: 'ATR', tags: 'TAG', imagens: 'IMG', responsaveis: 'RSP' }, ref1: { capa: 'IMG' }, str: ['titulo', 'tipo_fonte', 'url', 'consultado_em'], num: ['ano'], arr: [], obj: [], obrig: ['titulo', 'tipo_fonte', 'ano', 'url', 'atores'] },
   ato_artefato: { texto: ['titulo', 'descricao'], refs: { fontes: 'FNT', atores: 'ATR', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['natureza'], num: [], arr: ['subtipos'], obj: [], obrig: ['natureza', 'subtipos', 'fontes', 'titulo', 'descricao'] },
   evidencia:    { texto: ['titulo', 'descricao', 'logica', 'comentarios'], refs: { artefatos: 'AAT', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['logica_tipo'], num: [], arr: [], obj: ['logica_dados'], obrig: ['artefatos', 'titulo', 'descricao', 'logica'] },
   sinal:        { texto: ['titulo', 'descricao', 'comentarios'], refs: { evidencias: 'EVD', correlacoes: 'SNL', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: { derivado_de: 'SNL' }, str: ['distancia'], num: [], arr: ['steep'], obj: [], obrig: ['evidencias', 'titulo', 'descricao', 'distancia', 'steep'] },
@@ -703,6 +703,9 @@ async function sinaisSchema(db) {
     db.prepare('CREATE INDEX IF NOT EXISTS sinais_versoes_codigo ON sinais_versoes(codigo)'),
     db.prepare('CREATE TABLE IF NOT EXISTS sinais_listas (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
   ]);
+  // 2026-12-18: tipo de fonte "Projeto" (fontes com imagens). Acrescenta uma vez às listas já gravadas, se faltar.
+  const tf = await db.prepare("SELECT dados FROM sinais_listas WHERE id = 'tipo_fonte'").first();
+  if (tf) { const it = JSON.parse(tf.dados); if (Array.isArray(it) && !it.some(x => x.valor === 'projeto')) { it.push({ valor: 'projeto', pt: 'Projeto', en: 'Project' }); await db.prepare("UPDATE sinais_listas SET dados = ?, atualizado = ? WHERE id = 'tipo_fonte'").bind(JSON.stringify(it), new Date().toISOString()).run(); } }
   sinaisSchemaPronto = true;
 }
 
@@ -797,6 +800,7 @@ function snDerivar(cod, tipo, d) {
   if (tipo === 'sinal') { snLista(d.evidencias).forEach(e => add(e, 'sustenta', cod)); snLista(d.correlacoes).forEach(s => add(cod, 'correlaciona_se_com', s)); if (d.derivado_de) add(d.derivado_de, 'deriva', cod); }
   if (tipo === 'tendencia') { snLista(d.sinais).forEach(s => add(s, 'exemplifica', cod)); [d.banner, d.capa, ...snLista(d.imagens)].filter(Boolean).forEach(i => add(i, 'ilustra', cod)); }
   if (tipo === 'responsavel' && d.imagem) add(d.imagem, 'ilustra', cod);
+  if (tipo === 'fonte') [d.capa, ...snLista(d.imagens)].filter(Boolean).forEach(i => add(i, 'ilustra', cod));  // fontes de projeto podem ter imagens
   if (tipo === 'apontamento' && d.contexto) add(cod, 'refere_se_a', d.contexto);
   const vistos = new Set(); return out.filter(r => !vistos.has(r.id) && vistos.add(r.id));
 }

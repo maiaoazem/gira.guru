@@ -719,7 +719,7 @@ function desenharForm(b) {
     case "fonte":
       h += `<div class="cp"><span class="versal obg">Link</span><div style="display:flex;gap:6px"><input class="in" data-str="url" value="${esc(form.url || "")}" placeholder="https://"><button type="button" class="bt" id="bt-puxar">Puxar título</button></div></div>`;
       h += `<div class="grade3">${campoStr("ano", "Ano", { obg: 1, tipo: "number" })}${campoStr("consultado_em", "Consultado em", { tipo: "date" })}</div>`;
-      h += campoLista("tipo_fonte", "Tipo de fonte", "tipo_fonte", { obg: 1 }) + campoRefs("atores", "Atores", "ator", { obg: 1 }) + tagsResp(); break;
+      h += campoLista("tipo_fonte", "Tipo de fonte", "tipo_fonte", { obg: 1 }) + campoRefs("atores", "Atores", "ator", { obg: 1 }) + imagensHTML("fonte") + tagsResp(); break;
     case "ato_artefato":
       h += campoOpcoes("natureza", "Natureza", mapaOpcoes("natureza"), { obg: 1 }) + campoLista("subtipos", "Subtipos", "subtipo_aat", { obg: 1, multi: 1 });
       h += campoTexto("descricao", "Descrição", { obg: 1 }) + campoRefs("fontes", "Fonte", "fonte", { obg: 1 }) + campoRefs("atores", "Ator dedicado (opcional)", "ator") + tagsResp(); break;
@@ -732,7 +732,7 @@ function desenharForm(b) {
       if (form.derivado_de) h += `<div class="cp"><span class="versal">Derivado de</span><div class="chips">${chipHTML(form.derivado_de, "derivado_de")}</div></div>`;
       h += tagsResp(); break;
     case "tendencia":
-      h += campoTexto("descricao", "Descrição", { obg: 1 }) + imagensHTML() + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("sinais", "Sinais", "sinal", { obg: 1 }) + tagsResp(); break;
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + imagensHTML("tendencia") + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("sinais", "Sinais", "sinal", { obg: 1 }) + tagsResp(); break;
     case "ator": h += campoLista("tipo_ator", "Tipo de ator", "tipo_ator", { obg: 1 }) + campoRefs("responsaveis", "Responsáveis", "responsavel"); break;
     case "responsavel": h += campoTexto("cargo", "Cargo", { obg: 1, linha: 1 }) + campoStr("imagem_url", "Retrato (link da imagem)") + campoRefs("imagem", "ou imagem do acervo", "imagem", { um: 1 }); break;
     case "tag": h += `<p class="suave">O nome da tag é o título acima. As tags são um vocabulário controlado: crie aqui e use nos blocos.</p>`; break;
@@ -814,14 +814,15 @@ function ligarLogica(raiz) {
 
 /* imagens da tendência */
 const srcImg = b => b?.dados?.url || `/api/sinais/img/${b?.id}`;
-function imagensHTML() {
+function imagensHTML(tipo = "tendencia") {
+  const ehFonte = tipo === "fonte";
   const usadas = [...new Set([form.banner, form.capa, ...lista(form.imagens)].filter(Boolean))];
-  return `<div class="cp"><span class="versal obg">Imagens</span>
+  return `<div class="cp"><span class="versal${ehFonte ? "" : " obg"}">Imagens${ehFonte ? ` <span class="suave" style="text-transform:none;letter-spacing:0">(opcional; para projetos e outras fontes com imagem)</span>` : ""}</span>
     <div class="imgs">${usadas.map(c => { const b = idx.get(c); return `<div class="img-it"><img src="${esc(srcImg(b))}" alt="" loading="lazy"><div class="ii">${txt(b?.dados.titulo) ? `<b style="font-weight:500">${esc(txt(b.dados.titulo))}</b>` : ""}<span class="mono">${c} · ${esc(b?.dados.credito || "sem crédito")}</span>
-      <div class="opcoes" data-imgpapel="${c}"><button type="button" class="op${form.banner === c ? " on" : ""}" data-papel="banner">banner</button><button type="button" class="op${form.capa === c ? " on" : ""}" data-papel="capa">capa</button><button type="button" class="op${lista(form.imagens).includes(c) ? " on" : ""}" data-papel="imagens">carrossel</button><button type="button" class="op" data-papel="tirar" title="tirar da tendência">×</button></div></div></div>`; }).join("")}</div>
+      <div class="opcoes" data-imgpapel="${c}">${ehFonte ? "" : `<button type="button" class="op${form.banner === c ? " on" : ""}" data-papel="banner">banner</button>`}<button type="button" class="op${form.capa === c ? " on" : ""}" data-papel="capa">capa</button><button type="button" class="op${lista(form.imagens).includes(c) ? " on" : ""}" data-papel="imagens">carrossel</button><button type="button" class="op" data-papel="tirar" title="tirar">×</button></div></div></div>`; }).join("")}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><label class="solta" id="solta" style="flex:1">Arraste imagens aqui ou clique para subir (crédito obrigatório)<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden id="in-arq"></label>
     <button type="button" class="bt" data-addref="imagens" data-alvo="imagem">+ do acervo</button></div>
-    <span class="suave" style="font-size:12px">Banner: o cartaz da home (P&amp;B). Capa: o card da lista (ASCII). Carrossel: a faixa em cores da página. Banner e capa também entram na faixa.</span></div>`;
+    <span class="suave" style="font-size:12px">${ehFonte ? "Capa: entra no espaço da cor, na capa da fonte. Carrossel: a faixa em cores na página da fonte. A capa também entra na faixa." : "Banner: o cartaz (P&amp;B). Capa: o card da lista (ASCII). Carrossel: a faixa em cores da página. Banner e capa também entram na faixa."}</span></div>`;
 }
 function ligarImagens(raiz) {
   $$("[data-imgpapel]", raiz).forEach(g => g.addEventListener("click", e => {
@@ -851,7 +852,8 @@ function modalUpload(files) {
       catch (e) { $("#up-log").insertAdjacentHTML("beforeend", `<p class="msg-erro">${esc(f.name)}: ${esc(e.message)}</p>`); }
     }
     await recarregarMantendo();
-    if (atual && idx.get(atual)?.tipo === "tendencia" && novas.length) { form.imagens = [...lista(form.imagens), ...novas]; if (!form.banner) form.banner = novas[0]; if (!form.capa) form.capa = novas[0]; marcarSujo(); desenharForm(idx.get(atual)); }
+    const tpA = atual && idx.get(atual)?.tipo;
+    if ((tpA === "tendencia" || tpA === "fonte") && novas.length) { form.imagens = [...lista(form.imagens), ...novas]; if (tpA === "tendencia" && !form.banner) form.banner = novas[0]; if (!form.capa) form.capa = novas[0]; marcarSujo(); desenharForm(idx.get(atual)); }
     return true;
   }, true]]);
 }

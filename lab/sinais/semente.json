@@ -18,6 +18,11 @@
         "valor": "report",
         "pt": "Report",
         "en": "Report"
+      },
+      {
+        "valor": "projeto",
+        "pt": "Projeto",
+        "en": "Project"
       }
     ],
     "subtipo_aat": [

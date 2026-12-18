@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.14 (2026-12-18) */
+/* versão: v0.1.15 (2026-12-18) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -339,6 +339,9 @@ strong{font-weight:600}
 .capa-titulo.longo{font-size:clamp(14px,8cqw,32px)}
 .capa-autor{font-family:var(--serifa);font-style:italic;font-size:clamp(12px,6cqw,22px);line-height:1.02;margin-top:10px}
 .capa-passagem{flex:1 1 auto;min-height:20%;background:var(--passagem)}
+.capa-passagem.com-img{position:relative;background:var(--pe)}
+.capa-passagem.com-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.faixa-fonte .tn-imagens{margin:0}
 .capa-pe{padding:5% 8%;background:var(--pe);color:var(--papel);font-family:var(--mono);font-size:clamp(9px,4.6cqw,12px);line-height:1.25;display:flex;justify-content:space-between;gap:8px}
 .capa-legenda{font-family:var(--mono);font-size:13px;display:flex;justify-content:space-between;gap:8px}
 
@@ -664,7 +667,7 @@ const COR_TIPO = {
   fonte: ["ouro", "ouro-vivo"], ato_artefato: ["turquesa", "turquesa-vivo"], evidencia: ["cobalto", "cobalto-vivo", true],
   sinal: ["violeta", "violeta-vivo"], tendencia: ["rosa", "rosa-vivo"], ator: ["ouro", "ouro-vivo"], responsavel: ["rosa", "rosa-vivo"], tag: ["rosa", "rosa-vivo"]
 };
-const COR_FONTE = { pesquisa: ["turquesa", "turquesa-vivo", "turquesa-tipo"], noticia: ["ouro", "ouro-vivo", "ouro-tipo"], report: ["violeta", "violeta-vivo", "violeta-tipo"] };
+const COR_FONTE = { pesquisa: ["turquesa", "turquesa-vivo", "turquesa-tipo"], noticia: ["ouro", "ouro-vivo", "ouro-tipo"], report: ["violeta", "violeta-vivo", "violeta-tipo"], projeto: ["rosa", "rosa-vivo", "rosa-tipo"] };
 const PREFIXO = { FNT: "fonte", AAT: "ato_artefato", EVD: "evidencia", SNL: "sinal", TND: "tendencia", ATR: "ator", RSP: "responsavel", TAG: "tag", IMG: "imagem" };
 const ABA_TIPO = { tendencias: "tendencia", sinais: "sinal", evidencias: "evidencia", atos: "ato_artefato" };
 const LISTA_TIPO = { ...ABA_TIPO, fontes: "fonte", atores: "ator", responsaveis: "responsavel" };
@@ -960,12 +963,14 @@ function pessoaHTML(cod, mini = false) {
 }
 function capaHTML(b) {
   const d = b.dados, cor = COR_FONTE[d.tipo_fonte] || ["rosa", "rosa-vivo", "rosa-tipo"];
+  // fonte com imagem (ex.: projetos): a imagem ocupa o espaço da cor
+  const capaImg = [d.capa, ...refs(d, "imagens")].find(temImg);
   const atores = refs(d, "atores").map(a => idx.get(a)?.dados.nome).filter(Boolean);
   const oklch = CSS.supports("background", "linear-gradient(180deg in oklch,red,blue)");
   return `<div class="capa" style="--passagem:linear-gradient(180deg${oklch ? " in oklch" : ""},${css(cor[0])},${css(cor[1])});--pe:${css(cor[2])}">
     <div class="capa-cab"><div class="capa-meta"><span>${esc(d.ano || "")}</span><span>${esc(lista("tipo_fonte", d.tipo_fonte))}</span></div>
       <div><h3 class="capa-titulo${(d.titulo || "").length > 60 ? " longo" : ""}">${esc(d.titulo)}</h3>${atores.length ? `<p class="capa-autor">${esc(atores.join(", "))}</p>` : ""}</div></div>
-    <div class="capa-passagem" aria-hidden="true"></div>
+    <div class="capa-passagem${capaImg ? " com-img" : ""}" aria-hidden="true">${capaImg ? `<img src="${esc(srcImg(capaImg))}" alt="" loading="lazy">` : ""}</div>
     <div class="capa-pe"><span>${esc(dominio(d.url))}</span><span>${esc(b.id)}</span></div>
   </div>`;
 }
@@ -1448,9 +1453,11 @@ function detalhe(cod) {
     ? `<div class="det-cab com-capa"><a class="capa-link" href="${esc(d.url || "#" + cod)}" target="_blank" rel="noopener">${capaHTML(b)}</a><div><h1 class="det-titulo">${esc(titulo)}</h1>${dados_}</div></div>`
     : `<div class="det-cab">${b.tipo === "responsavel" && d.imagem_url ? `<img class="retrato" src="${esc(d.imagem_url)}" alt="">` : ""}<h1 class="det-titulo">${esc(titulo)}</h1>${b.tipo === "responsavel" ? `<p class="comentario" style="margin-top:var(--passo-2)">${esc(ts(d.cargo))}</p>` : ""}${dados_}</div>`;
   const ficha = fichaDe(b), lg = b.tipo === "evidencia" ? logicaHTML(b, true) : "";
+  const imgsF = b.tipo === "fonte" ? [...new Set([d.capa, ...refs(d, "imagens")].filter(temImg))] : [];
   alvo.innerHTML = `<div class="det">
     <section class="det-esq${c === "rosa" ? " fundo-rosa" : ""}" style="--c:${css(c)}">
       ${cab}
+      ${imgsF.length ? `<div class="bloco faixa-fonte">${faixaImgsHTML(imgsF)}</div>` : ""}
       ${d.descricao ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.descricao)}</span></div>${paragrafos(d.descricao)}</div>` : ""}
       ${d.logica || lg ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.logica)}</span></div>${lg ? `<div style="margin-bottom:var(--passo-3)">${lg}</div>` : ""}${paragrafos(d.logica, "logica")}</div>` : ""}
       ${ficha ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.ficha)}</span></div><dl class="ficha">${ficha}</dl></div>` : ""}
@@ -1459,8 +1466,9 @@ function detalhe(cod) {
       ${resp.length ? `<div class="bloco"><div class="bloco-cab"><span class="versal">${esc(t.responsaveisF)}</span></div><div class="pessoas">${resp.map(r => pessoaHTML(r, true)).join("")}</div></div>` : ""}
     </section>
     <aside class="det-dir">${conexoesHTML(b)}${b.tipo === "responsavel" || b.tipo === "tag" ? "" : cadeiaHTML(cod)}</aside>
-  </div>`;
+  </div>${imgsF.length ? creditosImgsHTML(imgsF) + slidesHTML() : ""}`;
   if ($("#cadeia", alvo)) desenharCadeia(cod);
+  if (imgsF.length) { ligarMarquees(alvo); ligarSlides(alvo, imgsF); }
   ligarCopiar(alvo);
 }
 
@@ -1478,7 +1486,15 @@ function gcardAto(a) {
     <h3>${esc(tituloDe(ab))}</h3><span class="gc-pe">${esc(a)} · ${ne} ${esc(plural("evidencia", ne))}</span></a>`;
 }
 
-// slideshow das imagens da tendência
+// faixa de imagens em cores + slideshow (página da tendência e da fonte)
+const faixaImgsHTML = imgs => imgs.length ? `<div class="tn-imagens marquee"><div class="trilho">${imgs.map((im, i) => `<button class="tn-img" type="button" data-slide="${i}" aria-label="${esc(ts(idx.get(im).dados.titulo) || ts(idx.get(im).dados.legenda) || im)}"><img src="${esc(srcImg(im))}" alt="" loading="lazy"><span class="tn-cred">${esc(im)} · ${esc(creditoImg(im))}</span></button>`).join("")}</div></div>` : "";
+const creditosImgsHTML = imgs => imgs.length ? `<section class="creditos-img"><span class="versal">${esc(T().creditosImg)}</span><ul>${imgs.map(im => `<li>${esc(im)} · ${esc(creditoImg(im))}</li>`).join("")}</ul></section>` : "";
+const slidesHTML = () => `<div class="slides" id="slides" hidden role="dialog" aria-modal="true" aria-label="${esc(T().imagens)}">
+    <div class="slides-topo"><span id="slides-n"></span><button type="button" data-fechar>${esc(T().fechar)} ×</button></div>
+    <div class="slides-palco"><img id="slides-img" alt=""></div>
+    <div class="slides-pe"><span id="slides-cred"></span><span class="slides-nav"><button type="button" data-ant>←</button><button type="button" data-prox>→</button></span></div>
+  </div>`;
+// slideshow das imagens
 function ligarSlides(raiz, imgs) {
   const sl = $("#slides", raiz); if (!sl || !imgs.length) return;
   let i = 0, volta = null;
@@ -1518,20 +1534,16 @@ function detalheTendencia(b) {
         <dl class="ficha">${fichaDe(b)}</dl>
       </aside>
     </div>
-    ${imgs.length ? `<div class="tn-imagens marquee"><div class="trilho">${imgs.map((im, i) => `<button class="tn-img" type="button" data-slide="${i}" aria-label="${esc(ts(idx.get(im).dados.titulo) || ts(idx.get(im).dados.legenda) || im)}"><img src="${esc(srcImg(im))}" alt="" loading="lazy"><span class="tn-cred">${esc(im)} · ${esc(creditoImg(im))}</span></button>`).join("")}</div></div>` : ""}
+    ${faixaImgsHTML(imgs)}
     ${momento("sinais", "violeta", t.abas.sinais, sinais.length, `<div class="gcards">${sinais.map(gcardSinal).join("")}</div>`)}
     ${momento("evidencias", "cobalto", t.abas.evidencias, evs.length, `<div class="conex" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${evs.map(miniHTML).join("")}</div>`)}
     ${momento("atos", "turquesa", t.abas.atos, atos.length, `<div class="gcards">${atos.map(gcardAto).join("")}</div>`)}
     ${momento("fontes", "ouro", t.abas.fontes, fontes.length, `<div class="corrida">${fontes.map(f => capaLink(idx.get(f))).join("")}</div>`)}
     <section class="tn-cadeia"><div class="colunas"><div><div class="dir-cab"><span class="versal">${esc(t.cadeia)}</span></div><div class="cadeia" id="cadeia"></div></div>
       <div><div class="dir-cab"><span class="versal">${esc(t.relacoes)}</span></div><ul class="rels">${relacoesHTML(cod)}</ul></div></div></section>
-    ${imgs.length ? `<section class="creditos-img"><span class="versal">${esc(t.creditosImg)}</span><ul>${imgs.map(im => `<li>${esc(im)} · ${esc(creditoImg(im))}</li>`).join("")}</ul></section>` : ""}
+    ${creditosImgsHTML(imgs)}
   </article>
-  <div class="slides" id="slides" hidden role="dialog" aria-modal="true" aria-label="${esc(t.imagens)}">
-    <div class="slides-topo"><span id="slides-n"></span><button type="button" data-fechar>${esc(t.fechar)} ×</button></div>
-    <div class="slides-palco"><img id="slides-img" alt=""></div>
-    <div class="slides-pe"><span id="slides-cred"></span><span class="slides-nav"><button type="button" data-ant>←</button><button type="button" data-prox>→</button></span></div>
-  </div>`;
+  ${slidesHTML()}`;
   $$("[data-ancora]", alvo).forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#secao-" + a.dataset.ancora)?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   desenharCadeia(cod);
   ligarCartaz($(".cartaz", alvo), [b], true);
