@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.13 (2026-12-17) */
+/* versão: v0.1.14 (2026-12-18) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -82,8 +82,10 @@ strong{font-weight:600}
 .edicao{display:inline-flex;align-items:center;height:31px;padding:0 12px;border:1px solid currentColor;font-size:12px;letter-spacing:.12em;font-weight:500;text-transform:uppercase;text-decoration:none;color:inherit}
 .edicao:hover,.edicao:focus-visible{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata);outline:none}
 
-/* ---------- cartaz das tendências (topo da home e da página da tendência) ---------- */
+/* ---------- cartaz das tendências (início do rodapé em todas as páginas; topo da página da tendência) ---------- */
 .cartaz{background:var(--mata);color:var(--ouro-vivo);padding:var(--passo-2) var(--passo-3)}
+.cartaz-rodape{margin-top:0}
+.cartaz-rodape:empty{display:none}
 .cartaz-palco{position:relative}
 .quadro{position:relative;display:none;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 120px);min-height:520px;overflow:hidden;background:var(--mata)}
 .quadro.on{display:block;animation:quadroEntra var(--tempo-abre) var(--curva-pouso)}
@@ -1106,7 +1108,6 @@ function moldura() {
   const t = T();
   const ult = [...idx.values()].map(b => b.atualizado || "").sort().pop();
   $("#app").innerHTML = `
-  <div id="cartaz"></div>
   <div class="botoes" id="botoes">
     <label class="busca"><span class="busca-campo"><input type="search" id="busca" autocomplete="off" placeholder="${esc(t.buscar)}" aria-label="${esc(t.buscar)}" value="${esc(busca)}"><button type="button" id="limpar" aria-label="${esc(t.limpar)}">×</button></span></label>
     ${idiomaHTML()}
@@ -1125,6 +1126,7 @@ function moldura() {
     <main class="painel" id="painel"></main>
   </div>
   <div id="detalhe" hidden></div>
+  <div id="cartaz" class="cartaz-rodape"></div>
   <footer class="rodape" id="rodape"></footer>
   <div class="feixe" aria-hidden="true">
     <i style="background:var(--rosa-vivo)"></i><i style="background:var(--ouro-vivo)"></i><i style="background:var(--turquesa)"></i>
@@ -1138,15 +1140,14 @@ function moldura() {
   $$(".aba").forEach(b => b.addEventListener("click", () => { busca = ""; $("#busca").value = ""; irPara(b.dataset.aba); }));
   $("#busca").addEventListener("input", e => {
     busca = e.target.value;
-    desenharCartaz(); desenharLista();
+    desenharLista();
   });
-  $("#limpar").addEventListener("click", () => { busca = ""; $("#busca").value = ""; desenharCartaz(); desenharLista(); $("#busca").focus(); });
+  $("#limpar").addEventListener("click", () => { busca = ""; $("#busca").value = ""; desenharLista(); $("#busca").focus(); });
   desenharRodape();
 }
 function desenharCartaz() {
   const alvo = $("#cartaz");
-  const mostrar = !busca.trim() && $("#detalhe").hidden && aba === "tendencias";
-  if (!mostrar) { alvo.innerHTML = ""; return; }
+  // as 3 últimas tendências abrem o rodapé de todas as páginas (saiu do topo da home em 2026-12-18)
   const ultimas = recentes("tendencia").slice(0, 3);
   alvo.innerHTML = cartazHTML(ultimas);
   ligarCartaz(alvo, ultimas);
@@ -1598,7 +1599,7 @@ function rota(rolar = true) {
   if (cod) {
     const b = idx.get(cod);
     $("#lista").hidden = true; $("#detalhe").hidden = false; $("#botoes").hidden = true;
-    $("#cartaz").innerHTML = "";
+    desenharCartaz();
     $("#abas-linha").hidden = b?.tipo === "tendencia";
     $("#abas-dir").innerHTML = b?.tipo === "tendencia" ? "" : topoDetalhe();
     ligarCopiar($("#abas-dir"));
@@ -1612,7 +1613,7 @@ function rota(rolar = true) {
   document.title = `${T().abas[aba]} · Acervo-Ateliê · gira.`;
   mostrarLista();
   desenharCartaz(); desenharTags(); desenharLista();
-  if (rolar) { if (aba === "tendencias" && h) rolarAbas(); else window.scrollTo({ top: 0 }); }
+  if (rolar) window.scrollTo({ top: 0 });
 }
 function marcarAba(k) { $$(".aba").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === k))); }
 
