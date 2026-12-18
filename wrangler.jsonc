@@ -9,7 +9,9 @@
   ],
   // imagens do acervo de sinais (bucket criado pela dona em 2026-12-17)
   "r2_buckets": [
-    { "binding": "IMAGENS", "bucket_name": "gira-images" }
+    { "binding": "IMAGENS", "bucket_name": "gira-images" },
+    // documentos de sistema (privados, só com a sessão do gira OS): <produto>/<arquivo>.md
+    { "binding": "DOCS", "bucket_name": "os-docs" }
   ],
   // tradução PT -> EN do acervo de sinais (Workers AI, cota gratuita diária)
   "ai": { "binding": "AI" }

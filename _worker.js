@@ -578,6 +578,9 @@ async function apiOS(request, env, url) {
     if (!sessao) return slidesJson({ erro: 'sessão expirada' }, 401, { 'set-cookie': osCookie('', true) });
     if (request.method === 'GET' && rota === 'sessao') return slidesJson({ ok: true, expira: sessao.expira });
 
+    // documentos de sistema no R2 (bucket os-docs): chave <produto>/<arquivo>.md, só com a sessão
+    if (rota === 'docs' || rota.startsWith('docs/')) return osDocs(request, env, rota);
+
     await osSchema(env.DB);
     const agora = new Date().toISOString();
     const gravar = ops => {
@@ -1230,4 +1233,47 @@ async function snLote(db, env, corpo, agora) {
   for (const p of plano) rops.push(...(await snRelacoesOps(db, p.cod, p.tipo, p.dados, agora)));
   for (let i = 0; i < rops.length; i += 50) await db.batch(rops.slice(i, i + 50));
   return { ok: true, erros, avisos, blocos: resumo, criados: Object.fromEntries([...refs]), em: agora };
+}
+
+// ---------- gira OS · documentos de sistema (R2 os-docs) ----------
+//   GET  /api/os/docs                       -> { docs: [{produto, nome, tamanho, atualizado}] }
+//   GET  /api/os/docs/<produto>/<nome>.md   -> o texto (text/markdown)
+//   POST /api/os/docs          {produto, nome, texto} -> grava (mesmo nome substitui)
+//   POST /api/os/docs/apagar   {produto, nome}        -> apaga
+const OS_DOC_PRODUTO = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const OS_DOC_NOME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,90}\.md$/;
+const OS_DOC_MAX = 1000000;
+
+async function osDocs(request, env, rota) {
+  if (!env.DOCS) return slidesJson({ erro: 'armazenamento de documentos não ligado' }, 503);
+  if (request.method === 'GET' && rota === 'docs') {
+    const docs = []; let cursor;
+    do {
+      const r = await env.DOCS.list({ cursor, limit: 1000 });
+      for (const o of r.objects) {
+        const i = o.key.indexOf('/'); if (i < 1) continue;
+        docs.push({ produto: o.key.slice(0, i), nome: o.key.slice(i + 1), tamanho: o.size, atualizado: o.uploaded });
+      }
+      cursor = r.truncated ? r.cursor : undefined;
+    } while (cursor);
+    return slidesJson({ docs });
+  }
+  if (request.method === 'GET') {
+    const partes = rota.slice('docs/'.length).split('/').map(p => { try { return decodeURIComponent(p); } catch (e) { return ''; } });
+    if (partes.length !== 2 || !OS_DOC_PRODUTO.test(partes[0]) || !OS_DOC_NOME.test(partes[1])) return slidesJson({ erro: 'documento inválido' }, 400);
+    const obj = await env.DOCS.get(partes[0] + '/' + partes[1]);
+    if (!obj) return slidesJson({ erro: 'não encontrado' }, 404);
+    return new Response(obj.body, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+  }
+  if (request.method === 'POST' && (rota === 'docs' || rota === 'docs/apagar')) {
+    const c = await request.json().catch(() => ({}));
+    if (!OS_DOC_PRODUTO.test(c.produto || '') || !OS_DOC_NOME.test(c.nome || '')) return slidesJson({ erro: 'use minúsculas, números e hífens no produto, e um nome terminado em .md' }, 400);
+    const chave = c.produto + '/' + c.nome;
+    if (rota === 'docs/apagar') { await env.DOCS.delete(chave); return slidesJson({ ok: true }); }
+    if (typeof c.texto !== 'string') return slidesJson({ erro: 'envie o texto' }, 400);
+    if (c.texto.length > OS_DOC_MAX) return slidesJson({ erro: 'documento grande demais' }, 413);
+    await env.DOCS.put(chave, c.texto, { httpMetadata: { contentType: 'text/markdown; charset=utf-8' } });
+    return slidesJson({ ok: true, produto: c.produto, nome: c.nome, tamanho: new TextEncoder().encode(c.texto).length });
+  }
+  return slidesJson({ erro: 'rota desconhecida' }, 404);
 }

@@ -385,8 +385,9 @@
     pintar();
   }
 
-  // ---------- fagulha: documentação do OS (os .md da pasta os/ do repositório) ----------
-  // A lista vem direto do GitHub: um .md novo em os/ aparece sozinho.
+  // ---------- fagulha: documentação ----------
+  // Duas partes: sistema (privado, R2 os-docs via /api/os/docs) e a pasta os/ do repositório (pública,
+  // lida direto do GitHub: um .md novo em os/ aparece sozinho).
   const REPO = 'maiaoazem/gira.guru', PASTA_DOCS = 'os/';
   async function listarDocs() {
     const guardado = JSON.parse(sessionStorage.getItem('gira-os-docs2') || 'null');
@@ -398,18 +399,96 @@
     return docs;
   }
   const tamanhoTxt = n => n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+  // documentos de sistema: R2 privado (os-docs), por produto; só com a sessão
+  const ordemProd = (a, b) => (a === 'os' ? -1 : b === 'os' ? 1 : coll.compare(a, b));
+  const nomeDoc = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^A-Za-z0-9._-]/g, '').replace(/^[^A-Za-z0-9]+/, '');
+  let subirPara = null, janDocs = null;
   async function janelaDocs() {
-    const { existia, corpo } = janela({ titulo: 'gira OS · documentação', chave: 'docs', largura: 520, altura: 360 });
-    if (existia) return;
+    const r = janela({ titulo: 'gira OS · documentação', chave: 'docs', largura: 640, altura: 520 });
+    janDocs = r.corpo || r.j.querySelector('.jan-corpo');
+    if (r.existia) return;
+    desenharDocs();
+  }
+  async function desenharDocs() {
+    const corpo = janDocs; if (!corpo || !corpo.isConnected) return;
     corpo.innerHTML = '<p class="lista-vazia">Lendo a documentação…</p>';
-    let docs;
-    try { docs = await listarDocs(); } catch (e) { corpo.innerHTML = `<p class="lista-vazia">Não foi possível ler a lista: ${esc(e.message)}</p>`; return; }
-    docs.sort((a, b) => (a.caminho.endsWith('sistema.md') ? -1 : 0) - (b.caminho.endsWith('sistema.md') ? -1 : 0) || coll.compare(a.caminho, b.caminho));
-    corpo.innerHTML = `<div class="jan-barra"><span class="versal">pasta os/</span><span class="conta">${docs.length} ${docs.length === 1 ? 'arquivo .md' : 'arquivos .md'}</span></div>` +
-      (docs.length ? `<table class="lista"><thead><tr><th class="ic"></th><th>arquivo</th><th>tamanho</th></tr></thead><tbody>${docs.map(d =>
-        `<tr class="doc" data-caminho="${esc(d.caminho)}"><td class="ic">${I.arquivo({ cor: 'amarelo', marca: 'edicao' })}</td><td>${esc(d.caminho.split('/').pop())}</td><td class="cod">${tamanhoTxt(d.tamanho || 0)}</td></tr>`).join('')}</tbody></table>`
-        : '<p class="lista-vazia">Nenhum .md na pasta os/ ainda.</p>');
-    corpo.addEventListener('click', ev => { const tr = ev.target.closest('tr.doc'); if (tr) lerDoc(tr.dataset.caminho); });
+    let priv = [], erroPriv = '', pub = [], erroPub = '';
+    try { priv = (await api('docs')).docs || []; } catch (e) { erroPriv = e.message; }
+    try { pub = await listarDocs(); } catch (e) { erroPub = e.message; }
+    const porProd = {};
+    priv.forEach(d => (porProd[d.produto] ||= []).push(d));
+    const linhaDoc = (attrs, nome, tam) => `<tr class="doc" ${attrs}><td class="ic">${I.arquivo({ cor: 'amarelo', marca: 'edicao' })}</td><td>${esc(nome)}</td><td class="cod">${tamanhoTxt(tam || 0)}</td></tr>`;
+    let h = `<div class="jan-barra"><span class="versal">sistema · privado</span><span class="conta">${priv.length} ${priv.length === 1 ? 'documento' : 'documentos'}</span><button class="botao claro" type="button" data-novo>+ produto</button></div>`;
+    if (erroPriv) h += `<p class="lista-vazia">Não foi possível ler: ${esc(erroPriv)}</p>`;
+    else if (!priv.length) h += '<p class="lista-vazia">Nenhum documento de sistema ainda. Use “+ produto”.</p>';
+    for (const p of Object.keys(porProd).sort(ordemProd)) {
+      h += `<div class="docs-prod"><span class="pasta-mini">${I.pasta({ cor: p === 'os' ? 'tinta' : 'azul-tinta', folhas: 'rosa', cheia: true })}</span><strong>${esc(p)}</strong><button class="botao claro" type="button" data-subir="${esc(p)}">subir .md</button></div>`;
+      h += `<table class="lista"><tbody>${porProd[p].sort((a, b) => coll.compare(a.nome, b.nome)).map(d => linhaDoc(`data-p="${esc(d.produto)}" data-n="${esc(d.nome)}"`, d.nome, d.tamanho)).join('')}</tbody></table>`;
+    }
+    h += `<div class="jan-barra"><span class="versal">pasta os/ · pública</span><span class="conta">${pub.length} ${pub.length === 1 ? 'arquivo .md' : 'arquivos .md'}</span></div>`;
+    pub.sort((a, b) => (a.caminho.endsWith('sistema.md') ? -1 : 0) - (b.caminho.endsWith('sistema.md') ? -1 : 0) || coll.compare(a.caminho, b.caminho));
+    h += erroPub ? `<p class="lista-vazia">Não foi possível ler a lista: ${esc(erroPub)}</p>` : `<table class="lista"><tbody>${pub.map(d => linhaDoc(`data-caminho="${esc(d.caminho)}"`, d.caminho.split('/').pop(), d.tamanho)).join('')}</tbody></table>`;
+    corpo.innerHTML = h;
+    corpo.onclick = ev => {
+      const sb = ev.target.closest('[data-subir]'); if (sb) { subirDoc(sb.dataset.subir); return; }
+      if (ev.target.closest('[data-novo]')) {
+        formulario('Novo produto', [{ nome: 'produto', rotulo: 'nome da pasta (minúsculas, sem acento)' }], 'escolher arquivos', v => {
+          const p = nomeDoc(v.produto).toLowerCase().replace(/[._]/g, '-');
+          if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(p)) { aviso('Use minúsculas, números e hífens.'); return false; }
+          subirDoc(p);
+        });
+        return;
+      }
+      const tr = ev.target.closest('tr.doc'); if (!tr) return;
+      if (tr.dataset.caminho) lerDoc(tr.dataset.caminho); else lerDocSistema(tr.dataset.p, tr.dataset.n);
+    };
+  }
+  function subirDoc(produto, substituir) {
+    subirPara = { produto, substituir: substituir || null };
+    const f = $('#subir-doc'); f.multiple = !substituir; f.value = ''; f.click();
+  }
+  $('#subir-doc').addEventListener('change', async ev => {
+    const alvo = subirPara; subirPara = null;
+    const arqs = [...ev.target.files]; if (!alvo || !arqs.length) return;
+    let ok = 0; const falhas = [];
+    for (const f of arqs) {
+      let nome = alvo.substituir || nomeDoc(f.name);
+      if (!/\.md$/i.test(nome)) nome = nome.replace(/\.[^.]*$/, '') + '.md';
+      try { await api('docs', { produto: alvo.produto, nome, texto: await f.text() }); ok++; }
+      catch (e) { if (e.message === 'sessão expirada') return; falhas.push(f.name + ' (' + e.message + ')'); }
+    }
+    if (ok) aviso(`${ok} ${ok === 1 ? 'documento guardado' : 'documentos guardados'} em ${alvo.produto}.`);
+    if (falhas.length) setTimeout(() => aviso('Não subiu: ' + falhas.join(', ')), ok ? 3300 : 0);
+    if (alvo.substituir) { document.querySelectorAll(`.janela[data-doc="${CSS.escape(alvo.produto + '/' + alvo.substituir)}"]`).forEach(j => j.remove()); lerDocSistema(alvo.produto, alvo.substituir); }
+    desenharDocs();
+  });
+  async function lerDocSistema(produto, nome) {
+    const chaveDoc = produto + '/' + nome;
+    const { j, existia, corpo } = janela({ titulo: nome, chave: 'doc:' + chaveDoc, largura: 760, altura: 620 });
+    if (existia) return;
+    j.dataset.doc = chaveDoc;
+    corpo.innerHTML = `<div class="md-barra"><span class="caminho">sistema / ${esc(chaveDoc)}</span>
+      <button class="botao claro" type="button" data-apagar>apagar</button><button class="botao claro" type="button" data-trocar>substituir…</button><button class="botao" type="button" data-baixar>baixar .md</button></div>
+      <article class="md"><p class="lista-vazia">Abrindo…</p></article>`;
+    let texto = '';
+    try {
+      const r = await fetch(API + 'docs/' + encodeURIComponent(produto) + '/' + encodeURIComponent(nome), { cache: 'no-store', credentials: 'same-origin' });
+      if (r.status === 401) { pedirSenha('A sessão expirou. Entre de novo.'); return; }
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'erro ' + r.status);
+      texto = await r.text();
+      corpo.querySelector('.md').innerHTML = markdown(texto);
+    } catch (e) { corpo.querySelector('.md').innerHTML = `<p class="lista-vazia">Não foi possível abrir: ${esc(e.message)}</p>`; }
+    corpo.querySelector('[data-baixar]').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([texto], { type: 'text/markdown' })); a.download = nome;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    corpo.querySelector('[data-trocar]').onclick = () => subirDoc(produto, nome);
+    const ap = corpo.querySelector('[data-apagar]');
+    ap.onclick = async () => {
+      if (!ap.dataset.armado) { ap.dataset.armado = 1; ap.textContent = 'confirmar apagar'; return; }
+      try { await api('docs/apagar', { produto, nome }); j.remove(); aviso(`“${nome}” apagado.`); desenharDocs(); } catch (e) { if (e.message !== 'sessão expirada') aviso('Não apagou: ' + e.message); }
+    };
   }
   async function lerDoc(caminho) {
     const { existia, corpo } = janela({ titulo: caminho.split('/').pop(), chave: 'md:' + caminho, largura: 760, altura: 620 });

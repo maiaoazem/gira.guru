@@ -12,7 +12,7 @@ O sistema operacional web da gira, em **gira.guru/os** (gira.guru/OS também lev
 
 | peça | o que faz |
 |---|---|
-| fagulha | abre esta documentação (os `.md` da pasta `os/`) |
+| fagulha | abre a documentação: documentos de sistema (privados, por produto, só com a senha) e os `.md` públicos da pasta `os/` |
 | OS · v0.1 | nome e versão |
 | busca | procura arquivos e pastas por nome, código, categoria, subtítulo ou descrição. ⌘K / Ctrl+K abre a busca; ↑ ↓ e Enter escolhem |
 | data e hora | relógio |
@@ -65,6 +65,6 @@ Apps de hoje: **Slides** (`/lab/slides/`) e **Roteiros** (`/lab/roteiros/`).
 | ícones | `os/icones.js` |
 | servidor | rotas `/api/os/` em `_worker.js` |
 | dados | banco D1 `gira-dados`: tabelas `os_itens` (arquivos e pastas), `os_apps` (dock) e `os_config` (fundo). São criadas sozinhas |
-| documentação | os `.md` desta pasta, que aparecem na fagulha |
+| documentação | documentos de sistema por produto (privados, guardados fora do repositório) + os `.md` desta pasta |
 
-Para documentar algo novo do OS, crie um `.md` nesta pasta (`os/`). Ele passa a aparecer sozinho na fagulha.
+Para documentar algo novo do OS em público, crie um `.md` nesta pasta (`os/`). Ele passa a aparecer sozinho na fagulha. Documentos privados sobem pela própria fagulha ("+ produto" ou "subir .md").
