@@ -122,6 +122,16 @@ a{color:inherit}
 .lg-prev .br i b{position:absolute;top:0;bottom:0;background:var(--cobalto-vivo)}
 .lg-prev .br i.div::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--texto)}
 .bt.salvando{opacity:.8;cursor:progress}
+.imp-ok{display:grid;gap:4px;background:var(--mata);color:var(--ouro-vivo);padding:16px 18px;margin:8px 0}
+.imp-ok b{font-size:22px;font-weight:500}
+.imp-ok span{color:var(--papel);font-size:14px}
+.prog{border:1px solid var(--texto);padding:14px 16px;display:grid;gap:10px;margin:8px 0;background:var(--branco)}
+.prog-cab,.prog-info{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.prog-info{font-size:13px;color:var(--suave)}
+.prog-barra{height:10px;background:#14141418;position:relative;overflow:hidden}
+.prog-barra i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--cobalto-vivo);transition:width .4s var(--curva-pouso,ease)}
+.prog.indet .prog-barra i{width:30%;animation:prog-vai 1.1s cubic-bezier(0.7,0,0.2,1) infinite}
+@keyframes prog-vai{from{left:-30%}to{left:100%}}
 .en{border:1px dashed var(--fio-leve);padding:8px 10px;display:grid;gap:6px}
 .en summary{cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}
 .en summary::-webkit-details-marker{display:none}
@@ -499,7 +509,7 @@ function pendencias() {
     if (b.estado === "arquivado") continue;
     if (b.estado === "rascunho" && b.tipo !== "apontamento") g.rascunhos.push(b);
     if (b.tipo === "apontamento" && (b.dados.status || "aberto") === "aberto") g.apontamentos.push(b);
-    const d = b.dados; if (Object.values(d).some(v => v && typeof v === "object" && (v.en_status === "pendente" || v.en_status === "desatualizado"))) g.traducao.push(b);
+    const j = JSON.stringify(b.dados); if (j.includes('"en_status":"pendente"') || j.includes('"en_status":"desatualizado"')) g.traducao.push(b);
     if (rascunhos[b.id]) g.locais.push(b);
   }
   g.total = g.rascunhos.length + g.apontamentos.length + g.locais.length;
@@ -519,9 +529,11 @@ function desenharInicio() {
     </div>
     ${redeHTML("rede-inicio", { busca: true, titulo: "Rede de relações", sub: "onde isto se conecta?" })}
     <div class="pend">${grupo("Rascunhos para completar", p.rascunhos)}${grupo("Rascunhos locais não salvos", p.locais)}${grupo("Apontamentos abertos", p.apontamentos)}${grupo("Tradução pendente ou desatualizada", p.traducao)}</div>
+    ${p.traducao.some(b => JSON.stringify(b.dados).includes('"en_status":"pendente"')) ? `<div><button class="bt" id="bt-trad-pend">Traduzir os pendentes agora</button><div id="trad-prog"></div></div>` : ""}
   </div>`;
+  $("#bt-trad-pend")?.addEventListener("click", e => { e.target.hidden = true; traduzirComProgresso($("#trad-prog"), p.traducao.filter(b => JSON.stringify(b.dados).includes('"en_status":"pendente"')).map(b => b.id)); });
   ligarItens($("#principal"));
-  $("#bt-semente")?.addEventListener("click", async () => { try { const r = await api("semente", { method: "POST" }); toast(`Base inicial importada (${r.gravados} registros).`); await carregarBase(); irVista("inicio"); } catch (e) { toast(e.message); } });
+  $("#bt-semente")?.addEventListener("click", async e => { const av = e.target.closest(".aviso-banco"); av.insertAdjacentHTML("afterend", progressoHTML("Importando a base inicial…", true)); e.target.disabled = true; try { const r = await api("semente", { method: "POST" }); toast(`Base inicial importada (${r.gravados} registros).`); await carregarBase(); irVista("inicio"); } catch (e) { toast(e.message); } });
   $$("[data-gesto]").forEach(b => b.addEventListener("click", () => gesto(b.dataset.gesto)));
   desenharRede($("#rede-inicio"), redeTudo());
 }
@@ -1134,14 +1146,54 @@ function modalImportar() {
 async function importar(simular) {
   let j; try { j = JSON.parse($("#imp-txt").value); } catch { $("#imp-res").innerHTML = `<p class="msg-erro">JSON inválido.</p>`; return false; }
   j.simular = simular; if ($("#imp-tags").checked) j.criar_tags = true;
+  if (!simular) j.traduzir = false;   // grava rápido; a tradução vem depois, bloco a bloco, com progresso
+  const pe = $("#veu .md-pe");
+  if (!simular) { $("#imp-res").innerHTML = progressoHTML("Gravando " + (j.blocos?.length || 0) + " bloco(s)…", true); $$("[data-bt='1'],[data-bt='2']", pe).forEach(b => b.hidden = true); }
   try {
     const r = await api("lote", { method: "POST", json: j });
-    $("#imp-res").innerHTML = `${r.erros?.length ? `<div class="msg-erro">${r.erros.map(esc).join("<br>")}</div>` : simular ? `<div class="msg-ok">Simulação sem erros. Confira e clique em Gravar.</div>` : `<div class="msg-ok">Gravado.</div>`}
+    $("#imp-res").innerHTML = `${r.erros?.length ? `<div class="msg-erro">${r.erros.map(esc).join("<br>")}</div>` : simular ? `<div class="msg-ok">Simulação sem erros. Confira e clique em Gravar.</div>` : ""}
       ${r.avisos?.length ? `<div class="msg-av">${r.avisos.map(esc).join("<br>")}</div>` : ""}
       <table class="res-t"><tr><th>ação</th><th>código</th><th>ref</th><th>tipo</th><th>título</th><th>estado</th><th>falta</th></tr>${(r.blocos || []).map(b => `<tr><td>${b.acao}${b.automatico ? " (auto)" : ""}</td><td class="mono">${b.codigo}</td><td class="mono">${esc(b.ref || "")}</td><td>${esc(TIPOS[b.tipo]?.um || b.tipo)}</td><td>${esc(b.titulo)}</td><td><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></td><td class="falta">${(b.faltando || []).map(x => ROT_CAMPO[x] || x).join(", ")}</td></tr>`).join("")}</table>`;
-    if (!simular && r.ok) { await carregarBase(); desenharNav(); desenharColuna(); if (!atual) desenharPrincipal(); }
+    if (!simular && !r.ok) $$("[data-bt='1'],[data-bt='2']", pe).forEach(b => b.hidden = false);
+    if (!simular && r.ok) {
+      // fim claro: faixa de confirmação no topo, só o botão Concluir, linhas abrem o bloco
+      const n = r.blocos || [], novos = n.filter(b => b.acao === "criar").length, atual_ = n.length - novos;
+      $("#imp-res").insertAdjacentHTML("afterbegin", `<div class="imp-ok"><b>✓ Gravado no banco</b><span>${novos} novo(s)${atual_ ? ` · ${atual_} atualizado(s)` : ""}. Clique numa linha para abrir o bloco.</span></div>`);
+      $$(".res-t tr", $("#imp-res")).forEach((tr, i) => { if (!i) return; const c = n[i - 1]?.codigo; if (!c) return; tr.style.cursor = "pointer"; tr.addEventListener("click", () => { fecharModal(); abrir(c); }); });
+      const fechar = $("[data-bt='0']", pe); if (fechar) fechar.textContent = "Concluir";
+      toast(`Lote gravado: ${novos} novo(s)${atual_ ? `, ${atual_} atualizado(s)` : ""}.`, 4000);
+      await carregarBase(); desenharNav(); desenharColuna(); if (!atual) desenharPrincipal();
+      if (r.a_traduzir?.length) { $(".imp-ok", $("#imp-res")).insertAdjacentHTML("afterend", `<div id="imp-prog"></div>`); await traduzirComProgresso($("#imp-prog"), r.a_traduzir); }
+    }
   } catch (e) { $("#imp-res").innerHTML = `<p class="msg-erro">${esc(e.message)}</p>`; }
   return false;
+}
+// tela de carregando: barra, quantos faltam e o tempo estimado
+const progressoHTML = (titulo, indeterminado) => `<div class="prog${indeterminado ? " indet" : ""}"><div class="prog-cab"><b>${esc(titulo)}</b><span class="mono" data-pg="n"></span></div>
+  <div class="prog-barra"><i data-pg="barra"></i></div><div class="prog-info"><span data-pg="atual"></span><span class="mono" data-pg="resta"></span></div><div data-pg="acoes"></div></div>`;
+async function traduzirComProgresso(alvo, cods) {
+  alvo.innerHTML = progressoHTML("Traduzindo para o inglês");
+  const q = k => $(`[data-pg="${k}"]`, alvo), N = cods.length;
+  let parar = false, feitos = 0, falhas = 0;
+  q("acoes").innerHTML = `<button type="button" class="bt mini">Continuar depois</button>`;
+  q("acoes").firstChild.addEventListener("click", () => { parar = true; q("acoes").innerHTML = `<span class="suave" style="font-size:13px">parando depois deste bloco…</span>`; });
+  const t0 = Date.now();
+  const mostra = cod => {
+    q("n").textContent = `${feitos} de ${N}`; q("barra").style.width = `${Math.round(feitos / N * 100)}%`;
+    q("atual").textContent = cod ? `${cod} · ${titulo(idx.get(cod))}` : "";
+    if (feitos) { const s = Math.max(0, Math.round((Date.now() - t0) / feitos * (N - feitos) / 1000)); q("resta").textContent = N - feitos ? `faltam ${N - feitos} · ~${s < 60 ? s + " s" : Math.ceil(s / 60) + " min"}` : ""; }
+    else q("resta").textContent = "calculando o tempo…";
+  };
+  for (const cod of cods) {
+    if (parar) break;
+    mostra(cod);
+    try { const r = await api("traduzir/" + cod, { method: "POST", json: {} }); if (JSON.stringify(r.dados).includes('"en_status":"pendente"')) falhas++; } catch { falhas++; }
+    feitos++;
+  }
+  mostra(null);
+  await carregarBase(); desenharNav(); desenharColuna(); if (!atual) desenharPrincipal();
+  const resto = N - feitos;
+  alvo.innerHTML = `<div class="${falhas || resto ? "msg-av" : "msg-ok"}">Tradução: ${feitos - falhas} de ${N} bloco(s) traduzidos${falhas ? `, ${falhas} com campo(s) ainda pendente(s)` : ""}${resto ? `, ${resto} para depois` : ""}.${falhas || resto ? " Ficam em “Tradução pendente” no Início; dá para retomar de lá." : ""}</div>`;
 }
 async function exportar(cods) {
   try {

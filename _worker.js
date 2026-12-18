@@ -837,7 +837,7 @@ async function snTraduzirTexto(env, s) {
   return out.join(' /p ');
 }
 // decide, campo a campo, o que traduzir. antigo = dados gravados antes (ou null).
-async function snTraduzirBloco(env, tipo, d, antigo, forcar = false) {
+async function snTraduzirBloco(env, tipo, d, antigo, forcar = false, soMarcar = false) {
   const C = SN_CAMPOS[tipo]; if (!C) return;
   const campos = C.texto.map(f => [d, f]);
   if (tipo === 'evidencia' && d.logica_dados) {
@@ -853,6 +853,7 @@ async function snTraduzirBloco(env, tipo, d, antigo, forcar = false) {
     if (t.en_status === 'revisado') { if (ptMudou && velho && velho.en === t.en) t.en_status = 'desatualizado'; continue; }
     if (!forcar && !ptMudou && t.en && t.en_status === 'auto') continue;
     if (!forcar && t.en_status === 'desatualizado') continue;
+    if (soMarcar) { t.en_status = 'pendente'; continue; }  // lote com traduzir:false: o editor traduz depois, bloco a bloco, com progresso
     try { t.en = await snTraduzirTexto(env, t.pt); t.en_status = 'auto'; t.en_modelo = SN_MODELO_TRAD; }
     catch { if (!t.en) t.en_status = 'pendente'; else if (ptMudou) t.en_status = 'pendente'; }
   }
@@ -1225,7 +1226,7 @@ async function snLote(db, env, corpo, agora) {
   // 3) gravar
   const ops = [];
   for (const p of plano) {
-    await snTraduzirBloco(env, p.tipo, p.dados, p.antigo || null);
+    await snTraduzirBloco(env, p.tipo, p.dados, p.antigo || null, false, corpo.traduzir === false);
     if (p.novo) ops.push(db.prepare('INSERT INTO sinais_blocos (id, tipo, estado, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?)').bind(p.cod, p.tipo, p.estado, JSON.stringify(p.dados), agora, agora));
     else {
       ops.push(db.prepare('INSERT INTO sinais_versoes (id, codigo, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(`${p.cod}@${p.base.atualizado}`, p.cod, JSON.stringify({ estado: p.base.estado, dados: p.antigo }), p.base.atualizado));
@@ -1236,7 +1237,9 @@ async function snLote(db, env, corpo, agora) {
   const rops = [];
   for (const p of plano) rops.push(...(await snRelacoesOps(db, p.cod, p.tipo, p.dados, agora)));
   for (let i = 0; i < rops.length; i += 50) await db.batch(rops.slice(i, i + 50));
-  return { ok: true, erros, avisos, blocos: resumo, criados: Object.fromEntries([...refs]), em: agora };
+  // blocos com texto marcado para traduzir (o editor chama traduzir/COD um a um e mostra o progresso)
+  const aTraduzir = plano.filter(p => JSON.stringify(p.dados).includes('"en_status":"pendente"')).map(p => p.cod);
+  return { ok: true, erros, avisos, blocos: resumo, criados: Object.fromEntries([...refs]), a_traduzir: aTraduzir, em: agora };
 }
 
 // ---------- gira OS · documentos de sistema (R2 os-docs) ----------
