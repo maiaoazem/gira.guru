@@ -422,7 +422,7 @@
     if (erroPriv) h += `<p class="lista-vazia">Não foi possível ler: ${esc(erroPriv)}</p>`;
     else if (!priv.length) h += '<p class="lista-vazia">Nenhum documento de sistema ainda. Use “+ produto”.</p>';
     for (const p of Object.keys(porProd).sort(ordemProd)) {
-      h += `<div class="docs-prod"><span class="pasta-mini">${I.pasta({ cor: p === 'os' ? 'tinta' : 'azul-tinta', folhas: 'rosa', cheia: true })}</span><strong>${esc(p)}</strong><button class="botao claro" type="button" data-subir="${esc(p)}">subir .md</button></div>`;
+      h += `<div class="docs-prod"><span class="pasta-mini">${I.pasta({ cor: p === 'os' ? 'tinta' : 'azul-tinta', folhas: 'rosa', cheia: true })}</span><strong>${esc(p)}</strong><button class="botao claro" type="button" data-subir="${esc(p)}">subir .md / .json</button></div>`;
       h += `<table class="lista"><tbody>${porProd[p].sort((a, b) => coll.compare(a.nome, b.nome)).map(d => linhaDoc(`data-p="${esc(d.produto)}" data-n="${esc(d.nome)}"`, d.nome, d.tamanho)).join('')}</tbody></table>`;
     }
     h += `<div class="jan-barra"><span class="versal">pasta os/ · pública</span><span class="conta">${pub.length} ${pub.length === 1 ? 'arquivo .md' : 'arquivos .md'}</span></div>`;
@@ -453,8 +453,11 @@
     let ok = 0; const falhas = [];
     for (const f of arqs) {
       let nome = alvo.substituir || nomeDoc(f.name);
-      if (!/\.md$/i.test(nome)) nome = nome.replace(/\.[^.]*$/, '') + '.md';
-      try { await api('docs', { produto: alvo.produto, nome, texto: await f.text() }); ok++; }
+      if (/\.json$/i.test(nome)) nome = nome.replace(/\.json$/i, '.json');
+      else if (!/\.md$/i.test(nome)) nome = nome.replace(/\.[^.]*$/, '') + '.md';
+      const texto = await f.text();
+      if (nome.endsWith('.json')) { try { JSON.parse(texto); } catch (e) { falhas.push(f.name + ' (JSON inválido)'); continue; } }
+      try { await api('docs', { produto: alvo.produto, nome, texto }); ok++; }
       catch (e) { if (e.message === 'sessão expirada') return; falhas.push(f.name + ' (' + e.message + ')'); }
     }
     if (ok) aviso(`${ok} ${ok === 1 ? 'documento guardado' : 'documentos guardados'} em ${alvo.produto}.`);
@@ -463,12 +466,12 @@
     desenharDocs();
   });
   async function lerDocSistema(produto, nome) {
-    const chaveDoc = produto + '/' + nome;
+    const chaveDoc = produto + '/' + nome, ehJson = /\.json$/.test(nome);
     const { j, existia, corpo } = janela({ titulo: nome, chave: 'doc:' + chaveDoc, largura: 760, altura: 620 });
     if (existia) return;
     j.dataset.doc = chaveDoc;
     corpo.innerHTML = `<div class="md-barra"><span class="caminho">sistema / ${esc(chaveDoc)}</span>
-      <button class="botao claro" type="button" data-apagar>apagar</button><button class="botao claro" type="button" data-trocar>substituir…</button><button class="botao" type="button" data-baixar>baixar .md</button></div>
+      <button class="botao claro" type="button" data-apagar>apagar</button><button class="botao claro" type="button" data-trocar>substituir…</button><button class="botao" type="button" data-baixar>baixar ${ehJson ? '.json' : '.md'}</button></div>
       <article class="md"><p class="lista-vazia">Abrindo…</p></article>`;
     let texto = '';
     try {
@@ -476,11 +479,12 @@
       if (r.status === 401) { pedirSenha('A sessão expirou. Entre de novo.'); return; }
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'erro ' + r.status);
       texto = await r.text();
-      corpo.querySelector('.md').innerHTML = markdown(texto);
+      if (ehJson) { let bonito = texto; try { bonito = JSON.stringify(JSON.parse(texto), null, 2); } catch (e) {} corpo.querySelector('.md').innerHTML = `<pre class="json"><code>${esc(bonito)}</code></pre>`; }
+      else corpo.querySelector('.md').innerHTML = markdown(texto);
     } catch (e) { corpo.querySelector('.md').innerHTML = `<p class="lista-vazia">Não foi possível abrir: ${esc(e.message)}</p>`; }
     corpo.querySelector('[data-baixar]').onclick = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([texto], { type: 'text/markdown' })); a.download = nome;
+      a.href = URL.createObjectURL(new Blob([texto], { type: ehJson ? 'application/json' : 'text/markdown' })); a.download = nome;
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
     corpo.querySelector('[data-trocar]').onclick = () => subirDoc(produto, nome);
@@ -496,18 +500,19 @@
     const enc = caminho.split('/').map(encodeURIComponent).join('/');
     const cru = `https://raw.githubusercontent.com/${REPO}/main/${enc}`, github = `https://github.com/${REPO}/blob/main/${enc}`;
     corpo.innerHTML = `<div class="md-barra"><span class="caminho">${esc(caminho)}</span>
-      <a class="botao claro" href="${esc(github)}" target="_blank" rel="noopener">GitHub ↗</a><button class="botao" type="button" data-baixar>baixar .md</button></div>
+      <a class="botao claro" href="${esc(github)}" target="_blank" rel="noopener">GitHub ↗</a><button class="botao" type="button" data-baixar>baixar ${ehJson ? '.json' : '.md'}</button></div>
       <article class="md"><p class="lista-vazia">Abrindo…</p></article>`;
     let texto = '';
     try {
       const r = await fetch(cru, { cache: 'no-store', credentials: 'omit' });
       if (!r.ok) throw new Error('erro ' + r.status);
       texto = await r.text();
-      corpo.querySelector('.md').innerHTML = markdown(texto);
+      if (ehJson) { let bonito = texto; try { bonito = JSON.stringify(JSON.parse(texto), null, 2); } catch (e) {} corpo.querySelector('.md').innerHTML = `<pre class="json"><code>${esc(bonito)}</code></pre>`; }
+      else corpo.querySelector('.md').innerHTML = markdown(texto);
     } catch (e) { corpo.querySelector('.md').innerHTML = `<p class="lista-vazia">Não foi possível abrir: ${esc(e.message)}</p>`; }
     corpo.querySelector('[data-baixar]').onclick = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([texto], { type: 'text/markdown' })); a.download = caminho.split('/').pop();
+      a.href = URL.createObjectURL(new Blob([texto], { type: ehJson ? 'application/json' : 'text/markdown' })); a.download = caminho.split('/').pop();
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
   }
