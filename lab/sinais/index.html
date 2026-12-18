@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.11 (2026-12-17) */
+/* versão: v0.1.12 (2026-12-17) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -1043,10 +1043,10 @@ function linhasTitulo(s) {
 }
 function quadroHTML(b, on, imgCod) {
   const t = T(), d = b.dados, cod = b.id;
-  const fontes = daCadeia(cod, "fonte", "antes").map(f => idx.get(f)).slice(0, 3);
+  // no máximo 2 fontes, sorteadas a cada vez
+  const fontes = daCadeia(cod, "fonte", "antes").map(f => idx.get(f)).filter(Boolean).map(f => [Math.random(), f]).sort((a, z) => a[0] - z[0]).map(x => x[1]).slice(0, 2);
   const sinais = antes(cod, "exemplifica").sort().slice(0, 3);
   const evs = daCadeia(cod, "evidencia", "antes").slice(0, 3);
-  const resp = refs(d, "responsaveis").filter(r => idx.has(r));
   return `<div class="quadro${on ? " on" : ""}" data-quadro="${esc(cod)}" role="group" aria-roledescription="slide" aria-label="${esc(ts(d.titulo))}">
     <div class="quadro-img">${imagemDe(b, 64, 36, imgCod)}</div><div class="quadro-tinta"></div>
     <div class="quadro-txt">
@@ -1055,8 +1055,7 @@ function quadroHTML(b, on, imgCod) {
         <div>
           <p class="q-rot"><span>${esc(t.tendencia)}</span><span class="mono">${esc(cod)}</span></p>
           <a class="q-titulo" href="#${esc(cod)}">${linhasTitulo(ts(d.titulo))}</a>
-          <div class="creditos">${evs.map(e => `<a href="#${esc(e)}"><span class="mono">${esc(e)}</span><span>${esc(tituloDe(idx.get(e)))}</span></a>`).join("")}
-            <a href="#${esc(resp[0] || cod)}"><span class="mono">${esc(data(b.criado))}</span><span>${esc(resp.map(r => idx.get(r).dados.nome).join(" · "))}</span></a></div>
+          <div class="creditos">${evs.map(e => `<a href="#${esc(e)}"><span class="mono">${esc(e)}</span><span>${esc(tituloDe(idx.get(e)))}</span></a>`).join("")}</div>
         </div>
       </div>
       <div class="q-dir">${sinais.map(s => {
