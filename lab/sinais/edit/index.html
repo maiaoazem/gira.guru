@@ -10,7 +10,7 @@
 @font-face{font-family:"Instrument Sans";src:url("/lab/signals-hub/fonts/InstrumentSans-Variable.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
-/* editor do Acervo-Ateliê · v0.1 (2026-12-17) · DS Outra Coisa é Possível em versão contida */
+/* editor do Acervo-Ateliê · v1.0 (2026-12-21) · DS Outra Coisa é Possível em versão contida */
 :root{
   --fundo:#fbf8f4; --branco:#fffdfa; --texto:#141414; --suave:#5c5852; --fio:#141414; --fio-leve:#14141426; --mata:#1b211d; --papel:#fbf8f4;
   --rosa:#ffc4e1; --rosa-vivo:#ff3d9a; --rosa-tipo:#b0105f; --ouro:#ffe78f; --ouro-vivo:#ffc414;
@@ -128,6 +128,17 @@ a{color:inherit}
 .ei-it img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#1414140d}
 .ei-it .mono{font-size:10px;color:var(--suave)}
 .ei-it span:last-child{font-size:12px;overflow-wrap:anywhere}
+.bt.perigo{border-color:var(--vermelho-vivo);color:var(--vermelho-vivo)}
+.bt.perigo:hover,.bt.perigo.cheio{background:var(--vermelho-vivo);color:var(--branco);border-color:var(--vermelho-vivo)}
+.del-lista{margin:6px 0 12px;padding-left:18px;display:grid;gap:3px;font-size:14px}
+.rep{background:var(--vermelho-vivo);color:var(--branco);padding:1px 5px;font-size:11px;font-family:var(--mono);white-space:nowrap}
+.marca .versao{font-size:11px;opacity:.6;margin-left:8px}
+.ev-tend{display:grid;gap:4px}
+.ev-t{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--fio-leve);background:var(--branco);font-size:14px}
+.ev-t .opcoes .op{padding:3px 8px;font-size:12px}
+.ev-t.segundo{background:transparent}
+.ev-t.fora{background:transparent;opacity:.55}
+.ev-t.fora > span:first-child{text-decoration:line-through}
 .imp-ok{display:grid;gap:4px;background:var(--mata);color:var(--ouro-vivo);padding:16px 18px;margin:8px 0}
 .imp-ok b{font-size:22px;font-weight:500}
 .imp-ok span{color:var(--papel);font-size:14px}
@@ -277,7 +288,7 @@ pre.json{font-family:var(--mono);font-size:12px;background:var(--branco);border:
 (() => {
 "use strict";
 /* =====================================================================
-   Editor do Acervo-Ateliê (/lab/sinais/edit) · v0.4
+   Editor do Acervo-Ateliê (/lab/sinais/edit) · v1.0
    Fala com /api/sinais/* (chave EDITOR_CHAVE). Desktop primeiro; no celular o caminho é o JSON (Importar).
    Rascunho local automático por bloco (localStorage 'gira-sinais-rascunhos'); o banco só recebe ao Salvar.
    Documentação: gira-docs/sinais.md
@@ -412,11 +423,12 @@ async function iniciar() {
   if (/^[A-Z]{3}-\d{4}$/.test(h) && idx.has(h)) abrir(h); else irVista(TIPOS[h] || h === "listas" || h === "importar" ? h : "inicio");
 }
 
+const VERSAO = "v1.0";
 /* ---------- moldura ---------- */
 function moldura() {
   $("#raiz").innerHTML = `<div class="app">
     <header class="topo">
-      <div class="marca"><b>Acervo-Ateliê</b><i>edição</i></div>
+      <div class="marca"><b>Acervo-Ateliê</b><i>edição</i><span class="mono versao" title="versão do editor">${VERSAO}</span></div>
       <div class="topo-dir"><span class="status mono" id="status"></span>
         <button class="bt" data-acao="importar">Importar JSON</button>
         <button class="bt" data-acao="exportar">Exportar</button>
@@ -494,7 +506,7 @@ function desenharLote(tipo) {
     ${tipo === "sinal" ? `<button class="bt mini cheio" data-lote="tendencia">Nova tendência com estes</button>` : ""}
     ${tipo === "fonte" ? `<button class="bt mini cheio" data-lote="ato">Novo Ato / Artefato com estas</button>` : ""}
     <button class="bt mini" data-lote="publico">Publicar</button><button class="bt mini" data-lote="salvo">Despublicar</button>
-    <button class="bt mini" data-lote="arquivado">Arquivar</button><button class="bt mini" data-lote="exportar">Exportar</button>
+    <button class="bt mini" data-lote="arquivado">Arquivar</button><button class="bt mini" data-lote="exportar">Exportar</button><button class="bt mini perigo" data-lote="deletar">Deletar</button>
     <button class="bt mini leve" data-lote="limpar">Limpar</button>`;
   $$("[data-lote]", bar).forEach(b => b.addEventListener("click", async () => {
     const a = b.dataset.lote;
@@ -503,6 +515,7 @@ function desenharLote(tipo) {
     if (a === "sinal") return criarRapido("sinal", { evidencias: sel });
     if (a === "tendencia") return criarRapido("tendencia", { sinais: sel });
     if (a === "ato") return criarRapido("ato_artefato", { fontes: sel });
+    if (a === "deletar") return deletar(sel);
     await mudarEstado(sel, a);
   }));
 }
@@ -612,6 +625,7 @@ function desenharBloco(opc = {}) {
           ${b.tipo === "sinal" ? `<button class="bt" id="bt-derivar">Abstrair / derivar</button>` : ""}
           <button class="bt" id="bt-historico">Histórico</button>
           <button class="bt" data-est="${b.estado === "arquivado" ? "salvo" : "arquivado"}">${b.estado === "arquivado" ? "Desarquivar" : "Arquivar"}</button>
+          <button class="bt perigo" id="bt-deletar">Deletar</button>
           ${b.estado === "publico" && b.tipo !== "apontamento" ? `<a class="bt leve" href="/lab/sinais/#${b.id}" target="_blank" rel="noopener">Ver ↗</a>` : ""}
         </span>
       </div>
@@ -629,7 +643,50 @@ function desenharBloco(opc = {}) {
   $("#bt-historico").addEventListener("click", historico);
   $("#bt-derivar")?.addEventListener("click", () => derivar(atual));
   $("#bt-cadeia")?.addEventListener("click", () => publicarCadeia(atual));
+  $("#bt-deletar").addEventListener("click", () => deletar([atual]));
   atualizarFalta();
+}
+
+/* ---------- deletar de verdade (o código volta a ficar livre) ---------- */
+// Primeiro simula no servidor e mostra o que muda nos blocos que apontam para estes; só deleta com a confirmação.
+async function deletar(cods) {
+  let sim; try { sim = await api("apagar", { method: "POST", json: { codigos: cods, simular: true } }); } catch (e) { return toast(e.message); }
+  const af = sim.afetados || [], junto = af.filter(a => a.apagado_junto), muda = af.filter(a => !a.apagado_junto);
+  const linha = c => { const b = idx.get(c); return `<li><span class="mono">${c}</span> ${esc(titulo(b) || "")}</li>`; };
+  abrirModal(cods.length > 1 ? `Deletar ${cods.length} blocos?` : `Deletar ${cods[0]}?`, `
+    <p>Deletar apaga o bloco de vez, com o histórico de versões${cods.some(c => idx.get(c)?.tipo === "imagem") ? " e o arquivo da imagem" : ""}. <b>Não dá para desfazer.</b> O código fica livre e pode ser usado por um bloco novo. Para só tirar de circulação, use Arquivar.</p>
+    <ul class="del-lista">${sim.apagar.filter(c => cods.includes(c)).map(linha).join("")}</ul>
+    ${junto.length ? `<p class="suave" style="font-size:13px">Apontamentos deste bloco, apagados junto:</p><ul class="del-lista">${junto.map(a => linha(a.codigo)).join("")}</ul>` : ""}
+    ${muda.length ? `<p style="font-size:14px">Estes blocos apontam para ${cods.length > 1 ? "eles" : "ele"} e vão perder a ligação:</p>
+      <ul class="del-lista">${muda.map(a => `<li><span class="mono">${a.codigo}</span> ${esc(titulo(idx.get(a.codigo)) || "")} <span class="suave">· ${a.campos.map(x => ROT_CAMPO[x] || x).join(", ")}${a.estado !== a.estado_antes ? ` · volta a rascunho (falta: ${a.faltando.map(x => ROT_CAMPO[x] || x).join(", ")})` : ""}</span></li>`).join("")}</ul>` : `<p class="suave" style="font-size:13px">Nenhum outro bloco aponta para ${cods.length > 1 ? "eles" : "ele"}.</p>`}`,
+  [["Cancelar"], ["Deletar de vez", async () => {
+    try {
+      const r = await api("apagar", { method: "POST", json: { codigos: cods } });
+      apagarRascunhos(r.apagados); selecao.clear();
+      if (r.apagados.includes(atual)) { atual = null; form = null; sujo = false; history.replaceState(null, "", "#" + vista); }
+      await carregarBase(); desenharNav(); desenharColuna(); desenharPrincipal();
+      toast(`${r.apagados.length} bloco(s) deletado(s)${r.afetados.filter(a => !a.apagado_junto).length ? `; ${r.afetados.filter(a => !a.apagado_junto).length} ligação(ões) desfeita(s)` : ""}.`, 4000);
+      return true;
+    } catch (e) { toast(e.message); return false; }
+  }, true]]);
+  $("#veu [data-bt='1']")?.classList.add("perigo");
+}
+function apagarRascunhos(cods) { cods.forEach(c => delete rascunhos[c]); try { localStorage.setItem(LS_RASC, JSON.stringify(rascunhos)); } catch {} }
+
+/* ---------- evidências da tendência: principal · segundo nível · desconectada ---------- */
+function evidenciasDaCadeia() {
+  const sinais = lista(form.sinais), out = [];
+  for (const s of sinais) for (const e of lista(idx.get(s)?.dados.evidencias)) if (!out.includes(e) && idx.get(e)?.estado !== "arquivado") out.push(e);
+  return out;
+}
+function evidenciasTendHTML() {
+  const evs = evidenciasDaCadeia(); if (!evs.length) return "";
+  const fora = new Set(lista(form.evidencias_fora)), seg = new Set(lista(form.evidencias_segundo));
+  const est = e => fora.has(e) ? "fora" : seg.has(e) ? "segundo" : "principal";
+  return `<div class="cp"><span class="versal">Evidências da tendência <span class="suave" style="text-transform:none;letter-spacing:0">(vêm dos sinais; escolha como cada uma aparece na página)</span></span>
+    <div class="ev-tend">${evs.map(e => { const b = idx.get(e), v = est(e); return `<div class="ev-t ${v}"><span><span class="mono">${e}</span> ${esc(titulo(b))}</span>
+      <span class="opcoes" data-evt="${e}">${[["principal", "principal"], ["segundo", "2º nível"], ["fora", "desconectar"]].map(([k, r]) => `<button type="button" class="op${v === k ? " on" : ""}" data-v="${k}">${r}</button>`).join("")}</span></div>`; }).join("")}</div>
+    <span class="suave" style="font-size:12px">${evs.length - fora.size - seg.size} principal(is) · ${[...seg].filter(e => evs.includes(e)).length} no segundo nível · ${[...fora].filter(e => evs.includes(e)).length} desconectada(s)</span></div>`;
 }
 
 /* ---------- componentes de campo ---------- */
@@ -722,6 +779,12 @@ function ligarCampos(raiz) {
       form[k] = um ? cod : [...lista(form[k]), cod]; marcarSujo(); desenharForm(idx.get(atual)); desenharVizinhos(idx.get(atual));
     });
   }));
+  $$("[data-evt]", raiz).forEach(g => $$("[data-v]", g).forEach(bt => bt.addEventListener("click", () => {
+    const e = g.dataset.evt, v = bt.dataset.v;
+    form.evidencias_fora = lista(form.evidencias_fora).filter(x => x !== e); form.evidencias_segundo = lista(form.evidencias_segundo).filter(x => x !== e);
+    if (v === "fora") form.evidencias_fora.push(e); if (v === "segundo") form.evidencias_segundo.push(e);
+    marcarSujo(); desenharForm(idx.get(atual));
+  })));
   $$("[data-tagfora]", raiz).forEach(bt => bt.addEventListener("click", () => { form.tags_fora = [...new Set([...lista(form.tags_fora), bt.dataset.tagfora])]; marcarSujo(); desenharForm(idx.get(atual)); }));
   $$("[data-tagvolta]", raiz).forEach(bt => bt.addEventListener("click", () => { form.tags_fora = lista(form.tags_fora).filter(x => x !== bt.dataset.tagvolta); marcarSujo(); desenharForm(idx.get(atual)); }));
   $$("[data-tiraref]", raiz).forEach(bt => bt.addEventListener("click", () => {
@@ -751,7 +814,7 @@ function desenharForm(b) {
       if (form.derivado_de) h += `<div class="cp"><span class="versal">Derivado de</span><div class="chips">${chipHTML(form.derivado_de, "derivado_de")}</div></div>`;
       h += tagsResp(); break;
     case "tendencia":
-      h += campoTexto("descricao", "Descrição", { obg: 1 }) + imagensHTML("tendencia") + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("sinais", "Sinais", "sinal", { obg: 1 }) + tagsResp(); break;
+      h += campoTexto("descricao", "Descrição", { obg: 1 }) + imagensHTML("tendencia") + campoTexto("comentarios", "Comentários (públicos com o bloco)") + campoRefs("sinais", "Sinais", "sinal", { obg: 1 }) + evidenciasTendHTML() + tagsResp(); break;
     case "ator": h += campoLista("tipo_ator", "Tipo de ator", "tipo_ator", { obg: 1 }) + campoRefs("responsaveis", "Responsáveis", "responsavel"); break;
     case "responsavel": h += campoTexto("cargo", "Cargo", { obg: 1, linha: 1 }) + campoStr("imagem_url", "Retrato (link da imagem)") + campoRefs("imagem", "ou imagem do acervo", "imagem", { um: 1 }); break;
     case "tag": h += `<p class="suave">O nome da tag é o título acima. As tags são um vocabulário controlado: crie aqui e use nos blocos.</p>`; break;
@@ -1195,6 +1258,7 @@ function registrarImagemRepo(caminho, pronto) {
 
 /* ---------- importar / exportar JSON ---------- */
 function modalImportar() {
+  impConfirmado = null;
   abrirModal("Importar JSON (lote gira-sinais)", `<p style="font-size:14px">Cole um lote <span class="mono">gira-sinais</span> (gerado pela IA com a skill, ou exportado daqui) ou escolha o arquivo. Primeiro o sistema <b>simula</b>; nada é gravado até você confirmar.</p>
     <textarea class="ta mono" id="imp-txt" rows="12" style="font-size:12px" placeholder='{"formato":"gira-sinais","versao":1,"blocos":[...]}'></textarea>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="file" id="imp-arq" accept="application/json,.json"><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="imp-tags"> criar tags que não existem</label>
@@ -1202,17 +1266,26 @@ function modalImportar() {
   $("#imp-arq").addEventListener("change", async e => { const f = e.target.files[0]; if (f) $("#imp-txt").value = await f.text(); });
   $("#imp-modelo").addEventListener("click", () => { $("#imp-txt").value = JSON.stringify(EXEMPLO_LOTE, null, 2); });
 }
+let impConfirmado = null;   // texto do lote já confirmado com repetidos
 async function importar(simular) {
   let j; try { j = JSON.parse($("#imp-txt").value); } catch { $("#imp-res").innerHTML = `<p class="msg-erro">JSON inválido.</p>`; return false; }
+  // repetidos: antes de gravar, simula; se houver possíveis repetidos, mostra e só grava no segundo clique
+  if (!simular && impConfirmado !== $("#imp-txt").value) {
+    try {
+      const s = await api("lote", { method: "POST", json: { ...j, simular: true, criar_tags: $("#imp-tags").checked || undefined } });
+      const reps = (s.blocos || []).filter(b => b.repetido);
+      if (reps.length && s.ok) { await importar(true); impConfirmado = $("#imp-txt").value; $("#imp-res").insertAdjacentHTML("afterbegin", `<div class="msg-av"><b>${reps.length} possível(is) repetido(s)</b> (marcados na tabela). Para gravar mesmo assim, clique em Gravar de novo. Para não duplicar, tire do JSON ou use o código existente.</div>`); return false; }
+    } catch {}
+  }
   j.simular = simular; if ($("#imp-tags").checked) j.criar_tags = true;
   if (!simular) j.traduzir = false;   // grava rápido; a tradução vem depois, bloco a bloco, com progresso
   const pe = $("#veu .md-pe");
   if (!simular) { $("#imp-res").innerHTML = progressoHTML("Gravando " + (j.blocos?.length || 0) + " bloco(s)…", true); $$("[data-bt='1'],[data-bt='2']", pe).forEach(b => b.hidden = true); }
   try {
     const r = await api("lote", { method: "POST", json: j });
-    $("#imp-res").innerHTML = `${r.erros?.length ? `<div class="msg-erro">${r.erros.map(esc).join("<br>")}</div>` : simular ? `<div class="msg-ok">Simulação sem erros. Confira e clique em Gravar.</div>` : ""}
+    $("#imp-res").innerHTML = `${r.erros?.length ? `<div class="msg-erro">${r.erros.map(esc).join("<br>")}</div>` : simular && !(r.blocos || []).some(b => b.repetido) ? `<div class="msg-ok">Simulação sem erros. Confira e clique em Gravar.</div>` : ""}
       ${r.avisos?.length ? `<div class="msg-av">${r.avisos.map(esc).join("<br>")}</div>` : ""}
-      <table class="res-t"><tr><th>ação</th><th>código</th><th>ref</th><th>tipo</th><th>título</th><th>estado</th><th>falta</th></tr>${(r.blocos || []).map(b => `<tr><td>${b.acao}${b.automatico ? " (auto)" : ""}</td><td class="mono">${b.codigo}</td><td class="mono">${esc(b.ref || "")}</td><td>${esc(TIPOS[b.tipo]?.um || b.tipo)}</td><td>${esc(b.titulo)}</td><td><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></td><td class="falta">${(b.faltando || []).map(x => ROT_CAMPO[x] || x).join(", ")}</td></tr>`).join("")}</table>`;
+      <table class="res-t"><tr><th>ação</th><th>código</th><th>ref</th><th>tipo</th><th>título</th><th>estado</th><th>falta</th></tr>${(r.blocos || []).map(b => `<tr><td>${b.acao}${b.automatico ? " (auto)" : ""}</td><td class="mono">${b.codigo}</td><td class="mono">${esc(b.ref || "")}</td><td>${esc(TIPOS[b.tipo]?.um || b.tipo)}</td><td>${esc(b.titulo)}</td><td><span class="est ${b.estado}">${ESTADOS[b.estado]}</span></td><td class="falta">${b.repetido ? `<span class="rep">repetido de ${esc(b.repetido)}?</span> ` : ""}${(b.faltando || []).map(x => ROT_CAMPO[x] || x).join(", ")}</td></tr>`).join("")}</table>`;
     if (!simular && !r.ok) $$("[data-bt='1'],[data-bt='2']", pe).forEach(b => b.hidden = false);
     if (!simular && r.ok) {
       // fim claro: faixa de confirmação no topo, só o botão Concluir, linhas abrem o bloco

@@ -18,7 +18,7 @@
 @font-face{font-family:"Cormorant Garamond";src:url("/lab/signals-hub/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url("/lab/signals-hub/fonts/CourierPrime-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
-/* versão: v0.1.16 (2026-12-18) */
+/* versão: v1.0 (2026-12-21) */
 :root{
   --fundo:#fbf8f4; --texto:#141414; --texto-suave:#5c5852; --fio:#141414; --sobre-faixa:#141414;
   --papel:#fbf8f4; --branco:#fffdfa; --tinta:#141414; --mata:#1b211d;
@@ -359,6 +359,19 @@ strong{font-weight:600}
 .capa-autor{font-family:var(--serifa);font-style:italic;font-size:clamp(12px,6cqw,22px);line-height:1.02;margin-top:10px}
 .capa-passagem{flex:1 1 auto;min-height:20%;background:var(--passagem)}
 .capa-passagem.com-img{position:relative;background:var(--pe)}
+.et.tag.on{background:var(--mata);color:var(--ouro-vivo);border-color:var(--mata)}
+.fora-tag{display:none!important}
+.filtro-tag{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;background:var(--mata);color:var(--ouro-vivo);padding:8px 8px 8px 16px;font-size:14px}
+.filtro-tag[hidden]{display:none}
+.filtro-tag .versal{color:var(--papel);opacity:.7}
+.filtro-tag button{border:1px solid currentColor;background:none;color:inherit;width:28px;height:28px;font:inherit;cursor:pointer}
+.filtro-tag button:hover{background:var(--ouro-vivo);color:var(--mata)}
+.seg-nivel{margin-top:var(--passo-3);display:grid;gap:0;border-top:1px solid var(--fio)}
+.seg-nivel > .versal{padding:12px 0 6px;opacity:.75}
+.seg-linha{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--fio-leve,#14141426);color:inherit;text-decoration:none;font-size:15px}
+.seg-linha .mono{font-size:12px;opacity:.7}
+.seg-linha:hover b{text-decoration:underline;text-underline-offset:3px}
+.seg-linha b{font-weight:400}
 .capa-passagem.com-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .faixa-fonte .tn-imagens{margin:0}
 .capa-pe{padding:5% 8%;background:var(--pe);color:var(--papel);font-family:var(--mono);font-size:clamp(9px,4.6cqw,12px);line-height:1.25;display:flex;justify-content:space-between;gap:8px}
@@ -634,7 +647,7 @@ const UI = {
     ler: "Ler", lerTodas: "Ler todas", lerTendencia: "Ler a tendência", voltar: "Acervo", copiar: "Copiar link", copiado: "link copiado",
     descricao: "Descrição", logica: "Lógica", comentarios: "Comentários", ficha: "Ficha", cadeia: "Cadeia completa",
     relacoes: "Relações", fonteLink: "Fonte", consultado: "Consultado em", ano: "Ano", tipoFonte: "Tipo de fonte",
-    natureza: "Natureza", subtipos: "Subtipos", steep: "STEEP", steepHerdado: "STEEP (herdado)", tags: "Tags", tagsHerdadas: "Tags (herdadas)",
+    natureza: "Natureza", subtipos: "Subtipos", steep: "STEEP", steepHerdado: "STEEP (herdado)", tags: "Tags", tagsHerdadas: "Tags (herdadas)", segundoNivel: "Segundo nível",
     criado: "Registrado em", atualizadoEm: "Atualizado em", responsaveisF: "Responsáveis", semSteep: "sem STEEP",
     traducaoPendente: "tradução pendente: texto original em português", traduzidoIA: "Traduzido por IA",
     naoPublicada: (n, tipo) => `${n} ${tipo} não publicad${/fonte|evidência|tendência/.test(tipo) ? (n > 1 ? "as" : "a") : (n > 1 ? "os" : "o")}`,
@@ -658,7 +671,7 @@ const UI = {
     ler: "Read", lerTodas: "Read all", lerTendencia: "Read the trend", voltar: "Archive", copiar: "Copy link", copiado: "link copied",
     descricao: "Description", logica: "Logic", comentarios: "Comments", ficha: "Record", cadeia: "Full chain",
     relacoes: "Relations", fonteLink: "Source", consultado: "Accessed on", ano: "Year", tipoFonte: "Source type",
-    natureza: "Nature", subtipos: "Subtypes", steep: "STEEP", steepHerdado: "STEEP (inherited)", tags: "Tags", tagsHerdadas: "Tags (inherited)",
+    natureza: "Nature", subtipos: "Subtypes", steep: "STEEP", steepHerdado: "STEEP (inherited)", tags: "Tags", tagsHerdadas: "Tags (inherited)", segundoNivel: "Second level",
     criado: "Recorded on", atualizadoEm: "Updated on", responsaveisF: "Curators", semSteep: "no STEEP",
     traducaoPendente: "translation pending: original Portuguese text", traduzidoIA: "Translated by AI",
     naoPublicada: (n, tipo) => `${n} unpublished ${tipo}`,
@@ -782,6 +795,12 @@ function herdarTags() {
   for (const b of idx.values()) if (PAIS[b.tipo]) { const proprias = new Set(refs(b.dados, "tags")); b.dados.tags_herdadas = ef(b.id).filter(t => !proprias.has(t) && idx.has(t)); }
 }
 const todasTags = d => [...refs(d, "tags"), ...refs(d, "tags_herdadas")];
+// evidências da tendência: todas as da cadeia, menos as desconectadas (evidencias_fora); as de evidencias_segundo descem para o segundo nível
+function evidenciasTendencia(cod) {
+  const d = idx.get(cod)?.dados || {}, fora = new Set(refs(d, "evidencias_fora")), seg = new Set(refs(d, "evidencias_segundo"));
+  const todas = daCadeia(cod, "evidencia", "antes").filter(e => !fora.has(e));
+  return { principais: todas.filter(e => !seg.has(e)), segundo: todas.filter(e => seg.has(e)) };
+}
 function derivar() {
   const porque = new Map((dados.relacoes || []).map(r => [r.id, r.dados?.porque]));
   const out = [], vistos = new Set();
@@ -925,7 +944,36 @@ const SETA_DIR = `<svg viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5h16M1
 const CIRC = `<svg class="circ" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 22C6 10 30 4 52 5c22 1 42 6 40 18-2 11-26 14-46 13C22 35 6 30 9 19"/></svg>`;
 const etSteep = s => { const d = STEEP[s]; return d ? `<span class="et" style="--st:${css(d.t)}" title="${esc(d[lang])}">${d.ab}</span>` : ""; };
 const etDist = v => { if (!v) return ""; const n = DIST.indexOf(v); return `<span class="et dist" title="${esc(T().distancia)}">${esc(T().dist[v] || v)}<i>${DIST.map((_, i) => `<b class="${i <= n ? "on" : ""}"></b>`).join("")}</i></span>`; };
-const etTag = cod => { const b = idx.get(cod); return b ? `<a class="et tag" href="#tag/${esc(cod)}">${esc(ts(b.dados.nome))}</a>` : ""; };
+// tag não abre página: filtra o que está na página (lista ou conexões da página interna). Clicar de novo tira o filtro.
+const etTag = cod => { const b = idx.get(cod); return b ? `<a class="et tag${filtroTag === cod ? " on" : ""}" href="#tag/${esc(cod)}" data-filtrotag="${esc(cod)}" aria-pressed="${filtroTag === cod}">${esc(ts(b.dados.nome))}</a>` : ""; };
+let filtroTag = null;
+const temTag = (b, tg) => !!b && todasTags(b.dados || {}).includes(tg);
+function aplicarFiltroTag() {
+  let barra = $("#filtro-tag");
+  if (!barra) { barra = document.createElement("div"); barra.id = "filtro-tag"; barra.className = "filtro-tag"; document.body.appendChild(barra); }
+  $$("[data-filtrotag]").forEach(a => { const on = a.dataset.filtrotag === filtroTag; a.classList.toggle("on", on); a.setAttribute("aria-pressed", String(on)); });
+  const det = !$("#detalhe").hidden ? $("#detalhe") : null;
+  // página interna: esconde os itens ligados que não têm a tag (a ficha do próprio bloco fica)
+  if (det) {
+    const atualCod = decodeURIComponent(location.hash.slice(1));
+    $$(".mbloco, .gcard, .tab-linha, .res-linha, .tc-si, .seg-linha", det).forEach(el => {
+      const m = /#([A-Z]{3}-\d{4})$/.exec(el.getAttribute("href") || el.querySelector("a[href^='#']")?.getAttribute("href") || "");
+      el.classList.toggle("fora-tag", !!filtroTag && !!m && m[1] !== atualCod && !temTag(idx.get(m[1]), filtroTag));
+    });
+  }
+  if (!filtroTag) { barra.hidden = true; return; }
+  const nome = ts(idx.get(filtroTag)?.dados.nome) || filtroTag;
+  barra.hidden = false;
+  barra.innerHTML = `<span class="versal">${esc(T().tags)}</span><b>${esc(nome)}</b><button type="button" aria-label="${lang === "en" ? "clear tag filter" : "tirar o filtro da tag"}">×</button>`;
+  barra.querySelector("button").onclick = () => { filtroTag = null; if ($("#detalhe").hidden) desenharLista(); aplicarFiltroTag(); };
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-filtrotag]"); if (!a) return;
+  e.preventDefault();
+  filtroTag = filtroTag === a.dataset.filtrotag ? null : a.dataset.filtrotag;
+  if ($("#detalhe").hidden) desenharLista();
+  aplicarFiltroTag();
+});
 const etSub = s => `<span class="et">${esc(lista("subtipo_aat", s))}</span>`;
 const chip = (cod, extra = "") => { const b = idx.get(cod); if (!b) return ""; const [c] = corDe(b); return `<a class="chip ${extra}" style="--t:${css(c)}" href="#${esc(cod)}" data-cod="${esc(cod)}" title="${esc(tituloDe(b))}">${esc(cod)}</a>`; };
 function rotuloOcultos(cod) {
@@ -1074,7 +1122,7 @@ function quadroHTML(b, on, imgCod) {
   // no máximo 2 fontes, sorteadas a cada vez
   const fontes = daCadeia(cod, "fonte", "antes").map(f => idx.get(f)).filter(Boolean).map(f => [Math.random(), f]).sort((a, z) => a[0] - z[0]).map(x => x[1]).slice(0, 2);
   const sinais = antes(cod, "exemplifica").sort().slice(0, 3);
-  const evs = daCadeia(cod, "evidencia", "antes").slice(0, 3);
+  const evs = evidenciasTendencia(cod).principais.slice(0, 3);
   return `<div class="quadro${on ? " on" : ""}" data-quadro="${esc(cod)}" role="group" aria-roledescription="slide" aria-label="${esc(ts(d.titulo))}">
     <div class="quadro-img">${imagemDe(b, 64, 36, imgCod)}</div><div class="quadro-tinta"></div>
     <div class="quadro-txt">
@@ -1289,7 +1337,7 @@ function desenharLista() {
   desenharFiltros();
   if (q) {
     marcarAba(null);
-    const achados = [...idx.values()].filter(b => textoBusca(b).includes(q));
+    const achados = [...idx.values()].filter(b => textoBusca(b).includes(q) && (!filtroTag || temTag(b, filtroTag)));
     $("#contagem").textContent = `${achados.length} ${t.resultados} “${busca.trim()}”`;
     painel.innerHTML = achados.length ? ORDEM_BUSCA.map(tp => {
       const bs = achados.filter(b => b.tipo === tp).sort((a, b) => b.id.localeCompare(a.id));
@@ -1304,6 +1352,7 @@ function desenharLista() {
   const tipo = LISTA_TIPO[aba];
   let itens = doTipo(tipo).sort((a, b) => b.id.localeCompare(a.id));
   if (aba === "sinais" && filtroDist) itens = itens.filter(b => b.dados.distancia === filtroDist);
+  if (filtroTag) itens = itens.filter(b => temTag(b, filtroTag));
   $("#contagem").textContent = `${itens.length} ${plural(tipo, itens.length)}`;
   if (!itens.length) { painel.innerHTML = `<p class="vazio">${esc(t.nada)}</p>`; return; }
   const fn = { tendencias: vTendencias, sinais: vSinais, evidencias: vEvidencias, atos: vAtos, fontes: vFontes, atores: vAtores, responsaveis: vResponsaveis }[aba];
@@ -1312,6 +1361,7 @@ function desenharLista() {
   ligarMarquees(painel);
   ligarAscii(painel);
   animar(painel);
+  aplicarFiltroTag();
 }
 function animar(el) { el.classList.remove("entra"); void el.offsetWidth; el.classList.add("entra"); $$(".entra > *", el).forEach((x, i) => x.style.setProperty("--i", i)); }
 
@@ -1324,7 +1374,7 @@ function vTendencias(itens) {
   return `<div class="cards">${itens.map(b => {
     const d = b.dados, st = steepDe(b), resp = refs(d, "responsaveis").filter(r => idx.has(r));
     const sinais = antes(b.id, "exemplifica").sort();
-    const evs = daCadeia(b.id, "evidencia", "antes"), p0 = STEEP[st[0]];
+    const evs = evidenciasTendencia(b.id).principais, p0 = STEEP[st[0]];
     const capa = capaCard(b), foto = temImg(d.capa) ? d.capa : bannerDe(b);
     return `<article class="tcard" style="--c:${css(p0 ? p0.t : "rosa")};--cv:${css(p0 ? p0.tv : "rosa-vivo")}">
       <div class="tc-abas">${st.length ? st.map(x => `<span class="tc-aba" style="--t:${css(STEEP[x].t)}" title="${esc(STEEP[x][lang] || STEEP[x].pt)}">${esc(STEEP[x].ab)}</span>`).join("") : `<span class="tc-aba vazia">${esc(t.semSteep)}</span>`}</div>
@@ -1536,7 +1586,7 @@ function ligarSlides(raiz, imgs) {
 function detalheTendencia(b) {
   const t = T(), d = b.dados, cod = b.id, alvo = $("#detalhe");
   const sinais = antes(cod, "exemplifica").sort();
-  const evs = daCadeia(cod, "evidencia", "antes"), atos = daCadeia(cod, "ato_artefato", "antes"), fontes = daCadeia(cod, "fonte", "antes");
+  const { principais: evs, segundo: evs2 } = evidenciasTendencia(cod), atos = daCadeia(cod, "ato_artefato", "antes"), fontes = daCadeia(cod, "fonte", "antes");
   const resp = refs(d, "responsaveis").filter(r => idx.has(r));
   const imgs = carrosselDe(b);
   const respTodos = unico([...resp, ...[...cadeia(cod).antes].flatMap(x => refs(idx.get(x)?.dados, "responsaveis"))]);
@@ -1558,7 +1608,7 @@ function detalheTendencia(b) {
     </div>
     ${faixaImgsHTML(imgs)}
     ${momento("sinais", "violeta", t.abas.sinais, sinais.length, `<div class="gcards">${sinais.map(gcardSinal).join("")}</div>`)}
-    ${momento("evidencias", "cobalto", t.abas.evidencias, evs.length, `<div class="conex" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${evs.map(miniHTML).join("")}</div>`)}
+    ${momento("evidencias", "cobalto", t.abas.evidencias, evs.length, `<div class="conex" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${evs.map(miniHTML).join("")}</div>${evs2.length ? `<div class="seg-nivel"><span class="versal">${esc(t.segundoNivel)} · ${evs2.length}</span>${evs2.map(e => `<a class="seg-linha" href="#${esc(e)}"><span class="mono">${esc(e)}</span><b>${esc(tituloDe(idx.get(e)))}</b></a>`).join("")}</div>` : ""}`)}
     ${momento("atos", "turquesa", t.abas.atos, atos.length, `<div class="gcards">${atos.map(gcardAto).join("")}</div>`)}
     ${momento("fontes", "ouro", t.abas.fontes, fontes.length, `<div class="corrida">${fontes.map(f => capaLink(idx.get(f))).join("")}</div>`)}
     <section class="tn-cadeia"><div class="colunas"><div><div class="dir-cab"><span class="versal">${esc(t.cadeia)}</span></div><div class="cadeia" id="cadeia"></div></div>
@@ -1639,6 +1689,7 @@ function rota(rolar = true) {
     ligarCopiar($("#abas-dir"));
     marcarAba(b ? Object.keys(ABA_TIPO).find(k => ABA_TIPO[k] === b.tipo) : null);
     detalhe(cod);
+    aplicarFiltroTag();
     if (rolar) window.scrollTo({ top: 0 });
     return;
   }

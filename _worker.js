@@ -661,7 +661,8 @@ async function apiOS(request, env, url) {
 //   POST bloco {tipo, dados, estado?}               cria (o servidor dá o código)
 //   PUT  bloco/COD {dados, base?}                   atualiza (base = 'atualizado' lido; diferente -> 409)
 //   POST estado {codigos:[...], estado}             rascunho | salvo | publico | arquivado
-//   POST lote {formato:'gira-sinais', versao:1, blocos:[...], simular?, criar_tags?}
+//   POST lote {formato:'gira-sinais', versao:1, blocos:[...], simular?, criar_tags?, traduzir?}  (avisa possíveis repetidos)
+//   POST apagar {codigos[], simular?}  -> deleta de verdade; tira o código de quem aponta para ele; código volta a ficar livre
 //   POST imagem (multipart: arquivo, credito, fonte?, fonte_url?, titulo?, legenda?)
 //   PUT  relacao/ID {porque} · PUT listas/ID {itens} · POST traduzir/COD {forcar?} · POST semente
 // ======================================================================
@@ -680,7 +681,7 @@ const SN_CAMPOS = {
   ato_artefato: { texto: ['titulo', 'descricao'], refs: { fontes: 'FNT', atores: 'ATR', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['natureza'], num: [], arr: ['subtipos'], obj: [], obrig: ['natureza', 'subtipos', 'fontes', 'titulo', 'descricao'] },
   evidencia:    { texto: ['titulo', 'descricao', 'logica', 'comentarios'], refs: { artefatos: 'AAT', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: {}, str: ['logica_tipo'], num: [], arr: [], obj: ['logica_dados'], obrig: ['artefatos', 'titulo', 'descricao', 'logica'] },
   sinal:        { texto: ['titulo', 'descricao', 'comentarios'], refs: { evidencias: 'EVD', correlacoes: 'SNL', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: { derivado_de: 'SNL' }, str: ['distancia'], num: [], arr: ['steep'], obj: [], obrig: ['evidencias', 'titulo', 'descricao', 'distancia', 'steep'] },
-  tendencia:    { texto: ['titulo', 'descricao', 'comentarios'], refs: { sinais: 'SNL', imagens: 'IMG', tags: 'TAG', tags_fora: 'TAG', responsaveis: 'RSP' }, ref1: { banner: 'IMG', capa: 'IMG' }, str: [], num: [], arr: [], obj: [], obrig: ['sinais', 'titulo', 'descricao', '#imagem'] },
+  tendencia:    { texto: ['titulo', 'descricao', 'comentarios'], refs: { sinais: 'SNL', imagens: 'IMG', tags: 'TAG', tags_fora: 'TAG', evidencias_fora: 'EVD', evidencias_segundo: 'EVD', responsaveis: 'RSP' }, ref1: { banner: 'IMG', capa: 'IMG' }, str: [], num: [], arr: [], obj: [], obrig: ['sinais', 'titulo', 'descricao', '#imagem'] },
   ator:         { texto: [], refs: { responsaveis: 'RSP' }, ref1: {}, str: ['nome', 'tipo_ator'], num: [], arr: [], obj: [], obrig: ['nome', 'tipo_ator'] },
   responsavel:  { texto: ['cargo'], refs: {}, ref1: { imagem: 'IMG' }, str: ['nome', 'imagem_url'], num: [], arr: [], obj: [], obrig: ['nome', 'cargo'] },
   tag:          { texto: ['nome'], refs: {}, ref1: {}, str: [], num: [], arr: [], obj: [], obrig: ['nome'] },
@@ -861,10 +862,14 @@ async function snTraduzirBloco(env, tipo, d, antigo, forcar = false, soMarcar = 
   }
 }
 
-async function snProximosCodigos(db, prefixo, n) {
-  const r = await db.prepare('SELECT id FROM sinais_blocos WHERE id LIKE ? ORDER BY id DESC LIMIT 1').bind(prefixo + '-%').first();
-  let k = r ? parseInt(r.id.slice(4), 10) : 0;
-  return Array.from({ length: n }, () => `${prefixo}-${String(++k).padStart(4, '0')}`);
+// Próximos códigos livres do prefixo: o menor número que não está em uso (código de bloco deletado volta a ficar livre).
+// `reservados` evita dar o mesmo código duas vezes dentro de um lote.
+async function snProximosCodigos(db, prefixo, n, reservados = new Set()) {
+  const { results } = await db.prepare('SELECT id FROM sinais_blocos WHERE id LIKE ?').bind(prefixo + '-%').all();
+  const usados = new Set(results.map(r => r.id));
+  const out = []; let k = 0;
+  while (out.length < n) { const c = `${prefixo}-${String(++k).padStart(4, '0')}`; if (!usados.has(c) && !reservados.has(c)) { out.push(c); reservados.add(c); } }
+  return out;
 }
 async function snMapaExistentes(db) {
   const { results } = await db.prepare('SELECT id, tipo, estado, dados, criado, atualizado FROM sinais_blocos').all();
@@ -1027,6 +1032,53 @@ async function apiSinais(request, env, url) {
 
     if (request.method === 'POST' && rota === 'lote') return slidesJson(await snLote(db, env, await request.json(), agora));
 
+    // POST apagar {codigos[], simular?} -> deleta de verdade (o código fica livre para um bloco novo).
+    // Tira o código dos campos de quem aponta para ele (versionando), refaz as relações, apaga versões e o arquivo no R2.
+    // Quem fica incompleto volta a rascunho (sai do público).
+    if (request.method === 'POST' && rota === 'apagar') {
+      const corpo = await request.json();
+      const alvo = new Set(snLista(corpo.codigos).filter(snCodOk).slice(0, 200));
+      const mapa = await snMapaExistentes(db);
+      const apagar = [...alvo].filter(c => mapa.has(c));
+      const afetados = [];
+      for (const [id, r] of mapa) {
+        if (alvo.has(id)) continue;
+        const d = JSON.parse(r.dados), C = SN_CAMPOS[r.tipo]; if (!C) continue;
+        const campos = [];
+        for (const f of Object.keys(C.refs)) if (snLista(d[f]).some(c => alvo.has(c))) { d[f] = snLista(d[f]).filter(c => !alvo.has(c)); campos.push(f); }
+        for (const f of Object.keys(C.ref1)) if (alvo.has(d[f])) { delete d[f]; campos.push(f); }
+        if (r.tipo === 'apontamento' && alvo.has(d.contexto)) { afetados.push({ codigo: id, tipo: r.tipo, campos: ['contexto'], apagado_junto: true }); apagar.push(id); continue; }
+        if (!campos.length) continue;
+        const existeDepois = c => mapa.has(c) && !alvo.has(c);
+        const v = snValidar(r.tipo, d, existeDepois);
+        // só sai do público/salvo se a deleção criar falta nova (falta antiga, como STEEP da base inicial, não conta)
+        const antes = new Set(snValidar(r.tipo, JSON.parse(r.dados), c => mapa.has(c)).faltando);
+        const novas = v.faltando.filter(f => !antes.has(f));
+        const estado = novas.length && (r.estado === 'publico' || r.estado === 'salvo') ? 'rascunho' : r.estado;
+        afetados.push({ codigo: id, tipo: r.tipo, campos, estado_antes: r.estado, estado, faltando: v.faltando, _d: v.dados, _r: r });
+      }
+      const resumo = afetados.map(({ _d, _r, ...x }) => x);
+      if (corpo.simular) return slidesJson({ ok: true, simulado: true, apagar, afetados: resumo });
+      const ops = [];
+      for (const a of afetados) {
+        if (a.apagado_junto) continue;
+        ops.push(db.prepare('INSERT INTO sinais_versoes (id, codigo, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(`${a.codigo}@${a._r.atualizado}`, a.codigo, JSON.stringify({ estado: a._r.estado, dados: JSON.parse(a._r.dados) }), a._r.atualizado));
+        ops.push(db.prepare('UPDATE sinais_blocos SET dados = ?, estado = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(a._d), a.estado, agora, a.codigo));
+      }
+      for (const c of apagar) {
+        ops.push(db.prepare('DELETE FROM sinais_blocos WHERE id = ?').bind(c));
+        ops.push(db.prepare('DELETE FROM sinais_relacoes WHERE de = ? OR para = ? OR origem = ?').bind(c, c, c));
+        ops.push(db.prepare('DELETE FROM sinais_versoes WHERE codigo = ?').bind(c));
+      }
+      for (let i = 0; i < ops.length; i += 50) await db.batch(ops.slice(i, i + 50));
+      const rops = [];
+      for (const a of afetados) if (!a.apagado_junto) rops.push(...(await snRelacoesOps(db, a.codigo, a.tipo, a._d, agora)));
+      for (let i = 0; i < rops.length; i += 50) await db.batch(rops.slice(i, i + 50));
+      // arquivo da imagem no R2 (só o que foi subido; imagem por endereço não tem arquivo)
+      for (const c of apagar) { const r = mapa.get(c); if (r?.tipo === 'imagem' && env.IMAGENS) { const ch = JSON.parse(r.dados).chave; if (ch && /^sinais\//.test(ch)) await env.IMAGENS.delete(ch); } }
+      return slidesJson({ ok: true, apagados: apagar, afetados: resumo, atualizado: agora });
+    }
+
     if (request.method === 'POST' && rota === 'semente') {
       const n = await db.prepare('SELECT COUNT(*) AS n FROM sinais_blocos').first();
       if (n && n.n > 0) return slidesJson({ erro: 'o banco já tem blocos; a semente só entra num banco vazio' }, 409);
@@ -1144,7 +1196,7 @@ async function snLote(db, env, corpo, agora) {
   for (const [id, r] of mapa) { const d = JSON.parse(r.dados); if (r.tipo === 'ator') porNome.ATR.set(norm(d.nome), id); if (r.tipo === 'tag') porNome.TAG.set(norm(d.nome?.pt), id); }
   // 1) códigos para os novos (por tipo, em sequência)
   const novos = itens.filter(i => !i.codigo);
-  const refs = new Map();
+  const refs = new Map(), reservados = new Set();
   const porTipo = {};
   for (const i of novos) {
     const tipo = SN_TIPOS_PT[String(i.tipo || '').toLowerCase()] || i.tipo;
@@ -1152,7 +1204,7 @@ async function snLote(db, env, corpo, agora) {
     i._tipo = tipo; (porTipo[tipo] ||= []).push(i);
   }
   for (const [tipo, lista] of Object.entries(porTipo)) {
-    const cods = await snProximosCodigos(db, SN_PREFIXO[tipo], lista.length);
+    const cods = await snProximosCodigos(db, SN_PREFIXO[tipo], lista.length, reservados);
     lista.forEach((i, k) => { i._cod = cods[k]; if (i.ref) { if (refs.has(i.ref)) erros.push(`ref repetida: ${i.ref}`); refs.set(i.ref, cods[k]); } });
   }
   // atores e tags pedidos por nome que não existem: atores são criados; tags só com criar_tags
@@ -1197,7 +1249,7 @@ async function snLote(db, env, corpo, agora) {
   }
   const contaExtra = { ator: 0, tag: 0 };
   for (const [tipo, n] of Object.entries(extras.reduce((a, x) => (a[x._tipo] = (a[x._tipo] || 0) + 1, a), {}))) {
-    const cods = await snProximosCodigos(db, SN_PREFIXO[tipo], n);
+    const cods = await snProximosCodigos(db, SN_PREFIXO[tipo], n, reservados);
     extras.filter(x => x._tipo === tipo).forEach((x, k) => { x._cod = cods[k]; });
   }
   const trocaExtra = v => typeof v === 'string' && v.startsWith('?') ? extras[+v.slice(1) - 1]._cod : v;
@@ -1212,6 +1264,18 @@ async function snLote(db, env, corpo, agora) {
     if (p.tipo === 'ato_artefato' && p.dados.subtipos) p.dados.subtipos = snLista(p.dados.subtipos).map(s => valorLista('subtipo_aat', s));
     if (p.tipo === 'fonte' && !p.dados.consultado_em && p.novo) p.dados.consultado_em = agora.slice(0, 10);
   }
+  // possíveis repetidos: mesmo tipo + mesmo título/nome (sem acento, sem caixa), ou fonte com o mesmo link — contra o banco e dentro do lote
+  const chaveRep = (tipo, d) => { const t = norm(d.titulo?.pt ?? d.titulo ?? d.nome?.pt ?? d.nome ?? '').replace(/\s+/g, ' '); return t ? tipo + '|' + t : null; };
+  const chaveUrl = u => u ? 'url|' + String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#?].*$/, '').replace(/\/+$/, '') : null;
+  const jaVisto = new Map();
+  for (const [id, r] of mapa) { if (r.estado === 'arquivado') continue; const d = JSON.parse(r.dados); for (const k of [chaveRep(r.tipo, d), r.tipo === 'fonte' ? chaveUrl(d.url) : null]) if (k && !jaVisto.has(k)) jaVisto.set(k, id); }
+  for (const p of plano) {
+    if (!p.novo || p.extra) continue;
+    const ks = [chaveRep(p.tipo, p.dados), p.tipo === 'fonte' ? chaveUrl(p.dados.url) : null].filter(Boolean);
+    const hit = ks.map(k => jaVisto.get(k)).find(Boolean);
+    if (hit) { p.repetido = hit; avisos.push(`${p.ref || p.cod}: parece repetido de ${hit} (${ks.some(k => k.startsWith('url|') && jaVisto.get(k) === hit) ? 'mesmo link' : 'mesmo título'})`); }
+    ks.forEach(k => { if (!jaVisto.has(k)) jaVisto.set(k, p.ref || p.cod); });
+  }
   // 2) validar tudo contra o banco + o próprio lote
   const noLote = new Set(plano.map(p => p.cod));
   const existe = c => mapa.has(c) || noLote.has(c);
@@ -1223,7 +1287,7 @@ async function snLote(db, env, corpo, agora) {
     p.estado = p.novo ? snEstadoFinal(p.estadoPedido || 'salvo', v.faltando, p.tipo) : (p.estadoPedido ? snEstadoFinal(p.estadoPedido, v.faltando, p.tipo) : (p.base.estado === 'rascunho' && !v.faltando.length ? 'salvo' : p.base.estado === 'salvo' && v.faltando.length ? 'rascunho' : p.base.estado));
     if (SN_PUB_AUTO.has(p.tipo) && !v.faltando.length && p.estado !== 'arquivado') p.estado = 'publico';
   }
-  const resumo = plano.map(p => ({ codigo: p.cod, ref: p.ref, tipo: p.tipo, acao: p.novo ? 'criar' : 'atualizar', estado: p.estado, faltando: p.faltando, titulo: (p.dados.titulo?.pt ?? p.dados.titulo ?? p.dados.nome?.pt ?? p.dados.nome ?? p.dados.nota ?? '').toString().slice(0, 140), automatico: !!p.extra }));
+  const resumo = plano.map(p => ({ codigo: p.cod, ref: p.ref, tipo: p.tipo, acao: p.novo ? 'criar' : 'atualizar', estado: p.estado, faltando: p.faltando, titulo: (p.dados.titulo?.pt ?? p.dados.titulo ?? p.dados.nome?.pt ?? p.dados.nome ?? p.dados.nota ?? '').toString().slice(0, 140), automatico: !!p.extra, repetido: p.repetido || null }));
   if (erros.length || corpo.simular) return { ok: !erros.length, simulado: !!corpo.simular, erros, avisos, blocos: resumo };
   // 3) gravar
   const ops = [];
