@@ -104,6 +104,11 @@
 .s-dim[data-d=horizontal] svg{color:var(--horizontal)}
 .s-dim[data-d=lateral] svg{color:var(--lateral)}
 
+/* logo: sempre numa placa, que protege a marca nos dois temas */
+.s-logos{display:flex;flex-wrap:wrap;gap:8px}
+.s-logo{display:block;box-sizing:border-box;height:48px;max-width:160px;padding:7px 10px;object-fit:contain;border:1px solid var(--linha);border-radius:var(--canto-p);background:#fff}
+.s-logo[data-fundo=escuro]{background:#141414}
+
 .s-cod{font:400 13px/18px var(--mono);color:var(--suave)}
 .s-atraso{color:var(--parado-t);font-weight:500}
 .s-falta{font:var(--nota);color:var(--suave)}

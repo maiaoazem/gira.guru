@@ -100,6 +100,10 @@ SVG de 16 por 16, traço de 1.6 em `currentColor`, com `aria-hidden="true"`.
 <!-- dimensão -->
 <span class="s-dim" data-d="horizontal"><svg>…</svg>Horizontal</span>
 
+<!-- logos no .s-topo, antes do título: cliente, depois projeto. O nome continua escrito ao lado.
+     Logo claro: data-fundo="escuro" -->
+<div class="s-logos"><img class="s-logo" src="cliente.png" alt=""><img class="s-logo" src="projeto.png" alt="" data-fundo="escuro"></div>
+
 <!-- cartão: o botão do nome abre o detalhe e cobre o cartão inteiro -->
 <article class="s-cartao" draggable="true">
   <span class="s-sit" data-s="fazer">…</span>
@@ -266,6 +270,11 @@ As fontes ficam na pasta `fonts/`, ao lado do CSS. No gira.guru também existem 
 .s-dim[data-d=incremental] svg{color:var(--incremental)}
 .s-dim[data-d=horizontal] svg{color:var(--horizontal)}
 .s-dim[data-d=lateral] svg{color:var(--lateral)}
+
+/* logo: sempre numa placa, que protege a marca nos dois temas */
+.s-logos{display:flex;flex-wrap:wrap;gap:8px}
+.s-logo{display:block;box-sizing:border-box;height:48px;max-width:160px;padding:7px 10px;object-fit:contain;border:1px solid var(--linha);border-radius:var(--canto-p);background:#fff}
+.s-logo[data-fundo=escuro]{background:#141414}
 
 .s-cod{font:400 13px/18px var(--mono);color:var(--suave)}
 .s-atraso{color:var(--parado-t);font-weight:500}

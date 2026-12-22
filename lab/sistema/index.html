@@ -32,7 +32,7 @@ html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
 .lab-nav{flex:none}#app{flex:1;height:auto}
 .s-topo{padding-bottom:12px}.s-topo .tit{display:grid;gap:4px;justify-items:start}
-.s-topo .bts{display:flex;gap:8px}.s-topo .aqui{width:100%}.s-topo .aqui select{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--borda);border-radius:var(--canto-p);background:var(--superficie)}
+.s-topo .tit{flex:1 1 240px}.s-topo .bts{display:flex;gap:8px}.s-topo .aqui{width:100%}.s-topo .aqui select{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--borda);border-radius:var(--canto-p);background:var(--superficie)}
 #barra.so-linha{height:0;overflow:hidden}
 .s-nav .proj[aria-current]{background:none}.s-nav .proj+a{margin-top:2px}.s-nav a{padding-left:20px;min-height:36px}.s-nav .fim{margin-top:auto;display:grid}
 .s-nav .onde{padding:8px;font:var(--nota);color:var(--suave)}
@@ -64,16 +64,23 @@ body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-
 .of{padding:20px;border:1px solid var(--linha);border-radius:var(--canto);background:var(--superficie)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:24px}.cols h4{font:var(--rotulo);color:var(--suave);margin-bottom:4px}
 .li li{padding:8px 0;border-top:1px solid var(--linha);overflow-wrap:anywhere}.li small{display:block;font:var(--nota);color:var(--suave)}
+/* atividades por ação */
+.ga{display:grid;gap:4px}.ga+.ga{margin-top:16px}.ga>header{display:flex;align-items:center;justify-content:space-between;gap:12px}.ga h4{font:var(--rotulo)}.ga .sub{white-space:pre-line}.ga .col-s{width:150px}.ga .col-d{width:170px}
 /* painel */
 .s-painel .campos h3{font:var(--t3)}.s-painel header .nota-p{margin-left:auto;margin-right:8px}
 .s-painel details{border-top:1px solid var(--linha);padding-top:8px}.s-painel details>div{display:grid;gap:16px;padding:8px 0 4px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trio label{font:var(--nota);color:var(--suave)}
-.rep{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--linha)}.rep>*{flex:1 1 40%}.s .rep>input[type=checkbox]{flex:none}.rep>.w{flex:1 1 100%}.rep:has([type=checkbox])>.w{flex:1 1 60%}.rep>button{flex:none}
+.rep{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--linha)}.rep>*{flex:1 1 40%}.rep>.w{flex:1 1 100%}.rep>button{flex:none}
+/* atividades de uma ação, no painel */
+.atvs{display:grid}.atvs>li{position:relative;display:grid;gap:6px;justify-items:start;padding:10px 0;border-top:1px solid var(--linha)}.atvs .pe{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:var(--nota);color:var(--suave)}.atvs .s-sit{z-index:1}
+.junto{display:flex;gap:8px}.junto input{flex:1}
+.logo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.s-painel .s-logo{height:64px;max-width:100%}
 .arq{display:grid;gap:8px;justify-items:start;border-top:1px solid var(--linha);padding-top:16px}
 .tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;max-width:960px;margin:0 auto}.tres>div{display:grid;gap:6px;align-content:start;border-top:1px solid var(--linha);padding-top:12px}.tres .s-dim{font:var(--t3)}.tres p{color:var(--suave)}
+@container (max-width:980px){.s-topo .s-logos{width:100%}}
 @container (max-width:760px){
  .com-mapa #mapa,#mapa{grid-template-columns:minmax(0,1fr);gap:32px}#mapa>svg{display:none}.liga{display:block}
- .s-topo .tit{flex:1}.s-topo .bts{flex:none}.s-topo .s-so-estreito.icone{display:inline-flex}
+ .s-topo .tit{flex:1 1 0}.s-topo .bts{flex:none}.s-topo .s-so-estreito.icone{display:inline-flex}
  .s-vista{padding-bottom:88px}
  .pilha tr{align-items:start}.pilha td[data-l]{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}.pilha td[data-l]::before{content:attr(data-l);font:var(--nota);color:var(--suave)}
  .s-tempo .t{padding-bottom:12px}
@@ -112,10 +119,11 @@ body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-
  <div class="s-aviso" id="msg" role="status" hidden></div>
 </div>
 <input type="file" id="arq" accept=".json,application/json" hidden>
+<input type="file" id="arq-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 <script>
 {
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const CHAVE='gira-sistema',COLS=['clientes','projetos','ofertas','acoes','entregaveis','milestones'];
+const CHAVE='gira-sistema',COLS=['clientes','projetos','ofertas','acoes','entregaveis','milestones','atividades'];
 const S={fin:{}};COLS.forEach(c=>S[c]=[]);
 /* dono = valores à vista. Aqui é só uma chave de tela, não uma proteção: os dados estão no navegador de quem usa. */
 let dono=true,pid=null,foco=null;
@@ -125,6 +133,9 @@ try{pid=localStorage.getItem(CHAVE+'-projeto');dono=!localStorage.getItem(CHAVE+
 const CAMINHO=new RegExp('^('+COLS.join('|')+'|financeiro)/[A-Za-z0-9_-]{1,80}$');
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const lido=t=>{const j=JSON.parse(t);return new Map(Object.entries(obj(j?.docs)?j.docs:{}).filter(([k,v])=>CAMINHO.test(k)&&obj(v)))};
+/* formato antigo: atividades como lista dentro da ação. Vira um registro por atividade, com id previsível para não duplicar entre computadores. */
+const migra=m=>{for(const [k,a] of [...m]){if(!k.startsWith('acoes/')||!Array.isArray(a.atividades)||!a.atividades.length)continue;const id=k.slice(6),{atividades:l,...resto}=a;
+ l.forEach((x,i)=>{const n='atividades/'+id.slice(0,70)+'-'+i;if(obj(x)&&!m.has(n))m.set(n,{nome:String(x.nome??''),acaoId:id,projetoId:a.projetoId,status:x.feito?'concluido':'fazer',ordem:i})});m.set(k,resto)}return m};
 let docs=new Map(),salvo=true;
 const recolhe=()=>{COLS.forEach(c=>S[c]=[]);S.fin={};for(const [k,v] of docs){const [c,id]=k.split('/');c==='financeiro'?S.fin[id]=v:S[c].push({...v,id})}};
 const pacote=(fin=true)=>JSON.stringify({schema:CHAVE,version:1,salvo:new Date().toISOString(),docs:Object.fromEntries([...docs].filter(([k])=>fin||!k.startsWith('financeiro/')))});
@@ -143,16 +154,17 @@ const ss=Object.entries(ST);
 
 /* Estrutura: um esquema por tipo de registro */
 const F={
- cliente:{t:'Cliente',c:'clientes',f:[['nome','Nome','txt!'],['setor','Setor','txt']]},
- projeto:{t:'Projeto',c:'projetos',f:[['nome','Nome do projeto','txt!'],['clienteId','Cliente','sel',()=>S.clientes.map(c=>[c.id,c.nome])],['descricao','Descrição','area'],['direcional','Direcional estratégico','area'],['status','Situação','sel',ss]]},
+ cliente:{t:'Cliente',c:'clientes',f:[['nome','Nome','txt!'],['setor','Setor','txt'],['logo','Logo do cliente','logo']]},
+ projeto:{t:'Projeto',c:'projetos',f:[['nome','Nome do projeto','txt!'],['logo','Logo do projeto','logo'],['clienteId','Cliente','sel',()=>S.clientes.map(c=>[c.id,c.nome])],['descricao','Descrição','area'],['direcional','Direcional estratégico','area'],['status','Situação','sel',ss]]},
  oferta:{t:'Produto ou serviço',c:'ofertas',f:[['tipo','Tipo','sel',[['produto','Produto'],['servico','Serviço']]],['nome','Nome','txt!'],['descricao','Descrição','area'],
   ['indicadores','Indicadores','rep',[['nome','Indicador','txt'],['atual','Atual','txt'],['meta','Meta','txt']]],['habilitadores','Habilitadores','lista'],
   ['escopos','Escopos','rep',[['texto','Escopo','txt'],['nota','Observação','txt']]],['regras','Regras','lista']]},
  acao:{t:'Ação',c:'acoes',f:[['nome','Nome da ação','txt!'],['descricao','Descrição','area'],['capacidade','Capacidade instalada','area','O que o cliente passa a saber ou conseguir fazer'],
-  ['natureza','Origem','sel',Object.entries(NAT)],['dimensao','Dimensão','sel',[['','Base (sem dimensão)'],...Object.entries(DIM).map(([k,d])=>[k,d.n])]],['status','Situação','sel',ss],['inicio','Início','date'],['prazo','Prazo','date'],
+  ['natureza','Origem','sel',Object.entries(NAT)],['dimensao','Dimensão','sel',[['','Base (sem dimensão)'],...Object.entries(DIM).map(([k,d])=>[k,d.n])]],['status','Situação','sel',ss],['inicio','Início','date'],['prazo','Prazo','date'],['atividades','Atividades','atv'],
   ['esforco','Esforço (horas)','num'],['custo','Custo da ação (R$)','fin','O que o cliente investe nela. É a base do ROI.'],['ganhos','Ganhos esperados','area'],
   ['pfi','PFI, Potencial Financeiro de Inovação (R$ por ano)','trio',[['cons','Conservador'],['base','Base'],['arro','Arrojado']]],['etiqueta','Origem do número do PFI','sel',Object.entries(ETQ)],
-  ['conexoes','Esta ação alimenta','refs'],['atividades','Atividades','rep',[['feito','Feita','chk'],['nome','Atividade','txt']]]]},
+  ['conexoes','Esta ação alimenta','refs']]},
+ atividade:{t:'Atividade',c:'atividades',f:[['nome','Nome da atividade','txt!'],['descricao','Descrição','area'],['status','Situação','sel',ss],['inicio','Início','date'],['prazo','Prazo','date'],['acaoId','Ação','sel',()=>de('acoes').map(a=>[a.id,a.nome])]]},
  entregavel:{t:'Entregável',c:'entregaveis',f:[['nome','Nome','txt!'],['descricao','Descrição','area'],['prazo','Prazo','date'],['semEtapas','Passa pelas ações contratadas?','sel',[['','Sim, uma etapa por ação'],['nao','Não, tem uma situação só']]],['status','Situação (quando não passa pelas ações)','sel',ss]]},
  milestone:{t:'Milestone',c:'milestones',f:[['nome','Nome','txt!'],['data','Data','date'],['status','Situação','sel',ss]]},
  fin:{t:'Valores e pagamentos',c:'financeiro',f:[['valor','Valor contratado (R$)','num'],
@@ -166,6 +178,7 @@ const rs=(v,c)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',m
 const dia=(s,ano)=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.slice(8)+'/'+s.slice(5,7)+(ano?'/'+s.slice(0,4):''):'';
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const de=c=>S[c].filter(x=>x.projetoId===pid).sort((a,b)=>(a.ordem??1e9)-(b.ordem??1e9)||String(a.nome).localeCompare(b.nome));
+const ativ=id=>de('atividades').filter(x=>x.acaoId===id);
 const proj=()=>S.projetos.find(p=>p.id===pid);
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const faixa=(a,f)=>{const v=['cons','base','arro'].map(k=>num(a?.[k])).filter(x=>x!=null);if(!v.length)return null;const i=Math.min(...v),j=Math.max(...v);return i===j?f(i):f(i)+' a '+f(j)};
@@ -178,8 +191,11 @@ const IS={fazer:'<circle cx="8" cy="8" r="5.5"/>',andamento:'<circle cx="8" cy="
 const ID={incremental:'M8 2l6.5 12h-13z',horizontal:'M0 5h16v6H0z',lateral:'M8 0l8 8-8 8-8-8z'};
 const IT={geral:'<path d="M2.5 13.5v-5M6.2 13.5v-11M9.8 13.5v-8M13.5 13.5v-3"/>',mapa:'<path d="M8 2l5 9H3zM8 11v3"/>',lista:'<path d="M2 4h12M2 8h12M2 12h12"/>',quadro:'<path d="M2 2.5h3.4v11H2zM6.4 2.5h3.4v7H6.4zM10.8 2.5h3.2v9h-3.2z"/>',tempo:'<path d="M2 4h7M5 8h8M3 12h6"/>',operacional:'<path d="M2.5 4.5l1.5 1.5 2.5-3M8.5 4.5h5M2.5 11l1.5 1.5 2.5-3M8.5 11h5"/>',comercial:'<path d="M2.5 5.5h11v8h-11zM5.5 5.5v-3h5v3"/>',gestao:'<path d="M2 4h12v8H2zM5 8h6"/>',mais:'<path d="M8 2.5v11M2.5 8h11"/>',fecha:'<path d="M3 3l10 10M13 3L3 13"/>',pontos:'<path stroke-width="3" stroke-linecap="round" d="M3 8h.01M8 8h.01M13 8h.01"/>'};
 /* situação: cor + símbolo + palavra; com alvo, muda no lugar */
-const pilula=(s,alvo,rot)=>{s=vira(s);return `<span class="s-sit" data-s="${s}">${svg(IS[s],14)}${ST[s]}${alvo?`<select id="s-${alvo.replace(/\//g,'-')}" data-sit="${alvo}" aria-label="Situação de ${esc(rot)}">${ss.map(([k,n])=>`<option value="${k}"${k===s?' selected':''}>${n}</option>`).join('')}</select>`:''}</span>`};
+const pilula=(s,alvo,rot,pre='s')=>{s=vira(s);return `<span class="s-sit" data-s="${s}">${svg(IS[s],14)}${ST[s]}${alvo?`<select id="${pre}-${alvo.replace(/\//g,'-')}" data-sit="${alvo}" aria-label="Situação de ${esc(rot)}">${ss.map(([k,n])=>`<option value="${k}"${k===s?' selected':''}>${n}</option>`).join('')}</select>`:''}</span>`};
 const marca=d=>`<span class="s-dim" data-d="${d}">${svg(`<path fill="currentColor" stroke="none" d="${ID[d]}"/>`,12)}${DIM[d].n}</span>`;
+const DATA=/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+const temLogo=x=>typeof x?.logo?.src==='string'&&DATA.test(x.logo.src);
+const logo=(x,alt='')=>temLogo(x)?`<img class="s-logo" src="${x.logo.src}" alt="${esc(alt)}"${x.logo.fundo==='escuro'?' data-fundo="escuro"':''}>`:'';
 const temDim=a=>Object.hasOwn(DIM,a.dimensao||'');
 const AD='<span class="s-falta">A definir</span>';
 const nomeDe=x=>esc(x.nome||'Sem nome');
@@ -191,11 +207,13 @@ const juntar=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l.at(-1);
 const aberto=(k,id)=>P&&P.k===k&&P.id===id?' aria-current="true"':'';
 const ligadas=a=>de('acoes').filter(b=>(a.conexoes||[]).includes(b.id)||(b.conexoes||[]).includes(a.id)).map(b=>b.nome);
 
+const feitas=t=>t.filter(x=>x.status==='concluido').length+' de '+t.length;
+
 /* Cartão: situação, nome, capacidade ou dimensão, números, prazo. Sempre nesta ordem. */
-function card(a,onde){const c=custo(a),p=faixa(a.pfi,v=>rs(v,1)),r=roi(a.pfi,c),h=num(a.esforco),n=ligadas(a);
+function card(a,onde){const c=custo(a),p=faixa(a.pfi,v=>rs(v,1)),r=roi(a.pfi,c),h=num(a.esforco),n=ligadas(a),t=ativ(a.id),pe=t.length?feitas(t)+(t.length===1?' atividade':' atividades'):'';
  const nus=[h!=null&&`<span><b>${h} h</b></span>`,p&&`<span>PFI <b>${p}</b> por ano</span>`,dono&&r&&`<span>ROI <b>${r}</b></span>`].filter(Boolean);
  const falta=[h==null&&'esforço',dono&&c==null&&'custo',!p&&'PFI',!dia(a.prazo)&&'prazo'].filter(Boolean);
- return `<article class="s-cartao" id="a-${esc(a.id)}" data-card="${esc(a.id)}"${aberto('acao',a.id)}${onde==='quadro'?' draggable="true"':''}>${pilula(a.status,'acoes/'+a.id,a.nome)}${abreBt('acao',a)}${onde==='quadro'?(temDim(a)?marca(a.dimensao):''):a.capacidade?`<span class="cap">${esc(a.capacidade)}</span>`:''}${nus.length?`<div class="nus">${nus.join('')}</div>`:''}${falta.length?`<span class="s-falta">A definir: ${juntar(falta)}</span>`:''}${onde==='mapa'&&n.length?`<span class="s-falta liga">Conecta com: ${n.map(esc).join(', ')}</span>`:''}${dia(a.prazo)?`<div class="pe"><span></span><span>${prazo(a.prazo,a.status)}</span></div>`:''}</article>`}
+ return `<article class="s-cartao" id="a-${esc(a.id)}" data-card="${esc(a.id)}"${aberto('acao',a.id)}${onde==='quadro'?' draggable="true"':''}>${pilula(a.status,'acoes/'+a.id,a.nome)}${abreBt('acao',a)}${onde==='quadro'?(temDim(a)?marca(a.dimensao):''):a.capacidade?`<span class="cap">${esc(a.capacidade)}</span>`:''}${nus.length?`<div class="nus">${nus.join('')}</div>`:''}${falta.length?`<span class="s-falta">A definir: ${juntar(falta)}</span>`:''}${onde==='mapa'&&n.length?`<span class="s-falta liga">Conecta com: ${n.map(esc).join(', ')}</span>`:''}${pe||dia(a.prazo)?`<div class="pe"><span>${pe}</span><span>${dia(a.prazo)?prazo(a.prazo,a.status):''}</span></div>`:''}</article>`}
 
 const cel=(t,v,s)=>`<div><dt>${t}</dt><dd${v?'':' class="nd"'}>${v||'A definir'}</dd>${s?`<small>${s}</small>`:''}</div>`;
 const bloco=(t,bt,c,x='')=>`<section class="s-bloco"${x}><header><h3>${t}</h3>${bt}</header>${c}</section>`;
@@ -204,7 +222,7 @@ const vazio=(v,p,b='')=>`<div class="s-vazio"><span class="v">${v}</span>${p?`<p
 const lista=(l,v)=>l?.length?`<ul class="li">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="s-falta">${v}</p>`;
 
 /* tudo o que tem data, para a visão geral e a linha do tempo */
-const datas=()=>[...de('milestones').map(x=>({k:'milestone',t:'Milestone',c:'milestones',x,d:x.data})),...de('acoes').map(x=>({k:'acao',t:'Ação',c:'acoes',x,d:x.prazo})),...de('entregaveis').map(x=>({k:'entregavel',t:'Entregável',c:'entregaveis',x,d:x.prazo}))].map(o=>({...o,s:o.k==='entregavel'?sitEnt(o.x):vira(o.x.status)}));
+const datas=()=>[...de('milestones').map(x=>({k:'milestone',t:'Milestone',c:'milestones',x,d:x.data})),...de('acoes').map(x=>({k:'acao',t:'Ação',c:'acoes',x,d:x.prazo})),...de('entregaveis').map(x=>({k:'entregavel',t:'Entregável',c:'entregaveis',x,d:x.prazo})),...de('atividades').filter(x=>dia(x.prazo)||x.status==='parado').map(x=>({k:'atividade',t:'Atividade'+(a=>a?' de '+esc(a.nome):'')(S.acoes.find(a=>a.id===x.acaoId)),c:'atividades',x,d:x.prazo}))].map(o=>({...o,s:o.k==='entregavel'?sitEnt(o.x):vira(o.x.status)}));
 /* a situação de um entregável com etapas vem das etapas */
 const sitEnt=e=>{const C=de('acoes').filter(a=>a.natureza==='cobrada');if(e.semEtapas||!C.length)return vira(e.status);const l=C.map(a=>vira(e.etapas?.[a.id]));return l.includes('parado')?'parado':l.every(s=>s===l[0])?l[0]:'andamento'};
 
@@ -214,7 +232,7 @@ function vGeral(p){const A=de('acoes'),ok=A.filter(a=>a.status==='concluido').le
  const pede=T.filter(o=>atrasado(o.d,o.s)||o.s==='parado'),prox=T.filter(o=>!pede.includes(o)&&dia(o.d)&&o.s!=='concluido').sort((a,b)=>a.d<b.d?-1:1).slice(0,6);
  const tab=l=>`<table class="s-lista"><tbody>${l.map(o=>`<tr${aberto(o.k,o.x.id)}><td class="nome">${abreBt(o.k,o.x)}<span class="sub">${o.t}</span></td><td>${pilula(o.s)}</td><td class="num">${prazo(o.d,o.s)}</td></tr>`).join('')}</tbody></table>`;
  return bloco('Sobre o projeto',`<span class="linha"><button type="button" class="s-btn quieto" data-ed="projeto" data-id="${esc(p.id)}">Editar projeto</button>${c?`<button type="button" class="s-btn quieto" data-ed="cliente" data-id="${esc(c.id)}">Editar cliente</button>`:''}</span>`,`<div>${p.descricao?`<p class="txt">${esc(p.descricao)}</p>`:'<p class="s-falta">Descrição a definir</p>'}<p class="${p.direcional?'txt':'s-falta'}">Direcional estratégico: ${esc(p.direcional||'a definir')}</p></div>`)+
- bloco('Em números','',`<dl class="s-nums">${cel('Ações concluídas',ok+' de '+A.length)}${cel('Esforço',h.length?h.reduce((a,b)=>a+b)+' h':'',h.length&&sem?sem+' sem estimativa':'')}${dono?cel('Custo das ações',cs.length?rs(cs.reduce((a,b)=>a+b)):'',cs.length&&cs.length<A.length?A.length-cs.length+' sem custo':''):''}${cel('PFI por ano',pf,pf&&comP<A.length?A.length-comP+' sem PFI':'')}</dl>`)+
+ bloco('Em números','',`<dl class="s-nums">${cel('Ações concluídas',ok+' de '+A.length)}${(t=>t.length?cel('Atividades concluídas',feitas(t)):'')(de('atividades'))}${cel('Esforço',h.length?h.reduce((a,b)=>a+b)+' h':'',h.length&&sem?sem+' sem estimativa':'')}${dono?cel('Custo das ações',cs.length?rs(cs.reduce((a,b)=>a+b)):'',cs.length&&cs.length<A.length?A.length-cs.length+' sem custo':''):''}${cel('PFI por ano',pf,pf&&comP<A.length?A.length-comP+' sem PFI':'')}</dl>`)+
  bloco('Pede atenção','',pede.length?tab(pede):'<p class="s-falta">Nada atrasado nem parado.</p>')+
  bloco('Próximas datas','',prox.length?tab(prox):'<p class="s-falta">Nenhuma data marcada daqui para a frente.</p>')}
 
@@ -235,10 +253,11 @@ function vTempo(){const T=datas().filter(o=>(!FIL.s||o.s===FIL.s)&&(!FIL.q||Stri
   o=`<div class="s-tempo"><div class="t cab"><span>Linha azul: hoje</span><div class="s-pista">${m.join('')}</div></div>${C.map(x=>{const i=ini(x),f=pc(ms(x.d));return `<div class="t"${aberto(x.k,x.x.id)}><span>${abreBt(x.k,x.x)}<span class="nota-p" style="display:block">${x.t}, ${prazo(x.d,x.s)}</span></span><div class="s-pista"><span class="hoje" style="left:${pc(h)}%"></span><span class="barra" data-s="${x.s}" style="${i!=null?`left:${pc(i)}%;width:${f-pc(i)}%`:`left:${f}%;translate:-50% 0`}">${svg(IS[x.s],14)}</span></div></div>`}).join('')}</div>`}
  return o+(N.length?bloco('Sem data','',`<table class="s-lista"><tbody>${N.map(x=>`<tr${aberto(x.k,x.x.id)}><td class="nome">${abreBt(x.k,x.x)}<span class="sub">${x.t}</span></td><td>${pilula(x.s)}</td></tr>`).join('')}</tbody></table>`,o?' style="margin-top:32px"':''):'')}
 
+const tabAtiv=t=>`<table class="s-lista"><tbody>${t.map(x=>`<tr${aberto('atividade',x.id)}><td class="nome">${abreBt('atividade',x)}${x.descricao?`<span class="sub">${esc(x.descricao)}</span>`:''}</td><td class="col-s">${pilula(x.status,'atividades/'+x.id,x.nome)}</td><td class="num col-d">${dia(x.inicio)?curta(x.inicio)+' a ':''}${prazo(x.prazo,x.status)}</td></tr>`).join('')}</tbody></table>`;
 function vOperacional(){const M=de('milestones').sort((a,b)=>(a.data||'9')<(b.data||'9')?-1:1),E=de('entregaveis'),A=de('acoes'),C=A.filter(a=>a.natureza==='cobrada');
  return bloco('Entregáveis','',E.length?`${C.length?'<p class="nota-p">Cada entregável passa pelas ações contratadas. Mude a situação de cada etapa na própria tabela.</p>':''}<div class="rola"><table class="s-lista pilha"><thead><tr><th>Entregável</th>${C.map(a=>`<th>${nomeDe(a)}</th>`).join('')||'<th>Situação</th>'}</tr></thead><tbody>${E.map(e=>`<tr${aberto('entregavel',e.id)}><td class="nome">${abreBt('entregavel',e)}${e.descricao?`<span class="sub">${esc(e.descricao)}</span>`:''}${dia(e.prazo)?`<span class="sub">Prazo: ${prazo(e.prazo,sitEnt(e))}</span>`:''}</td>${e.semEtapas||!C.length?`<td colspan="${C.length||1}">${pilula(e.status,'entregaveis/'+e.id,e.nome)}${C.length?' <span class="s-falta">Não passa pelas etapas</span>':''}</td>`:C.map(a=>`<td class="et" data-l="${nomeDe(a)}">${pilula(e.etapas?.[a.id],'entregaveis/'+e.id+'/'+a.id,e.nome+', etapa '+a.nome)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="s-falta">Nenhum entregável ainda.</p>')+
  bloco('Milestones',novoBt('milestone','Adicionar milestone'),M.length?`<table class="s-lista"><tbody>${M.map(m=>`<tr${aberto('milestone',m.id)}><td class="nome">${abreBt('milestone',m)}</td><td>${pilula(m.status,'milestones/'+m.id,m.nome)}</td><td class="num">${prazo(m.data,m.status)}</td></tr>`).join('')}</tbody></table>`:'<p class="s-falta">Nenhum milestone ainda.</p>')+
- bloco('Atividades de cada ação','',A.length?`<div class="cols">${A.map(a=>{const t=a.atividades||[];return `<div><h4>${nomeDe(a)}</h4>${t.map((x,i)=>`<label class="s-marca"><input type="checkbox" id="at-${esc(a.id)}-${i}" data-at="${esc(a.id)}" data-i="${i}"${x.feito?' checked':''}>${esc(x.nome)}</label>`).join('')}<button type="button" class="lk" data-ed="acao" data-id="${esc(a.id)}" data-vai="atividades">${t.length?'Editar atividades':'Adicionar atividades'}</button></div>`}).join('')}</div>`:'<p class="s-falta">Nenhuma ação ainda.</p>')}
+ bloco('Atividades de cada ação','',A.length?A.map(a=>{const t=ativ(a.id);return `<div class="ga"><header><h4>${nomeDe(a)}${t.length?` <span class="nota-p">${feitas(t)}</span>`:''}</h4><button type="button" class="s-btn quieto" id="na-${esc(a.id)}" data-cria="atividade" data-acao="${esc(a.id)}" aria-label="Adicionar atividade em ${nomeDe(a)}">${svg(IT.mais,14)}Adicionar</button></header>${t.length?tabAtiv(t):'<p class="s-falta">Nenhuma atividade ainda.</p>'}</div>`}).join('')+(l=>l.length?`<div class="ga"><header><h4>Sem ação</h4></header>${tabAtiv(l)}</div>`:'')(de('atividades').filter(x=>!A.some(a=>a.id===x.acaoId))):'<p class="s-falta">Nenhuma ação ainda.</p>')}
 
 function vComercial(){const O=de('ofertas');if(!O.length)return vazio('Nenhum produto ou serviço ainda','Cada um guarda indicadores, habilitadores, escopos e regras.');
  return O.map(o=>`<section class="s-bloco of"><header><div><p class="nota-p">${o.tipo==='produto'?'Produto':'Serviço'}</p><h3>${nomeDe(o)}</h3></div><button type="button" class="s-btn" data-ed="oferta" data-id="${esc(o.id)}" aria-label="Editar ${nomeDe(o)}">Editar</button></header>${o.descricao?`<p class="txt">${esc(o.descricao)}</p>`:''}
@@ -277,7 +296,7 @@ function pinta(){
  $('#lado').innerHTML=grupos.map(([n,l])=>`<div><h3>${esc(n)}</h3>${l.map(q=>`<button type="button" class="proj" id="p-${esc(q.id)}" data-p="${esc(q.id)}"${q.id===pid?' aria-current="true"':''}>${nomeDe(q)}</button>${q.id===pid?links.map(([k,n])=>`<a href="#${k}"${at(k)}>${n}</a>`).join(''):''}`).join('')}</div>`).join('')+`<div class="fim"><button type="button" id="novo" data-novo>Novo projeto</button><button type="button" id="dados" data-dados>Banco e arquivos</button><button type="button" id="ver" data-ver>${verBt()}</button><p class="onde" data-onde></p></div>`;
  $('#rodape').innerHTML=links.map(([k,n,i])=>`<a href="#${k}"${at(k)}>${svg(IT[i])}${n}</a>`).join('');
  const pr=t==='gestao'?`<button type="button" class="s-btn principal" data-ed="fin" data-id="projeto-${esc(pid)}">Editar valores</button>`:(([k,n])=>`<button type="button" class="s-btn principal" data-cria="${k}">${svg(IT.mais,14)}${n}</button>`)(PRINCIPAL[t]||['acao','Nova ação']);
- $('#topo').innerHTML=`<div class="tit"><span class="onde">${esc(c?.nome||'Sem cliente')}</span><h2>${nomeDe(p)}</h2>${pilula(p.status,'projetos/'+p.id,p.nome)}</div><div class="bts">${pr}<button type="button" class="s-btn icone s-so-estreito" data-mais-op aria-label="Mais opções">${svg(IT.pontos)}</button></div>${S.projetos.length>1?`<div class="aqui s-so-estreito"><select id="proj" aria-label="Projeto">${grupos.map(([n,l])=>`<optgroup label="${esc(n)}">${l.map(q=>`<option value="${esc(q.id)}"${q.id===pid?' selected':''}>${nomeDe(q)}</option>`).join('')}</optgroup>`).join('')}</select></div>`:''}`;
+ $('#topo').innerHTML=`${temLogo(c)||temLogo(p)?`<div class="s-logos">${logo(c)}${logo(p)}</div>`:''}<div class="tit"><span class="onde">${esc(c?.nome||'Sem cliente')}</span><h2>${nomeDe(p)}</h2>${pilula(p.status,'projetos/'+p.id,p.nome)}</div><div class="bts">${pr}<button type="button" class="s-btn icone s-so-estreito" data-mais-op aria-label="Mais opções">${svg(IT.pontos)}</button></div>${S.projetos.length>1?`<div class="aqui s-so-estreito"><select id="proj" aria-label="Projeto">${grupos.map(([n,l])=>`<optgroup label="${esc(n)}">${l.map(q=>`<option value="${esc(q.id)}"${q.id===pid?' selected':''}>${nomeDe(q)}</option>`).join('')}</optgroup>`).join('')}</select></div>`:''}`;
  const B=$('#barra'),ac=ACOES.includes(t);B.classList.toggle('so-linha',!ac);
  if(!ac)B.innerHTML='';else if(!$('#busca'))B.innerHTML=`<div class="s-abas" role="group" aria-label="Visão das ações">${ACOES.map(k=>`<a href="#${k}" id="v-${k}">${svg(IT[k])}<span>${TELAS[k][0]}</span></a>`).join('')}</div><div class="filtro"><input class="s-busca" id="busca" type="search" placeholder="Buscar" aria-label="Buscar"><select class="s-busca" id="filtro" aria-label="Filtrar por situação"><option value="">Toda situação</option>${ss.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>`;
  if(ac){ACOES.forEach(k=>k===t?$('#v-'+k).setAttribute('aria-current','page'):$('#v-'+k).removeAttribute('aria-current'));if($('#busca').value!==FIL.q)$('#busca').value=FIL.q;$('#filtro').value=FIL.s}
@@ -315,6 +334,7 @@ async function api(rota,corpo){const r=await fetch(API+rota,{method:corpo?'POST'
 function recebe(R,ids,la){const n=new Map(docs);let juntou=0;for(const k of ids){if(!CAMINHO.test(k))continue;const b=R[k],aqui=n.get(k),s=la(k);
   if(s){if(!aqui){if(!b||!igual(b.d,s.d))n.set(k,s.d)}else if(!igual(aqui,s.d)){if(!b){juntou++;n.set(k,completa(aqui,s.d))}else n.set(k,tres(b.d,aqui,s.d))}R[k]=s}
   else if(b){if(aqui&&igual(aqui,b.d))n.delete(k);delete R[k]}}
+ migra(n);
  const mudou=n.size!==docs.size||[...n].some(([k,v])=>!igual(v,docs.get(k)));
  if(mudou){docs=n;recolhe();localStorage.setItem(CHAVE,pacote());repinta();if(P&&(P.id&&!registro(P)||!$('#painel').contains(document.activeElement)||P.t==='dados'))pintaPainel()}
  gravaR(R);return juntou}
@@ -350,7 +370,7 @@ const falha=e=>{console.error(e);avisa(e?.m||'Não foi possível salvar neste na
 
 /* Painel ao lado: edita qualquer registro e salva sozinho */
 const registro=({k,id})=>k==='fin'?S.fin[id]||{}:S[F[k].c].find(x=>x.id===id);
-const GRUPO={esforco:'Esforço, custo e retorno',custo:'Esforço, custo e retorno',ganhos:'Esforço, custo e retorno',pfi:'Esforço, custo e retorno',etiqueta:'Esforço, custo e retorno',conexoes:'Conexões e atividades',atividades:'Conexões e atividades'};
+const GRUPO={esforco:'Esforço, custo e retorno',custo:'Esforço, custo e retorno',ganhos:'Esforço, custo e retorno',pfi:'Esforço, custo e retorno',etiqueta:'Esforço, custo e retorno',conexoes:'Conexões'};
 const cab=t=>`<header><h2 id="pt" style="font:var(--t3)">${t}</h2><span class="nota-p" data-onde></span><button type="button" class="s-btn quieto icone" data-fecha aria-label="Fechar">${svg(IT.fecha)}</button></header>`;
 const campo=(n,l,t,o,v)=>{const id='f-'+n,req=t.endsWith('!');t=t.replace('!','');const dica=typeof o==='string'?`<span class="ajuda">${o}</span>`:'';
  const w=(x,d=dica)=>`<div class="s-campo" data-campo="${n}"><label for="${id}">${l}</label>${x}${d}</div>`,g=x=>`<fieldset class="s-campo" data-campo="${n}" id="${id}"><legend>${l}</legend>${x}</fieldset>`;
@@ -362,8 +382,10 @@ const campo=(n,l,t,o,v)=>{const id='f-'+n,req=t.endsWith('!');t=t.replace('!',''
  if(t==='sel')return w(`<select id="${id}">${(typeof o==='function'?o():o).map(([k,x])=>`<option value="${esc(k)}"${k===(v??'')?' selected':''}>${esc(x)}</option>`).join('')}</select>`);
  if(t==='trio')return g(`<div class="trio">${o.map(([k,x])=>`<label for="${id}-${k}">${x}<input id="${id}-${k}" type="number" step="any" value="${esc(v?.[k])}"></label>`).join('')}</div>`);
  if(t==='refs'){const A=de('acoes').filter(a=>a.id!==P.id);return A.length?g(A.map(a=>`<label class="s-marca"><input type="checkbox" value="${esc(a.id)}"${(v||[]).includes(a.id)?' checked':''}>${nomeDe(a)}</label>`).join('')):''}
+ if(t==='logo')return `<div class="s-campo"><span>${l}</span>${temLogo({logo:v})?`<div>${logo({logo:v},l)}</div>`:''}<div class="logo"><button type="button" class="s-btn" id="${id}" data-logo>${temLogo({logo:v})?'Trocar imagem':'Escolher imagem'}</button>${temLogo({logo:v})?'<button type="button" class="s-btn quieto" data-tira-logo>Tirar</button>':''}</div><span class="ajuda">PNG, JPG ou SVG. Aparece no topo do projeto.</span></div>`;
+ if(t==='atv')return `<div class="s-campo" id="${id}"><span>${l}</span><ul class="atvs">${ativ(P.id).map(x=>`<li>${abreBt('atividade',x)}<div class="pe">${pilula(x.status,'atividades/'+x.id,x.nome,'q')}${dia(x.prazo)?`<span>${prazo(x.prazo,x.status)}</span>`:''}</div></li>`).join('')}</ul><form class="junto" data-form="atv"><input id="f-atv" placeholder="Nova atividade" aria-label="Nome da nova atividade" autocomplete="off"><button class="s-btn">Adicionar</button></form><span class="ajuda">Abra uma atividade para pôr descrição e datas.</span></div>`;
  if(t==='rep')return g(`<div>${(v||[]).map(r=>linha(o,r)).join('')}</div><div><button type="button" class="s-btn" data-mais="${n}">Adicionar linha</button></div>`)};
-const linha=(o,r={})=>`<div class="rep">${o.map(([k,l,t,op],i)=>t==='chk'?`<input type="checkbox" data-k="${k}" aria-label="${l}"${r[k]?' checked':''}>`:t==='sel'?`<select data-k="${k}" aria-label="${l}">${op.map(([a,b])=>`<option value="${a}"${a===r[k]?' selected':''}>${b}</option>`).join('')}</select>`:`<input data-k="${k}" class="${i<2&&t==='txt'?'w':''}" aria-label="${l}" placeholder="${l}" type="${t==='num'?'number':t==='date'?'date':'text'}"${t==='num'?' step="any"':''} value="${esc(r[k])}">`).join('')}<button type="button" class="s-btn quieto" data-tira aria-label="Remover linha">Tirar</button></div>`;
+const linha=(o,r={})=>`<div class="rep">${o.map(([k,l,t,op],i)=>t==='sel'?`<select data-k="${k}" aria-label="${l}">${op.map(([a,b])=>`<option value="${a}"${a===r[k]?' selected':''}>${b}</option>`).join('')}</select>`:`<input data-k="${k}" class="${i<2&&t==='txt'?'w':''}" aria-label="${l}" placeholder="${l}" type="${t==='num'?'number':t==='date'?'date':'text'}"${t==='num'?' step="any"':''} value="${esc(r[k])}">`).join('')}<button type="button" class="s-btn quieto" data-tira aria-label="Remover linha">Tirar</button></div>`;
 /* lê um campo; undefined = ainda não dá para salvar */
 function le(n){const [,,t0,o]=F[P.k].f.find(f=>f[0]===n),t=t0.replace('!',''),e=document.getElementById('f-'+n);
  const W=e.closest('[data-campo]');W.querySelector('.erro')?.remove();W.querySelectorAll('[aria-invalid]').forEach(i=>{i.removeAttribute('aria-invalid');i.removeAttribute('aria-describedby')});
@@ -371,7 +393,7 @@ function le(n){const [,,t0,o]=F[P.k].f.find(f=>f[0]===n),t=t0.replace('!',''),e=
  if(ruim){ruim.setAttribute('aria-invalid','true');ruim.setAttribute('aria-describedby','e-'+n);W.insertAdjacentHTML('beforeend',`<span class="erro" id="e-${n}">${ruim.validity.badInput?(ruim.type==='date'?'Complete a data para salvar.':'Use só números para salvar.'):ruim.validity.rangeUnderflow?'Use um número a partir de zero.':'Escreva um nome para salvar.'}</span>`);return}
  if(t==='trio')return Object.fromEntries(o.map(([k])=>[k,num(document.getElementById('f-'+n+'-'+k).value)]));
  if(t==='refs'){const vis=[...e.querySelectorAll('input')].map(x=>x.value),at=registro(P)?.conexoes||[];return[...at.filter(x=>!vis.includes(x)),...[...e.querySelectorAll('input:checked')].map(x=>x.value)]}
- if(t==='rep')return[...e.querySelectorAll('.rep')].map(r=>{const x={};o.forEach(([k,,y])=>{const i=r.querySelector(`[data-k="${k}"]`);x[k]=y==='chk'?i.checked:y==='num'?num(i.value):i.value.trim()});return x}).filter(x=>o.some(([k,,y])=>y!=='chk'&&y!=='sel'&&x[k]!==''&&x[k]!=null));
+ if(t==='rep')return[...e.querySelectorAll('.rep')].map(r=>{const x={};o.forEach(([k,,y])=>{const i=r.querySelector(`[data-k="${k}"]`);x[k]=y==='num'?num(i.value):i.value.trim()});return x}).filter(x=>o.some(([k,,y])=>y!=='sel'&&x[k]!==''&&x[k]!=null));
  if(t==='lista')return e.value.split('\n').map(x=>x.trim()).filter(Boolean);
  return t==='num'||t==='fin'?num(e.value):e.value.trim()}
 const grava=(c,id,o)=>db.doc(c+'/'+id).set(JSON.parse(JSON.stringify(o)));
@@ -386,16 +408,16 @@ let P=null,quem=null;
 function pintaPainel(){const Q=$('#painel');sujos.clear();clearTimeout(espera);
  if(P?.id&&!registro(P))P=null;
  if(!P){Q.hidden=true;Q.innerHTML='';return}
- const y=P.y===undefined?0:Q.scrollTop;P.y=1;Q.innerHTML=PAINEL[P.t||'reg']();Q.hidden=false;Q.scrollTop=y;onde()}
+ const y=P.y===undefined?0:Q.scrollTop,f=P.y&&Q.contains(document.activeElement)&&document.activeElement.id;P.y=1;Q.innerHTML=PAINEL[P.t||'reg']();Q.hidden=false;Q.scrollTop=y;if(f)document.getElementById(f)?.focus({preventScroll:true});onde()}
 const PAINEL={
  reg(){const s=F[P.k],v={...registro(P),...(P.k==='acao'?{custo:custo({id:P.id})}:{})};let o='',g='';
   for(const [n,l,t,op] of s.f){if(t==='fin'&&!dono)continue;const G=P.k==='acao'?GRUPO[n]||'':'';if(G!==g){if(g)o+='</div></details>';if(G){const cheio=s.f.some(f=>GRUPO[f[0]]===G&&f[0]!=='etiqueta'&&(x=>x!=null&&x!==''&&(typeof x!=='object'||Object.values(x).some(y=>y!=null&&y!=='')))(v[f[0]]));o+=`<details${cheio||P.vai&&GRUPO[P.vai]===G?' open':''}><summary>${G}</summary><div>`}g=G}o+=campo(n,l,t,op,v[n])}
   if(g)o+='</div></details>';
-  return cab(s.t)+`<div class="campos">${o}${P.k!=='fin'&&P.k!=='cliente'?`<div class="linha"><button type="button" class="s-btn perigo" data-apaga>${P.k==='projeto'?'Excluir projeto':'Excluir'}</button></div>`:''}</div>`},
- cria(){const s=F[P.k];return cab({acao:'Nova ação',entregavel:'Novo entregável',milestone:'Novo milestone',oferta:'Novo produto ou serviço'}[P.k])+`<form class="campos" data-form="cria">${P.ini?.dimensao?marca(P.ini.dimensao):''}<div class="s-campo"><label for="f-nome">Nome</label><input id="f-nome" required autocomplete="off"></div><p class="nota-p">O resto você preenche depois, aqui mesmo.</p><div class="linha"><button class="s-btn principal">Criar</button><button type="button" class="s-btn quieto" data-fecha>Cancelar</button></div></form>`},
+  return cab(s.t)+`<div class="campos">${P.k==='atividade'?'<div><button type="button" class="lk" data-volta>Voltar para a ação</button></div>':''}${o}${P.k!=='fin'&&P.k!=='cliente'?`<div class="linha"><button type="button" class="s-btn perigo" data-apaga>${P.k==='projeto'?'Excluir projeto':'Excluir'}</button></div>`:''}</div>`},
+ cria(){const s=F[P.k];return cab({acao:'Nova ação',entregavel:'Novo entregável',milestone:'Novo milestone',oferta:'Novo produto ou serviço',atividade:'Nova atividade'}[P.k])+`<form class="campos" data-form="cria">${P.ini?.dimensao?marca(P.ini.dimensao):''}<div class="s-campo"><label for="f-nome">Nome</label><input id="f-nome" required autocomplete="off"></div><p class="nota-p">O resto você preenche depois, aqui mesmo.</p><div class="linha"><button class="s-btn principal">Criar</button><button type="button" class="s-btn quieto" data-fecha>Cancelar</button></div></form>`},
  novo(){const ops=(l,s)=>l.map(x=>`<option value="${esc(x.id)}"${x.id===s?' selected':''}>${nomeDe(x)}</option>`).join('');
   return cab('Novo projeto')+`<form class="campos" data-form="novo"><div class="s-campo"><label for="f-nome">Nome do projeto</label><input id="f-nome" required autocomplete="off"></div><div class="s-campo"><label for="f-cli">Cliente</label><select id="f-cli">${ops(S.clientes,proj()?.clienteId)}<option value="">Novo cliente</option></select></div><div class="s-campo" id="cn"${S.clientes.length&&(proj()?.clienteId||S.clientes[0])?' hidden':''}><label for="f-cn">Nome do novo cliente</label><input id="f-cn" autocomplete="off"></div>
-  ${S.projetos.length?`<div class="s-campo"><label for="f-mod">Começar de</label><select id="f-mod"><option value="">Projeto em branco</option>${ops(S.projetos,pid)}</select><span class="ajuda">Copia produtos, serviços, regras, ações contratadas e estratégicas, entregáveis e milestones. Datas, resultados, custos, pagamentos e ações cocriadas ficam de fora.</span></div>`:''}<div class="linha"><button class="s-btn principal">Criar projeto</button><button type="button" class="s-btn quieto" data-fecha>Cancelar</button></div></form>`},
+  ${S.projetos.length?`<div class="s-campo"><label for="f-mod">Começar de</label><select id="f-mod"><option value="">Projeto em branco</option>${ops(S.projetos,pid)}</select><span class="ajuda">Copia produtos, serviços, regras, ações contratadas e estratégicas com as atividades, entregáveis e milestones. Datas, resultados, custos, pagamentos e ações cocriadas ficam de fora.</span></div>`:''}<div class="linha"><button class="s-btn principal">Criar projeto</button><button type="button" class="s-btn quieto" data-fecha>Cancelar</button></div></form>`},
  dados(){return cab('Dados')+`<div class="campos">${BK.chave&&BK.est!=='chave'?`<div class="arq" style="border:0;padding:0"><h3>Banco do site</h3><p>Ligado. Cada mudança vai para o banco e aparece em qualquer computador com a chave de edição.</p><div class="linha"><button type="button" class="s-btn" data-rever>Atualizar agora</button><button type="button" class="s-btn quieto" data-desliga>Desligar neste navegador</button></div></div>`:`<form class="arq" style="border:0;padding:0" data-form="chave"><h3>Banco do site</h3><p>Sem a chave, o que você escreve fica só neste navegador. Com a chave de edição, a mesma do criador de slides, vai para o banco e aparece em qualquer computador.</p><div class="s-campo" style="width:100%"><label for="f-chave">Chave de edição</label><input id="f-chave" type="password" autocomplete="off" required></div><button class="s-btn principal">Ligar ao banco</button></form>`}${S.projetos.length?`<div class="arq"><h3>Baixar tudo</h3><p class="nota-p">Todos os clientes e projetos, com valores, custos e pagamentos.</p><button type="button" class="s-btn" data-baixa="tudo">Baixar tudo</button></div><div class="arq"><h3>Baixar sem valores</h3><p class="nota-p">O mesmo arquivo sem valores, custos e pagamentos. PFI e esforço continuam nele, e os outros clientes também.</p><button type="button" class="s-btn" data-baixa="sem">Baixar sem valores</button></div>`:''}<div class="arq"><h3>Abrir arquivo</h3><p class="nota-p">Junta o arquivo ao que já está aqui. O que existir nos dois passa a valer como está no arquivo.</p><button type="button" class="s-btn" data-abre>Escolher arquivo</button></div></div>`},
  mais(){return cab('Mais opções')+`<div class="campos"><button type="button" class="s-btn" data-novo>Novo projeto</button><button type="button" class="s-btn" data-dados>Banco e arquivos</button><button type="button" class="s-btn" data-ver>${verBt()}</button></div>`},
  nota(){const f=S.fin['projeto-'+pid]||{},x=(f.pagamentos||[])[P.i]||{},p=proj(),c=S.clientes.find(c=>c.id===p.clienteId),o=de('ofertas').find(o=>o.tipo==='servico')||de('ofertas')[0];
@@ -408,16 +430,17 @@ const seletor=b=>b.id?'#'+b.id:b.dataset.ed?`#app main [data-ed="${b.dataset.ed}
 
 async function apaga(k,id){if(k==='projeto'){const m=pid;pid=id;const l=COLS.slice(2).flatMap(c=>de(c).map(x=>[c,x.id]));pid=m;
   for(const [c,i] of l){if(c==='acoes')docs.delete('financeiro/acao-'+i);docs.delete(c+'/'+i)}docs.delete('financeiro/projeto-'+id)}
- if(k==='acao'){for(const a of de('acoes'))if((a.conexoes||[]).includes(id))docs.set('acoes/'+a.id,{...docs.get('acoes/'+a.id),conexoes:a.conexoes.filter(x=>x!==id)});docs.delete('financeiro/acao-'+id)}
+ if(k==='acao'){for(const a of de('acoes'))if((a.conexoes||[]).includes(id))docs.set('acoes/'+a.id,{...docs.get('acoes/'+a.id),conexoes:a.conexoes.filter(x=>x!==id)});for(const x of S.atividades)if(x.acaoId===id)docs.delete('atividades/'+x.id);docs.delete('financeiro/acao-'+id)}
  docs.delete(F[k].c+'/'+id);guarda()}
 
 /* Novo projeto a partir de um modelo */
 async function cria(){const v={nome:$('#f-nome').value.trim(),cli:$('#f-cli').value,cn:$('#f-cn').value.trim(),mod:$('#f-mod')?.value||''};if(!v.nome)throw{m:'Escreva um nome para o projeto.'};let cli=v.cli;if(!cli){if(!v.cn)throw{m:'Escreva o nome do novo cliente.'};cli=uid();await grava('clientes',cli,{nome:v.cn,setor:''})}
  const n=uid(),m=S.projetos.find(p=>p.id===v.mod),guardado=pid;
- if(m){pid=m.id;const c=Object.fromEntries(['ofertas','acoes','entregaveis','milestones'].map(k=>[k,de(k)]));pid=guardado;
+ if(m){pid=m.id;const c=Object.fromEntries(['ofertas','acoes','entregaveis','milestones','atividades'].map(k=>[k,de(k)]));pid=guardado;
   c.acoes=c.acoes.filter(a=>a.natureza!=='cocriada');const mp=Object.fromEntries(c.acoes.map(a=>[a.id,uid()]));
   for(const {id,...o} of c.ofertas)await grava('ofertas',uid(),{...o,projetoId:n,indicadores:(o.indicadores||[]).map(i=>({nome:i.nome,atual:'',meta:''}))});
-  for(const {id,...a} of c.acoes)await grava('acoes',mp[id],{...a,projetoId:n,status:'fazer',inicio:'',prazo:'',pfi:{},etiqueta:'ESP',conexoes:(a.conexoes||[]).map(x=>mp[x]).filter(Boolean),atividades:(a.atividades||[]).map(x=>({...x,feito:false}))});
+  for(const {id,...a} of c.acoes)await grava('acoes',mp[id],{...a,projetoId:n,status:'fazer',inicio:'',prazo:'',pfi:{},etiqueta:'ESP',conexoes:(a.conexoes||[]).map(x=>mp[x]).filter(Boolean)});
+  for(const {id,...x} of c.atividades)if(mp[x.acaoId])await grava('atividades',uid(),{...x,acaoId:mp[x.acaoId],projetoId:n,status:'fazer',inicio:'',prazo:''});
   for(const {id,...e} of c.entregaveis)await grava('entregaveis',uid(),{...e,projetoId:n,status:'fazer',prazo:'',etapas:{}});
   for(const {id,...x} of c.milestones)await grava('milestones',uid(),{...x,projetoId:n,status:'fazer',data:''})}
  await grava('projetos',n,{nome:v.nome,clienteId:cli,descricao:m?.descricao||'',direcional:'',status:'fazer',ordem:Date.now()});troca(n)}
@@ -426,9 +449,23 @@ const troca=id=>{pid=id;foco=null;P=null;FIL.q=FIL.s='';try{localStorage.setItem
 function baixa(fin){const u=URL.createObjectURL(new Blob([pacote(fin)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=`sistema-${hoje()}${fin?'':'-sem-valores'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 $('#arq').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let n;
  try{const t=await f.text();if(JSON.parse(t)?.schema!==CHAVE)throw 0;n=lido(t);if(!n.size)throw 0}catch{return avisa('Este arquivo não é um arquivo de dados do sistema.')}
- const antes=docs,pa=pid;docs=new Map([...docs,...n]);const novo=[...n.keys()].find(k=>k.startsWith('projetos/'));if(novo)pid=novo.split('/')[1];
+ const antes=docs,pa=pid;docs=migra(new Map([...docs,...[...n].map(([k,v])=>[k,{...docs.get(k),...v}])]));const novo=[...n.keys()].find(k=>k.startsWith('projetos/'));if(novo)pid=novo.split('/')[1];
  try{recolhe();const ini=P;for(const q of S.projetos){pid=q.id;for(const k in TELAS)TELAS[k][1](q);for(const k in F){for(const x of k==='fin'?[{id:'projeto-'+q.id}]:S[F[k].c]){P={k,id:x.id};PAINEL.reg()}}}P=ini;pid=novo?novo.split('/')[1]:pa}catch(x){console.warn(x);docs=antes;pid=pa;P=null;recolhe();pinta();mostra({t:'dados'});return avisa('O arquivo tem dados num formato que não consigo ler. Nada mudou.')}
  const ja=docs;docs=antes;await op(async()=>{docs=ja;guarda()},'Arquivo aberto.');troca(pid)});
+
+/* Logos: a imagem é recortada, reduzida e guardada dentro do registro. Logo claro ganha fundo escuro. */
+let alvoLogo=null;
+async function poeLogo(alvo,v,t){await descarrega();const {id,...at}=registro(alvo)||{};if(!id)return;if(v)at.logo=v;else delete at.logo;if(await op(()=>grava(F[alvo.k].c,id,at),t))pintaPainel()}
+async function leLogo(f){let b=f;
+ if(f.type==='image/svg+xml'){const x=new DOMParser().parseFromString(await f.text(),'image/svg+xml').documentElement,q=(x.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number),w=q[2]||parseFloat(x.getAttribute('width')),h=q[3]||parseFloat(x.getAttribute('height'));if(!(w>0&&h>0))throw 0;const e=960/Math.max(w,h);if(!q[2])x.setAttribute('viewBox',`0 0 ${w} ${h}`);x.setAttribute('width',w*e);x.setAttribute('height',h*e);b=new Blob([new XMLSerializer().serializeToString(x)],{type:'image/svg+xml'})}
+ const u=URL.createObjectURL(b),i=new Image();try{i.src=u;await i.decode();
+  const e=Math.min(1,960/Math.max(i.naturalWidth,i.naturalHeight)),tela=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c},c=tela(i.naturalWidth*e,i.naturalHeight*e),g=c.getContext('2d');g.drawImage(i,0,0,c.width,c.height);
+  const p=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1,luz=0,n=0;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const k=(y*c.width+x)*4;if(p[k+3]<24)continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;n++;luz+=.2126*p[k]+.7152*p[k+1]+.0722*p[k+2]}
+  if(!n)throw 0;const w=x1-x0+1,h=y1-y0+1;let src='';
+  for(let m=Math.min(1,480/w,240/h),v=0;v<8;v++,m*=.75){const d=tela(w*m,h*m),q=d.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,x0,y0,w,h,0,0,d.width,d.height);src=d.toDataURL('image/png');if(src.length>90000)src=d.toDataURL('image/webp',.9);if(src.length<=90000)break}
+  return{src,fundo:n<c.width*c.height*.95&&luz/n>215?'escuro':'claro'}}finally{URL.revokeObjectURL(u)}}
+$('#arq-logo').addEventListener('change',async e=>{const f=e.target.files[0],a=alvoLogo;e.target.value='';if(!f||!a)return;let v;try{v=await leLogo(f)}catch(x){console.warn(x);return avisa('Não consegui ler essa imagem. Tente um PNG ou JPG.')}await poeLogo(a,v,'Logo salvo.')});
 
 /* Eventos */
 const X=$('#app');let ocupado=false,arr=null;
@@ -437,8 +474,10 @@ X.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)re
  else if('ver' in d){await descarrega();dono=!dono;try{localStorage.setItem(CHAVE+'-ocultos',dono?'':'1')}catch{}if(P?.k==='fin'||P?.t==='nota'||P?.t==='mais')P=null;if(!dono&&location.hash==='#gestao')location.hash='geral';pintaPainel();pinta()}
  else if('fecha' in d)fecha();else if('desfaz' in d)desfaz();
  else if(d.p)troca(d.p);
- else if(d.cria)mostra({t:'cria',k:d.cria,ini:d.cria==='acao'?(d.dim?{natureza:'cocriada',dimensao:d.dim}:{natureza:'cobrada'}):{}},o);
+ else if(d.cria)mostra({t:'cria',k:d.cria,ini:d.cria==='acao'?(d.dim?{natureza:'cocriada',dimensao:d.dim}:{natureza:'cobrada'}):d.acao?{acaoId:d.acao}:{}},o);
  else if(d.ed)mostra({k:d.ed,id:d.id,vai:d.vai},o);
+ else if('volta' in d){await descarrega();const a=registro(P)?.acaoId;if(S.acoes.some(x=>x.id===a))mostra({k:'acao',id:a,vai:'atividades'});else fecha()}
+ else if('logo' in d){alvoLogo={k:P.k,id:P.id};$('#arq-logo').click()}else if('tiraLogo' in d)poeLogo({k:P.k,id:P.id},null,'Logo removido.');
  else if(d.nf)mostra({t:'nota',i:+d.nf},o);
  else if('limpa' in d){FIL.q=FIL.s='';pinta();$('#busca').focus()}
  else if('rever' in d){const j=conversa(true);b.setAttribute('aria-busy','true');await j;b.isConnected&&b.removeAttribute('aria-busy');avisa(BK.est==='ok'?'Tudo atualizado.':textoSalvo()+'.')}
@@ -447,18 +486,18 @@ X.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)re
  else if('tira' in d){const n=b.closest('[data-campo]').dataset.campo;b.parentNode.remove();sujos.add(n);descarrega();$('#f-'+n+' [data-mais]').focus()}
  else if(d.mais){const l=F[P.k].f.find(f=>f[0]===d.mais)[3],c=$('#f-'+d.mais+'>div');c.insertAdjacentHTML('beforeend',linha(l));c.lastElementChild.querySelector('input:not([type=checkbox])').focus()}
  else if('apaga' in d){const {k,id}=P;if(k==='projeto'&&!d.ok){d.ok=1;b.textContent='Excluir o projeto e tudo nele?';return}
-  sujos.clear();P=null;pintaPainel();quem=null;await op(()=>apaga(k,id),k==='projeto'?'Projeto excluído.':'Excluído.');$('[data-desfaz]')?.focus({preventScroll:true})}});
+  const dona=k==='atividade'&&registro(P)?.acaoId;sujos.clear();P=dona&&S.acoes.some(a=>a.id===dona)?{k:'acao',id:dona}:null;pintaPainel();quem=null;await op(()=>apaga(k,id),k==='projeto'?'Projeto excluído.':'Excluído.');pintaPainel();$('[data-desfaz]')?.focus({preventScroll:true})}});
 X.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{
  const fm=e.target.dataset.form;if(fm==='chave'){const b=e.target.querySelector('.principal');b.setAttribute('aria-busy','true');try{await ligaBanco($('#f-chave').value.trim())}catch(x){avisa(x?.m||'Não deu para ligar o banco.')}b.removeAttribute('aria-busy');if(BK.chave&&BK.est==='ok'){pintaPainel();pinta();$('#painel [data-fecha]')?.focus()}}
+ else if(fm==='atv'){const n=$('#f-atv').value.trim(),a=P.id;if(!n)return;await descarrega();if(await op(()=>grava('atividades',uid(),{nome:n,acaoId:a,projetoId:pid,status:'fazer',ordem:Date.now()}),'Atividade criada.')){pintaPainel();$('#f-atv')?.focus()}}
  else if(fm==='novo')await op(cria,'Projeto criado.');
  else{const n=$('#f-nome').value.trim(),{k,ini}=P,id=uid();if(!n){avisa('Escreva um nome para criar.');return}
   if(await op(()=>grava(F[k].c,id,{...(k==='oferta'?{tipo:'servico'}:{status:'fazer'}),...(k==='acao'?{etiqueta:'ESP',dimensao:''}:{}),...ini,nome:n,projetoId:pid,ordem:Date.now()}),'Criado.'))await mostra({k,id},`#app main [data-ed="${k}"][data-id="${id}"]`)}
  }finally{ocupado=false}});
-const muda=async(alvo,s)=>{await descarrega();const [c,id,et]=alvo.split('/'),x=S[c]?.find(x=>x.id===id);if(!x)return;await op(()=>db.doc(c+'/'+id).update(et?{etapas:{[et]:s}}:{status:s}),`${x.nome}: ${ST[s].toLowerCase()}`);if(P?.id===id)pintaPainel()};
+const muda=async(alvo,s)=>{await descarrega();const [c,id,et]=alvo.split('/'),x=S[c]?.find(x=>x.id===id);if(!x)return;await op(()=>db.doc(c+'/'+id).update(et?{etapas:{[et]:s}}:{status:s}),`${x.nome}: ${ST[s].toLowerCase()}`);if(P?.id)pintaPainel()};
 X.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
- if(d.sit||d.at)solta();if(d.sit)muda(d.sit,t.value);else if(t.id==='proj')troca(t.value);else if(t.id==='filtro'){FIL.s=t.value;pinta()}
+ if(d.sit)solta();if(d.sit)muda(d.sit,t.value);else if(t.id==='proj')troca(t.value);else if(t.id==='filtro'){FIL.s=t.value;pinta()}
  else if(t.id==='f-cli')$('#cn').hidden=!!t.value;
- else if(d.at){const id=d.at,i=+d.i,v=t.checked;await descarrega();const a=S.acoes.find(x=>x.id===id);try{await db.doc('acoes/'+id).update({atividades:a.atividades.map((x,j)=>j===i?{...x,feito:v}:x)});if(P?.id===id)pintaPainel()}catch(z){falha(z)}}
  else suja(e,true)});
 X.addEventListener('input',e=>{if(e.target.id==='busca'){FIL.q=e.target.value;pinta()}else if(e.target.matches('#painel :is(input:not([type=checkbox],[type=date]),textarea)'))suja(e)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&P)fecha()});
@@ -474,8 +513,8 @@ X.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')foca(e.target.cl
 X.addEventListener('focusin',e=>foca(e.target.closest('#mapa .s-cartao')?.dataset.card||null));
 
 /* outra aba do mesmo navegador salvou */
-addEventListener('storage',e=>{if(e.key!==CHAVE)return;try{if(!e.newValue)localStorage.removeItem(RK);docs=e.newValue?lido(e.newValue):new Map();recolhe();pinta();if(P&&(P.id&&!registro(P)||!$('#painel').contains(document.activeElement)))pintaPainel()}catch(x){console.error(x)}});
-try{const t=localStorage.getItem(CHAVE);if(!t)localStorage.removeItem(RK);else try{docs=lido(t)}catch(e){console.error(e);localStorage.setItem(CHAVE+'-ilegivel',t);localStorage.removeItem(RK)}}catch(e){console.error(e);salvo=false}
+addEventListener('storage',e=>{if(e.key!==CHAVE)return;try{if(!e.newValue)localStorage.removeItem(RK);docs=e.newValue?migra(lido(e.newValue)):new Map();recolhe();pinta();if(P&&(P.id&&!registro(P)||!$('#painel').contains(document.activeElement)))pintaPainel()}catch(x){console.error(x)}});
+try{const t=localStorage.getItem(CHAVE);if(!t)localStorage.removeItem(RK);else try{docs=migra(lido(t))}catch(e){console.error(e);localStorage.setItem(CHAVE+'-ilegivel',t);localStorage.removeItem(RK)}}catch(e){console.error(e);salvo=false}
 recolhe();pinta();if(BK.chave)conversa(true);
 }
 </script>

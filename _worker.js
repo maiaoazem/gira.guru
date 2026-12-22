@@ -438,7 +438,7 @@ async function apiRoteiros(request, env, url) {
 //   POST /api/sistema/sync {upsert, remove}   -> grava só o que mudou
 //     upsert: {id: {dados, base}} e remove: {id: base}, onde base = o "atualizado" lido antes (null se é novo).
 //     Se o registro mudou nesse meio-tempo, não grava e devolve o atual em conflitos.
-const SISTEMA_ID = /^(clientes|projetos|ofertas|acoes|entregaveis|milestones|financeiro)\/[A-Za-z0-9_-]{1,80}$/;
+const SISTEMA_ID = /^(clientes|projetos|ofertas|acoes|entregaveis|milestones|atividades|financeiro)\/[A-Za-z0-9_-]{1,80}$/;
 const SISTEMA_TABELAS = ['sistema_registros', 'sistema_financeiro'];
 const sistemaTabela = id => id.startsWith('financeiro/') ? 'sistema_financeiro' : 'sistema_registros';
 let sistemaSchemaPronto = false;
