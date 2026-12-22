@@ -14,6 +14,7 @@ export default {
     if (url.pathname.startsWith('/api/slides/') && !SUBDOMINIOS[url.hostname]) return apiSlides(request, env, url);
     if (url.pathname.startsWith('/api/roteiros/') && !SUBDOMINIOS[url.hostname]) return apiRoteiros(request, env, url);
     if (url.pathname.startsWith('/api/sinais/') && !SUBDOMINIOS[url.hostname]) return apiSinais(request, env, url);
+    if (url.pathname.startsWith('/api/sistema/') && !SUBDOMINIOS[url.hostname]) return apiSistema(request, env, url);
     if (url.pathname.startsWith('/api/os/') && !SUBDOMINIOS[url.hostname]) return apiOS(request, env, url);
     if ((url.pathname === '/OS' || url.pathname === '/OS/' || url.pathname === '/os') && !SUBDOMINIOS[url.hostname]) return Response.redirect(url.origin + '/os/' + url.search, 301);
     const pasta = SUBDOMINIOS[url.hostname];
@@ -421,6 +422,86 @@ async function apiRoteiros(request, env, url) {
       for (const id of (corpo.remove || {}).versions || []) if (slidesIdOk(id)) ops.push(env.DB.prepare('DELETE FROM roteiros_versoes WHERE id = ?').bind(id));
       for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
       return slidesJson({ ok: true, gravados: ops.length, em: agora });
+    }
+
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    return slidesJson({ erro: 'falha no banco: ' + (e && e.message || e) }, 500);
+  }
+}
+
+// Banco do sistema de projetos (/lab/sistema/) no mesmo D1 (gira-dados), com a mesma chave de edição.
+// Cada registro é um documento JSON (coluna dados) com id "colecao/id"; campos novos não mudam o banco.
+// Valores, custos e pagamentos ficam numa tabela só deles. Tudo pede a chave:
+//   GET  /api/sistema/ping                    -> confere a chave
+//   GET  /api/sistema/estado                  -> { docs: {id: dados}, marcas: {id: atualizado} }
+//   POST /api/sistema/sync {upsert, remove}   -> grava só o que mudou
+//     upsert: {id: {dados, base}} e remove: {id: base}, onde base = o "atualizado" lido antes (null se é novo).
+//     Se o registro mudou nesse meio-tempo, não grava e devolve o atual em conflitos.
+const SISTEMA_ID = /^(clientes|projetos|ofertas|acoes|entregaveis|milestones|financeiro)\/[A-Za-z0-9_-]{1,80}$/;
+const SISTEMA_TABELAS = ['sistema_registros', 'sistema_financeiro'];
+const sistemaTabela = id => id.startsWith('financeiro/') ? 'sistema_financeiro' : 'sistema_registros';
+let sistemaSchemaPronto = false;
+
+async function sistemaSchema(db) {
+  if (sistemaSchemaPronto) return;
+  await db.batch(SISTEMA_TABELAS.map(t => db.prepare(`CREATE TABLE IF NOT EXISTS ${t} (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)`)));
+  sistemaSchemaPronto = true;
+}
+
+async function apiSistema(request, env, url) {
+  if (!env.DB) return slidesJson({ erro: 'banco não ligado ao Worker' }, 503);
+  if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+  if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
+  const rota = url.pathname.slice('/api/sistema/'.length).replace(/\/+$/, '');
+  try {
+    await sistemaSchema(env.DB);
+
+    if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true });
+
+    if (request.method === 'GET' && rota === 'estado') {
+      const out = { schema: 'gira-sistema-banco', version: 1, docs: {}, marcas: {} };
+      const lidos = await env.DB.batch(SISTEMA_TABELAS.map(t => env.DB.prepare(`SELECT id, dados, atualizado FROM ${t}`)));
+      for (const { results } of lidos) for (const l of results) { out.docs[l.id] = JSON.parse(l.dados); out.marcas[l.id] = l.atualizado; }
+      return slidesJson(out);
+    }
+
+    if (request.method === 'POST' && rota === 'sync') {
+      let corpo;
+      try { corpo = await request.json(); } catch (e) { return slidesJson({ erro: 'pedido ilegível' }, 400); }
+      const upsert = Object.entries(corpo?.upsert || {}), remove = Object.entries(corpo?.remove || {});
+      const agora = new Date().toISOString();
+      const recusados = [], ops = [];
+      const baseOk = b => b == null || typeof b === 'string';
+      for (const [id, v] of upsert) {
+        const texto = v && v.dados && typeof v.dados === 'object' && !Array.isArray(v.dados) ? JSON.stringify(v.dados) : '';
+        if (!SISTEMA_ID.test(id) || !texto || texto.length > 200000 || !baseOk(v.base)) { recusados.push(id); continue; }
+        const t = sistemaTabela(id);
+        ops.push({ id, tipo: 'gravados', st: v.base == null
+          ? env.DB.prepare(`INSERT INTO ${t} (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(id, texto, agora)
+          : env.DB.prepare(`UPDATE ${t} SET dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?`).bind(texto, agora, id, v.base) });
+      }
+      for (const [id, base] of remove) {
+        if (!SISTEMA_ID.test(id) || typeof base !== 'string') { recusados.push(id); continue; }
+        ops.push({ id, tipo: 'apagados', st: env.DB.prepare(`DELETE FROM ${sistemaTabela(id)} WHERE id = ? AND atualizado = ?`).bind(id, base) });
+      }
+      const out = { ok: true, em: agora, gravados: [], apagados: [], conflitos: {}, recusados };
+      const perdidos = [];
+      for (let i = 0; i < ops.length; i += 50) {
+        const parte = ops.slice(i, i + 50);
+        const res = await env.DB.batch(parte.map(o => o.st));
+        parte.forEach((o, k) => { if (res[k].meta.changes) out[o.tipo].push(o.id); else perdidos.push(o.id); });
+      }
+      for (const t of SISTEMA_TABELAS) {
+        const ids = perdidos.filter(id => sistemaTabela(id) === t);
+        for (let i = 0; i < ids.length; i += 90) {
+          const parte = ids.slice(i, i + 90);
+          const { results } = await env.DB.prepare(`SELECT id, dados, atualizado FROM ${t} WHERE id IN (${parte.map(() => '?').join(',')})`).bind(...parte).all();
+          for (const l of results) out.conflitos[l.id] = { dados: JSON.parse(l.dados), atualizado: l.atualizado };
+        }
+      }
+      for (const id of perdidos) if (!out.conflitos[id]) out.conflitos[id] = null; // já não existe no banco
+      return slidesJson(out);
     }
 
     return slidesJson({ erro: 'rota desconhecida' }, 404);

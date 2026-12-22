@@ -22,6 +22,7 @@
   SISTEMA · clientes > projetos > ações
   Visual: DS Outra Coisa é Sistema (/lab/design-systems/outra-coisa-sistema/). O CSS dele é compartilhado: mudou lá, muda aqui.
   Os dados ficam no navegador de quem usa (localStorage, chave "gira-sistema") e saem ou entram por arquivo JSON.
+  Com a chave de edição, também vão para o banco do site (/api/sistema/).
   Este repositório é público: nunca escrever aqui dados de clientes.
 -->
 <link rel="stylesheet" href="/lab/design-systems/outra-coisa-sistema/outra-coisa-sistema.css">
@@ -127,7 +128,7 @@ const lido=t=>{const j=JSON.parse(t);return new Map(Object.entries(obj(j?.docs)?
 let docs=new Map(),salvo=true;
 const recolhe=()=>{COLS.forEach(c=>S[c]=[]);S.fin={};for(const [k,v] of docs){const [c,id]=k.split('/');c==='financeiro'?S.fin[id]=v:S[c].push({...v,id})}};
 const pacote=(fin=true)=>JSON.stringify({schema:CHAVE,version:1,salvo:new Date().toISOString(),docs:Object.fromEntries([...docs].filter(([k])=>fin||!k.startsWith('financeiro/')))});
-const guarda=()=>{recolhe();repinta();try{localStorage.setItem(CHAVE,pacote());salvo=true}catch(e){salvo=false;onde();throw e}onde()};
+const guarda=()=>{recolhe();repinta();try{localStorage.setItem(CHAVE,pacote());salvo=true}catch(e){salvo=false;onde();throw e}onde();logoEnvia()};
 const junta=(a,b)=>{const o={...a};for(const k in b)o[k]=obj(b[k])?junta(obj(o[k])?o[k]:{},b[k]):b[k];return o};
 const db={doc:p=>({set:async v=>{docs.set(p,v);guarda()},update:async v=>{docs.set(p,junta(docs.get(p)||{},v));guarda()},delete:async()=>{docs.delete(p);guarda()}})};
 
@@ -254,10 +255,10 @@ const TELAS={geral:['Visão geral',vGeral],mapa:['Mapa',comAcoes(desMapa)],lista
 const ACOES=['mapa','lista','quadro','tempo'];let ultima='mapa';
 const PRINCIPAL={operacional:['entregavel','Novo entregável'],comercial:['oferta','Novo produto ou serviço']};
 const tela=()=>{const h=location.hash.slice(1);return Object.hasOwn(TELAS,h)&&(h!=='gestao'||dono)?h:'geral'};
-const vInicio=()=>vazio('Nenhum projeto ainda','Os dados ficam só no seu navegador. Crie um projeto ou abra um arquivo de dados.','<div class="linha" style="justify-content:center"><button type="button" class="s-btn principal" data-novo>Novo projeto</button><button type="button" class="s-btn" data-dados>Abrir arquivo</button></div>')+
+const vInicio=()=>vazio('Nenhum projeto ainda','Crie um projeto, ligue o banco ou abra um arquivo de dados.','<div class="linha" style="justify-content:center"><button type="button" class="s-btn principal" data-novo>Novo projeto</button><button type="button" class="s-btn" data-dados>Banco ou arquivo</button></div>')+
  `<div class="tres">${Object.entries(DIM).map(([k,d])=>`<div>${marca(k)}<p>${d.p}</p></div>`).join('')}</div>`;
-const textoSalvo=()=>salvo?'Salvo neste navegador':'Não salvo: baixe os dados antes de fechar';
-const onde=()=>document.querySelectorAll('[data-onde]').forEach(e=>{e.textContent=textoSalvo();e.classList.toggle('s-atraso',!salvo)});
+const textoSalvo=()=>!salvo?'Não salvo: baixe os dados antes de fechar':BK.chave?{ok:'Salvo no banco',indo:'Salvando no banco',fora:'Banco fora do ar. Salvo neste navegador',chave:'Chave inválida. Salvo neste navegador',recusa:'Parte não coube no banco. Salvo neste navegador'}[BK.est]:'Salvo neste navegador';
+const onde=()=>document.querySelectorAll('[data-onde]').forEach(e=>{e.textContent=textoSalvo();e.classList.toggle('s-atraso',!salvo||!!BK.chave&&['fora','chave','recusa'].includes(BK.est))});
 const verBt=()=>dono?'Ocultar valores':'Mostrar valores';
 
 /* salvar ao sair de um campo não pode trocar a tela no meio de um clique: espera o botão do mouse subir */
@@ -273,7 +274,7 @@ function pinta(){
  if(ACOES.includes(t))ultima=t;
  const links=[['geral','Visão geral','geral'],[ultima,'Ações','mapa'],['operacional','Operacional','operacional'],['comercial','Comercial','comercial'],...(dono?[['gestao','Gestão','gestao']]:[])],at=k=>k===t?' aria-current="page"':'';
  const c=S.clientes.find(c=>c.id===p.clienteId),ord=l=>[...l].sort((a,b)=>(a.ordem??1e9)-(b.ordem??1e9)),grupos=[...S.clientes.map(c=>[c.nome,ord(S.projetos.filter(p=>p.clienteId===c.id))]),['Sem cliente',ord(S.projetos.filter(p=>!S.clientes.some(c=>c.id===p.clienteId)))]].filter(g=>g[1].length);
- $('#lado').innerHTML=grupos.map(([n,l])=>`<div><h3>${esc(n)}</h3>${l.map(q=>`<button type="button" class="proj" id="p-${esc(q.id)}" data-p="${esc(q.id)}"${q.id===pid?' aria-current="true"':''}>${nomeDe(q)}</button>${q.id===pid?links.map(([k,n])=>`<a href="#${k}"${at(k)}>${n}</a>`).join(''):''}`).join('')}</div>`).join('')+`<div class="fim"><button type="button" id="novo" data-novo>Novo projeto</button><button type="button" id="dados" data-dados>Baixar ou abrir dados</button><button type="button" id="ver" data-ver>${verBt()}</button><p class="onde" data-onde></p></div>`;
+ $('#lado').innerHTML=grupos.map(([n,l])=>`<div><h3>${esc(n)}</h3>${l.map(q=>`<button type="button" class="proj" id="p-${esc(q.id)}" data-p="${esc(q.id)}"${q.id===pid?' aria-current="true"':''}>${nomeDe(q)}</button>${q.id===pid?links.map(([k,n])=>`<a href="#${k}"${at(k)}>${n}</a>`).join(''):''}`).join('')}</div>`).join('')+`<div class="fim"><button type="button" id="novo" data-novo>Novo projeto</button><button type="button" id="dados" data-dados>Banco e arquivos</button><button type="button" id="ver" data-ver>${verBt()}</button><p class="onde" data-onde></p></div>`;
  $('#rodape').innerHTML=links.map(([k,n,i])=>`<a href="#${k}"${at(k)}>${svg(IT[i])}${n}</a>`).join('');
  const pr=t==='gestao'?`<button type="button" class="s-btn principal" data-ed="fin" data-id="projeto-${esc(pid)}">Editar valores</button>`:(([k,n])=>`<button type="button" class="s-btn principal" data-cria="${k}">${svg(IT.mais,14)}${n}</button>`)(PRINCIPAL[t]||['acao','Nova ação']);
  $('#topo').innerHTML=`<div class="tit"><span class="onde">${esc(c?.nome||'Sem cliente')}</span><h2>${nomeDe(p)}</h2>${pilula(p.status,'projetos/'+p.id,p.nome)}</div><div class="bts">${pr}<button type="button" class="s-btn icone s-so-estreito" data-mais-op aria-label="Mais opções">${svg(IT.pontos)}</button></div>${S.projetos.length>1?`<div class="aqui s-so-estreito"><select id="proj" aria-label="Projeto">${grupos.map(([n,l])=>`<optgroup label="${esc(n)}">${l.map(q=>`<option value="${esc(q.id)}"${q.id===pid?' selected':''}>${nomeDe(q)}</option>`).join('')}</optgroup>`).join('')}</select></div>`:''}`;
@@ -297,6 +298,46 @@ function linhas(){const m=$('#mapa');if(!m)return;const g=m.querySelector('svg')
   else{const f=q.x>p.x,x1=f?p.x+p.w:p.x,x2=f?q.x:q.x+q.w,k=(x2-x1)/2;tr(`M${x1} ${y1}C${x1+k} ${y1} ${x2-k} ${y2} ${x2} ${y2}`);pt(x2,y2)}}
  g.innerHTML=o}
 const tam=new ResizeObserver(()=>linhas());document.fonts?.ready.then(linhas);
+
+/* Banco do site: o navegador guarda tudo e envia só o que mudou.
+   R = o que o banco tinha na última conversa: id -> {a: atualizado, d: dados}. Diferença entre docs e R = o que falta enviar. */
+const API='/api/sistema',RK=CHAVE+'-banco',BK={chave:'',est:'indo'};
+try{const k=localStorage.getItem(CHAVE+'-chave');BK.chave=k==='-'?'':k||localStorage.getItem('gira-slides-chave')||''}catch{}
+const canon=x=>Array.isArray(x)?'['+x.map(canon).join()+']':obj(x)?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join()+'}':JSON.stringify(x)??'null';
+const igual=(a,b)=>a===b||canon(a)===canon(b);
+const leR=()=>{try{const j=JSON.parse(localStorage.getItem(RK));return obj(j)?j:{}}catch{return{}}},gravaR=R=>localStorage.setItem(RK,JSON.stringify(R));
+/* junta campo a campo: vale o que mudou aqui; o resto vem do banco */
+const tres=(base,aqui,la)=>{const o={...la};for(const k of new Set([...Object.keys(base||{}),...Object.keys(aqui)])){if(igual(aqui[k],base?.[k]))continue;if(!(k in aqui))delete o[k];else o[k]=obj(aqui[k])&&obj(la[k])?tres(obj(base?.[k])?base[k]:{},aqui[k],la[k]):aqui[k]}return o};
+const vazioV=v=>v==null||v===''||(typeof v==='object'&&!Object.keys(v).length);
+/* primeira conversa, com o mesmo registro nos dois lados: vale o banco, e o daqui só preenche o que lá está vazio */
+const completa=(aqui,la)=>{const o={...la};for(const k in aqui)if(vazioV(la[k]))o[k]=aqui[k];return o};
+async function api(rota,corpo){const r=await fetch(API+rota,{method:corpo?'POST':'GET',cache:'no-store',headers:{'content-type':'application/json',Authorization:'Bearer '+BK.chave},body:corpo&&JSON.stringify(corpo)});if(!r.ok)throw{status:r.status};return r.json()}
+function recebe(R,ids,la){const n=new Map(docs);let juntou=0;for(const k of ids){if(!CAMINHO.test(k))continue;const b=R[k],aqui=n.get(k),s=la(k);
+  if(s){if(!aqui){if(!b||!igual(b.d,s.d))n.set(k,s.d)}else if(!igual(aqui,s.d)){if(!b){juntou++;n.set(k,completa(aqui,s.d))}else n.set(k,tres(b.d,aqui,s.d))}R[k]=s}
+  else if(b){if(aqui&&igual(aqui,b.d))n.delete(k);delete R[k]}}
+ const mudou=n.size!==docs.size||[...n].some(([k,v])=>!igual(v,docs.get(k)));
+ if(mudou){docs=n;recolhe();localStorage.setItem(CHAVE,pacote());repinta();if(P&&(P.id&&!registro(P)||!$('#painel').contains(document.activeElement)||P.t==='dados'))pintaPainel()}
+ gravaR(R);return juntou}
+async function envia(){for(let v=0;v<20;v++){const R=leR(),up={},re={};let n=0;
+  for(const [k,d] of docs)if(n<200&&!BK.fora?.has(k+canon(d))&&(!R[k]||!igual(R[k].d,d))){up[k]={dados:d,base:R[k]?.a??null};n++}
+  for(const k in R)if(n<200&&!docs.has(k)){re[k]=R[k].a;n++}
+  if(!n)return;const x=await api('/sync',{upsert:up,remove:re}),R2=leR();
+  for(const k of x.gravados)R2[k]={a:x.em,d:up[k].dados};for(const k of x.apagados)delete R2[k];
+  for(const k of x.recusados)if(up[k])(BK.fora??=new Set()).add(k+canon(up[k].dados));
+  recebe(R2,Object.keys(x.conflitos),k=>x.conflitos[k]&&{a:x.conflitos[k].atualizado,d:x.conflitos[k].dados})}}
+async function busca(){const e=await api('/estado'),R=leR(),prim=!localStorage.getItem(RK);if(prim&&docs.size)localStorage.setItem(CHAVE+'-antes-do-banco',pacote());
+ return recebe(R,new Set([...Object.keys(e.docs),...Object.keys(R)]),k=>Object.hasOwn(e.docs,k)?{a:e.marcas[k],d:e.docs[k]}:null)}
+/* uma conversa por vez */
+let fila=Promise.resolve(),espB,ultB=0;
+const estado=e=>{BK.est=e;onde()};
+const conversa=(ler)=>fila=fila.then(async()=>{if(!BK.chave||!salvo)return;estado('indo');try{let j=0;if(ler){j=await busca();ultB=Date.now()}await envia();const f=BK.fora&&[...docs].some(([k,d])=>BK.fora.has(k+canon(d)));estado(f?'recusa':'ok');return j}catch(x){if(!x?.status)console.warn(x);estado(x?.status===401?'chave':'fora')}});
+function logoEnvia(){if(!BK.chave||BK.est==='chave')return;BK.est='indo';onde();clearTimeout(espB);espB=setTimeout(()=>conversa(false),900)}
+async function ligaBanco(k){const antes=BK.chave;BK.chave=k;try{await api('/ping')}catch(x){BK.chave=antes;throw{m:x?.status===401?'Chave inválida. Confira e tente de novo.':'Não deu para falar com o banco. Tente de novo em instantes.'}}
+ try{localStorage.setItem(CHAVE+'-chave',k)}catch{}const j=await conversa(true);if(BK.est!=='ok')throw{m:'O banco respondeu, mas não terminou de salvar. Os dados continuam neste navegador.'};
+ avisa(j?`Banco ligado. ${j===1?'1 registro existia':j+' registros existiam'} nos dois lados: valeu o do banco.`:'Banco ligado.')}
+function desligaBanco(){clearTimeout(espB);BK.chave='';try{localStorage.setItem(CHAVE+'-chave','-')}catch{}onde();avisa('Banco desligado neste navegador. Os dados continuam aqui e no banco.')}
+const rever=()=>{if(BK.chave&&!document.hidden&&(Date.now()-ultB>15000||BK.est==='fora'))conversa(true)};
+addEventListener('focus',rever);addEventListener('online',rever);setInterval(()=>{if(BK.est==='fora')rever()},30000);
 
 /* Aviso com desfazer: guarda só os registros que a mudança tocou */
 let volta=null;
@@ -355,8 +396,8 @@ const PAINEL={
  novo(){const ops=(l,s)=>l.map(x=>`<option value="${esc(x.id)}"${x.id===s?' selected':''}>${nomeDe(x)}</option>`).join('');
   return cab('Novo projeto')+`<form class="campos" data-form="novo"><div class="s-campo"><label for="f-nome">Nome do projeto</label><input id="f-nome" required autocomplete="off"></div><div class="s-campo"><label for="f-cli">Cliente</label><select id="f-cli">${ops(S.clientes,proj()?.clienteId)}<option value="">Novo cliente</option></select></div><div class="s-campo" id="cn"${S.clientes.length&&(proj()?.clienteId||S.clientes[0])?' hidden':''}><label for="f-cn">Nome do novo cliente</label><input id="f-cn" autocomplete="off"></div>
   ${S.projetos.length?`<div class="s-campo"><label for="f-mod">Começar de</label><select id="f-mod"><option value="">Projeto em branco</option>${ops(S.projetos,pid)}</select><span class="ajuda">Copia produtos, serviços, regras, ações contratadas e estratégicas, entregáveis e milestones. Datas, resultados, custos, pagamentos e ações cocriadas ficam de fora.</span></div>`:''}<div class="linha"><button class="s-btn principal">Criar projeto</button><button type="button" class="s-btn quieto" data-fecha>Cancelar</button></div></form>`},
- dados(){return cab('Dados')+`<div class="campos"><p>Tudo o que você escreve fica só neste navegador. Para guardar uma cópia ou continuar em outro computador, baixe o arquivo.</p>${S.projetos.length?`<div class="arq"><h3>Baixar tudo</h3><p class="nota-p">Todos os clientes e projetos, com valores, custos e pagamentos.</p><button type="button" class="s-btn" data-baixa="tudo">Baixar tudo</button></div><div class="arq"><h3>Baixar sem valores</h3><p class="nota-p">O mesmo arquivo sem valores, custos e pagamentos. PFI e esforço continuam nele, e os outros clientes também.</p><button type="button" class="s-btn" data-baixa="sem">Baixar sem valores</button></div>`:''}<div class="arq"><h3>Abrir arquivo</h3><p class="nota-p">Junta o arquivo ao que já está aqui. O que existir nos dois passa a valer como está no arquivo.</p><button type="button" class="s-btn" data-abre>Escolher arquivo</button></div></div>`},
- mais(){return cab('Mais opções')+`<div class="campos"><button type="button" class="s-btn" data-novo>Novo projeto</button><button type="button" class="s-btn" data-dados>Baixar ou abrir dados</button><button type="button" class="s-btn" data-ver>${verBt()}</button></div>`},
+ dados(){return cab('Dados')+`<div class="campos">${BK.chave&&BK.est!=='chave'?`<div class="arq" style="border:0;padding:0"><h3>Banco do site</h3><p>Ligado. Cada mudança vai para o banco e aparece em qualquer computador com a chave de edição.</p><div class="linha"><button type="button" class="s-btn" data-rever>Atualizar agora</button><button type="button" class="s-btn quieto" data-desliga>Desligar neste navegador</button></div></div>`:`<form class="arq" style="border:0;padding:0" data-form="chave"><h3>Banco do site</h3><p>Sem a chave, o que você escreve fica só neste navegador. Com a chave de edição, a mesma do criador de slides, vai para o banco e aparece em qualquer computador.</p><div class="s-campo" style="width:100%"><label for="f-chave">Chave de edição</label><input id="f-chave" type="password" autocomplete="off" required></div><button class="s-btn principal">Ligar ao banco</button></form>`}${S.projetos.length?`<div class="arq"><h3>Baixar tudo</h3><p class="nota-p">Todos os clientes e projetos, com valores, custos e pagamentos.</p><button type="button" class="s-btn" data-baixa="tudo">Baixar tudo</button></div><div class="arq"><h3>Baixar sem valores</h3><p class="nota-p">O mesmo arquivo sem valores, custos e pagamentos. PFI e esforço continuam nele, e os outros clientes também.</p><button type="button" class="s-btn" data-baixa="sem">Baixar sem valores</button></div>`:''}<div class="arq"><h3>Abrir arquivo</h3><p class="nota-p">Junta o arquivo ao que já está aqui. O que existir nos dois passa a valer como está no arquivo.</p><button type="button" class="s-btn" data-abre>Escolher arquivo</button></div></div>`},
+ mais(){return cab('Mais opções')+`<div class="campos"><button type="button" class="s-btn" data-novo>Novo projeto</button><button type="button" class="s-btn" data-dados>Banco e arquivos</button><button type="button" class="s-btn" data-ver>${verBt()}</button></div>`},
  nota(){const f=S.fin['projeto-'+pid]||{},x=(f.pagamentos||[])[P.i]||{},p=proj(),c=S.clientes.find(c=>c.id===p.clienteId),o=de('ofertas').find(o=>o.tipo==='servico')||de('ofertas')[0];
   return cab('Modelo de nota')+`<div class="campos"><dl class="s-nums" style="grid-template-columns:minmax(0,1fr)">${cel('Tomador',esc(c?.nome||''))}${cel('CNPJ do tomador','')}<div><dt>Descrição do serviço</dt><dd style="font:var(--corpo)">${o?esc(o.nome)+'. ':''}Projeto ${esc(p.nome)}${x.desc?', '+esc(x.desc):''}.</dd></div>${cel('Data de pagamento',dia(x.data,1))}${cel('Valor',num(x.valor)!=null?rs(num(x.valor)):'')}</dl><p class="nota-p">Este modelo não tem valor fiscal. A emissão ainda não está conectada a nenhum emissor.</p><button type="button" class="s-btn" disabled>Emitir nota (não conectado)</button></div>`}
 };
@@ -400,13 +441,16 @@ X.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)re
  else if(d.ed)mostra({k:d.ed,id:d.id,vai:d.vai},o);
  else if(d.nf)mostra({t:'nota',i:+d.nf},o);
  else if('limpa' in d){FIL.q=FIL.s='';pinta();$('#busca').focus()}
+ else if('rever' in d){const j=conversa(true);b.setAttribute('aria-busy','true');await j;b.isConnected&&b.removeAttribute('aria-busy');avisa(BK.est==='ok'?'Tudo atualizado.':textoSalvo()+'.')}
+ else if('desliga' in d){desligaBanco();pintaPainel();$('#painel [data-fecha]').focus()}
  else if(d.baixa)baixa(d.baixa==='tudo');else if('abre' in d)$('#arq').click();
  else if('tira' in d){const n=b.closest('[data-campo]').dataset.campo;b.parentNode.remove();sujos.add(n);descarrega();$('#f-'+n+' [data-mais]').focus()}
  else if(d.mais){const l=F[P.k].f.find(f=>f[0]===d.mais)[3],c=$('#f-'+d.mais+'>div');c.insertAdjacentHTML('beforeend',linha(l));c.lastElementChild.querySelector('input:not([type=checkbox])').focus()}
  else if('apaga' in d){const {k,id}=P;if(k==='projeto'&&!d.ok){d.ok=1;b.textContent='Excluir o projeto e tudo nele?';return}
   sujos.clear();P=null;pintaPainel();quem=null;await op(()=>apaga(k,id),k==='projeto'?'Projeto excluído.':'Excluído.');$('[data-desfaz]')?.focus({preventScroll:true})}});
 X.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{
- if(e.target.dataset.form==='novo')await op(cria,'Projeto criado.');
+ const fm=e.target.dataset.form;if(fm==='chave'){const b=e.target.querySelector('.principal');b.setAttribute('aria-busy','true');try{await ligaBanco($('#f-chave').value.trim())}catch(x){avisa(x?.m||'Não deu para ligar o banco.')}b.removeAttribute('aria-busy');if(BK.chave&&BK.est==='ok'){pintaPainel();pinta();$('#painel [data-fecha]')?.focus()}}
+ else if(fm==='novo')await op(cria,'Projeto criado.');
  else{const n=$('#f-nome').value.trim(),{k,ini}=P,id=uid();if(!n){avisa('Escreva um nome para criar.');return}
   if(await op(()=>grava(F[k].c,id,{...(k==='oferta'?{tipo:'servico'}:{status:'fazer'}),...(k==='acao'?{etiqueta:'ESP',dimensao:''}:{}),...ini,nome:n,projetoId:pid,ordem:Date.now()}),'Criado.'))await mostra({k,id},`#app main [data-ed="${k}"][data-id="${id}"]`)}
  }finally{ocupado=false}});
@@ -418,7 +462,7 @@ X.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  else suja(e,true)});
 X.addEventListener('input',e=>{if(e.target.id==='busca'){FIL.q=e.target.value;pinta()}else if(e.target.matches('#painel :is(input:not([type=checkbox],[type=date]),textarea)'))suja(e)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&P)fecha()});
-addEventListener('pagehide',descarrega);document.addEventListener('visibilitychange',()=>{if(document.hidden)descarrega()});
+addEventListener('pagehide',descarrega);document.addEventListener('visibilitychange',async()=>{if(document.hidden){await descarrega();if(BK.chave&&BK.est==='indo'){clearTimeout(espB);conversa(false)}}else rever()});
 addEventListener('hashchange',()=>{foco=null;const v=$('#vista');pinta();v.scrollTop=0});
 X.addEventListener('dragstart',e=>{const c=e.target.closest?.('[draggable=true]');if(c){arr=c.dataset.card;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',arr)}});
 const limpaAlvo=c=>X.querySelectorAll('.alvo').forEach(x=>x!==c&&x.classList.remove('alvo'));
@@ -430,9 +474,9 @@ X.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')foca(e.target.cl
 X.addEventListener('focusin',e=>foca(e.target.closest('#mapa .s-cartao')?.dataset.card||null));
 
 /* outra aba do mesmo navegador salvou */
-addEventListener('storage',e=>{if(e.key!==CHAVE)return;try{docs=e.newValue?lido(e.newValue):new Map();recolhe();pinta();if(P&&(P.id&&!registro(P)||!$('#painel').contains(document.activeElement)))pintaPainel()}catch(x){console.error(x)}});
-try{const t=localStorage.getItem(CHAVE);if(t)try{docs=lido(t)}catch(e){console.error(e);localStorage.setItem(CHAVE+'-ilegivel',t)}}catch(e){console.error(e);salvo=false}
-recolhe();pinta();
+addEventListener('storage',e=>{if(e.key!==CHAVE)return;try{if(!e.newValue)localStorage.removeItem(RK);docs=e.newValue?lido(e.newValue):new Map();recolhe();pinta();if(P&&(P.id&&!registro(P)||!$('#painel').contains(document.activeElement)))pintaPainel()}catch(x){console.error(x)}});
+try{const t=localStorage.getItem(CHAVE);if(!t)localStorage.removeItem(RK);else try{docs=lido(t)}catch(e){console.error(e);localStorage.setItem(CHAVE+'-ilegivel',t);localStorage.removeItem(RK)}}catch(e){console.error(e);salvo=false}
+recolhe();pinta();if(BK.chave)conversa(true);
 }
 </script>
 </body>
