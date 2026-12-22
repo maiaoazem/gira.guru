@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Outra Coisa é Sistema</title>
+<meta name="description" content="Design system para sistemas de organização de projetos e tarefas, derivado de Outra Coisa é Possível.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="outra-coisa-sistema.css">
+<style>
+html{scroll-padding-top:64px}
+body{margin:0;overflow-x:clip}
+.pag{max-width:1240px;margin:0 auto;padding:0 max(16px,2.5vw)}
+.abre{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;padding-top:32px;padding-bottom:20px}
+.abre h1{font:var(--t1);letter-spacing:-.02em}
+.abre p{max-width:62ch;color:var(--suave);margin-top:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.ctl fieldset{display:flex;align-items:center;gap:0;margin:0;padding:0;border:0}
+.ctl legend{float:left;margin-right:8px;font:var(--rotulo);color:var(--suave)}
+.ctl .s-btn{border-radius:0;margin-left:-1px}
+.ctl .s-btn:first-of-type{border-radius:var(--canto-p) 0 0 var(--canto-p)}
+.ctl .s-btn:last-of-type{border-radius:0 var(--canto-p) var(--canto-p) 0}
+.ctl [aria-pressed=true]{background:var(--selecao);color:var(--acao-forte);border-color:var(--acao);z-index:1}
+.palco{height:660px;border:1px solid var(--borda);border-radius:var(--canto);overflow:hidden}
+.palco.cel{width:min(390px,100%);height:740px;margin-inline:auto;border-radius:24px}
+.leg{margin-top:8px;font:var(--nota);color:var(--suave)}
+.ind{display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;z-index:9;margin-top:40px;background:var(--fundo);border-bottom:1px solid var(--linha)}
+.ind a{flex:none;padding:12px;min-height:44px;font:var(--rotulo);color:var(--suave);text-decoration:none}
+.ind a:hover{color:var(--tinta);text-decoration:underline;text-underline-offset:4px}
+section.bl{padding-block:40px;border-bottom:1px solid var(--linha)}
+section.bl>h2{font:var(--t1);letter-spacing:-.02em}
+section.bl>p{max-width:66ch;margin:4px 0 24px;color:var(--suave)}
+section.bl h3{font:var(--t3);margin:28px 0 12px}
+.gr{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.am{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.am i{display:block;height:64px;border-radius:var(--canto-p);border:1px solid var(--linha);margin-bottom:6px}
+.am b{font:var(--rotulo);display:block}.am span{font:var(--nota);color:var(--suave)}
+.sits{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.tp{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 24px;padding:12px 0;border-top:1px solid var(--linha)}
+.tp span:last-child{font:var(--nota);color:var(--suave)}
+.esp{display:flex;flex-wrap:wrap;align-items:end;gap:20px}.esp div{display:grid;gap:6px;justify-items:start;font:var(--nota)}
+.esp i{display:block;height:32px;background:var(--acao)}
+.cx1{padding:20px;border:1px solid var(--linha);border-radius:var(--canto);background:var(--superficie)}
+.cx1>h4{font:var(--rotulo);color:var(--suave);margin-bottom:14px}
+.reg{columns:2 340px;column-gap:40px}
+.reg li{break-inside:avoid;padding:10px 0;border-top:1px solid var(--linha)}
+.linha{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media(max-width:700px){.palco{height:min(740px,88svh)}.abre{padding-top:20px}.so-largo{display:none!important}}
+</style>
+</head>
+<body class="s">
+<nav class="lab-nav" aria-label="Navegação">
+<style>
+.lab-nav{position:relative;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));background:#fbf8f4;color:#141414;border-bottom:1px solid #141414;font:12px/1.2 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-sizing:border-box;width:100%}
+.lab-nav a{color:inherit;text-decoration:none;border:0;display:inline-flex;align-items:center;gap:8px}
+.lab-nav a:hover{opacity:.6}
+.lab-nav .lab-nav-trilha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab-nav .lab-nav-sep{opacity:.45}
+.lab-nav .lab-nav-atual{color:#5b5754}
+</style>
+<span class="lab-nav-trilha">
+<a href="/"><svg width="14" height="14" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M53 8L91 72H15Z"/><path fill="currentColor" d="M43 94L9 36H77Z"/></svg>Maia Oazem</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<a href="/lab/">lab aberto</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<span class="lab-nav-atual" aria-current="page">outra-coisa-sistema</span>
+</span>
+</nav>
+<header class="pag abre">
+  <div><h1>Outra Coisa é Sistema</h1>
+  <p>Design system para organizar projetos e tarefas. Deriva de Outra Coisa é Possível: as mesmas cores e letras, agora para uso diário, de perto.</p></div>
+</header>
+
+<main class="pag">
+<div class="ctl" id="ctl"></div>
+<div class="palco" id="palco"><div class="s-app" id="app"></div></div>
+<p class="leg">Sistema de exemplo, com dados inventados. Tudo funciona: mude a situação, arraste no quadro, abra uma ação, desfaça. As mudanças ficam só neste navegador.</p>
+
+<nav class="ind" aria-label="Seções"><a href="#cores">Cores</a><a href="#letras">Letras</a><a href="#medidas">Medidas</a><a href="#componentes">Componentes</a><a href="#estados">Estados</a><a href="#regras">Regras</a><a href="#arquivo">Arquivo para IA</a></nav>
+
+<section class="bl" id="cores"><h2>Cada cor tem um só trabalho</h2>
+<p>A tela é papel e tinta. Cor aparece em pouca área, e sempre quer dizer ação, situação ou dimensão.</p>
+<h3>Base</h3><div class="am" id="c-base"></div>
+<h3>Ação</h3><div class="am" id="c-acao"></div>
+<h3>Situação: cor, símbolo e palavra</h3><div class="sits" id="c-sit"></div>
+<h3>Dimensão: forma própria e nome</h3><div class="sits" id="c-dim"></div></section>
+
+<section class="bl" id="letras"><h2>Seis tamanhos, de 12 a 28px</h2>
+<p>Instrument Sans faz toda a interface, em 400 e 500. A serifa itálica aparece só em telas vazias. Courier Prime, só em códigos.</p>
+<div id="tipos"></div></section>
+
+<section class="bl" id="medidas"><h2>Espaço agrupa antes da linha</h2>
+<p>Sete medidas resolvem todos os vãos. Linhas têm 44px no modo confortável e 36px no compacto; no toque, sempre 44px.</p>
+<div class="esp" id="esp"></div></section>
+
+<section class="bl" id="componentes"><h2>Componentes</h2>
+<p>Cada peça mostra o estado em que está sem depender só de cor.</p>
+<div class="gr">
+<div class="cx1"><h4>Botões: um principal por tela</h4><div class="linha"><button class="s-btn principal" type="button">Nova ação</button><button class="s-btn" type="button">Exportar</button><button class="s-btn quieto" type="button">Cancelar</button><button class="s-btn perigo" type="button">Apagar de vez</button><button class="s-btn" type="button" disabled>Indisponível</button><button class="s-btn" type="button" aria-busy="true">Salvando</button></div></div>
+<div class="cx1"><h4>Cartão: ordem fixa, até cinco informações</h4><div id="ex-cartao"></div></div>
+<div class="cx1"><h4>Campos</h4><div style="display:grid;gap:16px"><div class="s-campo"><label for="x1">Nome</label><input id="x1" value="Ensaio geral"></div><div class="s-campo"><label for="x2">Prazo</label><input id="x2" value="31/02/2027" aria-invalid="true" aria-describedby="x2e"><span class="erro" id="x2e">Fevereiro não tem dia 31. Escolha outra data.</span></div></div></div>
+</div></section>
+
+<section class="bl" id="estados"><h2>Telas sem dados também são desenhadas</h2>
+<p>O vazio diz o que entra ali. A espera mostra a forma do que vem. O erro diz como sair dele.</p>
+<div class="gr">
+<div class="cx1"><h4>Vazio</h4><div class="s-vazio"><span class="v">Nenhuma ação ainda</span><p>As ações organizam o trabalho do projeto. Comece pelo nome.</p><button class="s-btn principal" type="button">Nova ação</button></div></div>
+<div class="cx1"><h4>Carregando</h4><div class="s-espera" role="img" aria-label="Exemplo de lista carregando"><i style="width:70%"></i><i></i><i style="width:85%"></i><i style="width:55%"></i><i></i><i style="width:65%"></i></div></div>
+<div class="cx1"><h4>Erro</h4><div class="s-vazio"><p style="color:var(--tinta)">A lista não carregou. Seus dados continuam salvos.</p><button class="s-btn" type="button">Tentar de novo</button></div></div>
+</div>
+<h3>Aviso com desfazer</h3><div class="s-aviso" style="width:max-content;max-width:100%">Ação apagada <button type="button">Desfazer</button></div></section>
+
+<section class="bl" id="regras"><h2>As regras que mais decidem</h2>
+<p>O documento de regras traz a lista completa, com códigos e lista de conferência.</p>
+<ul class="reg" id="reg"></ul></section>
+
+<section class="bl" id="arquivo" style="border:0"><h2>Um arquivo para a sua IA</h2>
+<p>O .md reúne princípios, cores, letras, CSS pronto e a marcação dos componentes. Leve para a conversa ao pedir uma tela nova. O <a href="/lab/sistema/" style="color:var(--acao-forte)">Sistema</a> do lab usa este design system.</p>
+<a class="s-btn principal" style="text-decoration:none" href="outra-coisa-sistema-design-system.md" download>Baixar o .md</a> <button class="s-btn" type="button" id="copiar">Copiar o .md</button> <span id="copiou" role="status"></span></section>
+</main>
+
+<script>
+{
+const $=(q,r=document)=>r.querySelector(q),esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const svg=(d,n=16)=>`<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${d}</svg>`;
+const SIT={fazer:['A fazer','<circle cx="8" cy="8" r="5.5"/>'],andamento:['Em andamento','<circle cx="8" cy="8" r="5.5"/><path fill="currentColor" stroke="none" d="M8 2.5a5.5 5.5 0 0 1 0 11z"/>'],revisao:['Em revisão','<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/>'],concluido:['Concluído','<path d="M2.5 8.5l3.6 3.6 7.4-8"/>'],parado:['Parado','<path stroke-width="2.4" d="M5.5 3v10M10.5 3v10"/>']};
+const DIM={incremental:['Incremental','<path fill="currentColor" stroke="none" d="M8 2l6.5 12h-13z"/>','Aprofundar e acelerar o que já é feito.'],horizontal:['Horizontal','<path fill="currentColor" stroke="none" d="M0 5h16v6H0z"/>','Expandir e extrapolar os espaços de ação e os resultados.'],lateral:['Lateral','<path fill="currentColor" stroke="none" d="M8 0l8 8-8 8-8-8z"/>','Reinterpretar e reimaginar o que está se tornando possível.']};
+const VIS={lista:['Lista','<path d="M2 4h12M2 8h12M2 12h12"/>'],quadro:['Quadro','<path d="M2 2.5h3.4v11H2zM6.4 2.5h3.4v7H6.4zM10.8 2.5h3.2v9h-3.2z"/>'],mapa:['Mapa','<path d="M8 2l5 9H3zM8 11v3"/>'],tempo:['Tempo','<path d="M2 4h7M5 8h8M3 12h6"/>']};
+const sit=(s,sel='')=>`<span class="s-sit" data-s="${s}">${svg(SIT[s][1],14)}${SIT[s][0]}${sel}</span>`;
+const dim=d=>DIM[d]?`<span class="s-dim" data-d="${d}">${svg(DIM[d][1],12)}${DIM[d][0]}</span>`:'<span class="s-falta">A definir</span>';
+const DIA=864e5,iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mais=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
+const data=s=>new Date(s+'T12:00'),curta=s=>data(s).toLocaleDateString('pt-BR',{day:'numeric',month:'short'}).replace('.','').replace(' de ',' ');
+const PROJ=[['festa','Festa da rua'],['horta','Horta da praça'],['novo','Projeto vazio']];
+const inicial=()=>[
+['festa','Mapear os espaços da rua','concluido','incremental','Produção',-20,-6,'Medir calçadas, tomadas e pontos de sombra.'],
+['festa','Reunir as licenças','andamento','incremental','Produção',-12,-2,''],
+['festa','Convidar grupos dos bairros vizinhos','andamento','horizontal','Programação',-5,9,'Começar pelos grupos que já ensaiam na região.'],
+['festa','Abrir a cozinha coletiva','fazer','horizontal','Cozinha',7,24,''],
+['festa','Trocar o palco por varandas','revisao','lateral','Programação',-3,14,'Os moradores tocam das próprias janelas.'],
+['festa','Moeda de troca da festa','parado','lateral','',12,30,''],
+['festa','Divulgar a programação','fazer','','Comunicação',18,38,''],
+['horta','Analisar o solo','andamento','incremental','Plantio',-4,6,''],
+['horta','Oficina com a escola','fazer','horizontal','Educação',10,21,'']
+].map((a,i)=>({id:i+1,p:a[0],n:a[1],s:a[2],d:a[3],q:a[4],i:mais(a[5]),f:mais(a[6]),t:a[7]}));
+const K='oc-sistema-exemplo';
+let A=inicial(),salvo=true;
+try{const x=JSON.parse(localStorage.getItem(K));if(Array.isArray(x)&&x.every(a=>a&&SIT[a.s]&&PROJ.some(p=>p[0]===a.p)))A=x}catch{}
+const U={p:'festa',v:'lista',q:'',f:'',sel:null};
+const app=$('#app');let relogio,antes=null;
+const grava=()=>{try{localStorage.setItem(K,JSON.stringify(A));salvo=true}catch{salvo=false}const e=$('#salvo');if(e)e.textContent=salvo?'Salvo neste navegador':'Não foi possível salvar neste navegador'};
+const cod=a=>'A-'+String(a.id).padStart(2,'0');
+const atras=a=>a.f&&a.s!=='concluido'&&a.f<mais(0);
+const prazo=a=>!a.f?'<span class="s-falta">A definir</span>':atras(a)?`<span class="s-atraso">Atrasado, ${curta(a.f)}</span>`:curta(a.f);
+const falta=a=>{const f=[!a.d&&'dimensão',!a.q&&'quem faz',!a.f&&'prazo'].filter(Boolean);return f.length?`<span class="s-falta">A definir: ${f.join(', ').replace(/, ([^,]*)$/,' e $1')}</span>`:''};
+const seletor=a=>sit(a.s,`<select data-sit="${a.id}" aria-label="Situação de ${esc(a.n)}">${Object.keys(SIT).map(k=>`<option value="${k}"${k===a.s?' selected':''}>${SIT[k][0]}</option>`).join('')}</select>`);
+const atual=a=>U.sel===a.id?' aria-current="true"':'';
+const nome=a=>`<button type="button" class="s-abre" data-abre="${a.id}">${esc(a.n||'Sem nome')}</button>`;
+const cartao=(a,arr)=>`<article class="s-cartao"${atual(a)}${arr?` draggable="true" data-arr="${a.id}"`:''}>${seletor(a)}${nome(a)}${U.v==='mapa'||!a.d?'':dim(a.d)}${falta(a)}${a.q||a.f?`<div class="pe"><span>${esc(a.q)}</span><span>${a.f?prazo(a):''}</span></div>`:''}</article>`;
+const VISTA={
+ lista:L=>`<table class="s-lista"><thead><tr><th>Ação</th><th>Situação</th><th class="larga">Dimensão</th><th class="larga">Quem faz</th><th class="num">Prazo</th></tr></thead><tbody>${L.map(a=>`<tr${atual(a)}><td class="nome"><span class="s-cod">${cod(a)}</span> ${nome(a)}</td><td>${seletor(a)}</td><td class="larga">${dim(a.d)}</td><td class="larga">${a.q?esc(a.q):'<span class="s-falta">A definir</span>'}</td><td class="num">${prazo(a)}</td></tr>`).join('')}</tbody></table>`,
+ quadro:L=>`<div class="s-quadro">${Object.keys(SIT).filter(k=>!U.f||U.f===k).map(k=>{const c=L.filter(a=>a.s===k);return `<section class="s-col" data-col="${k}" aria-label="${SIT[k][0]}"><header><span>${svg(SIT[k][1],14)}${SIT[k][0]}</span><span>${c.length}</span></header>${c.map(a=>cartao(a,1)).join('')}</section>`}).join('')}</div>`,
+ mapa:L=>{const b=L.filter(a=>!DIM[a.d]);return `<div class="s-mapa">${Object.keys(DIM).map(k=>`<section class="s-raia"><header>${dim(k)}<p>${DIM[k][2]}</p></header>${L.filter(a=>a.d===k).map(a=>cartao(a)).join('')||'<span class="s-falta">Nenhuma ação nesta dimensão</span>'}</section>`).join('')}${b.length?`<section class="s-raia base"><header><h3 style="font:var(--t3)">Sem dimensão definida</h3></header>${b.map(a=>cartao(a)).join('')}</section>`:''}</div>`},
+ tempo:L=>{const C=L.filter(a=>a.f),t=C.flatMap(a=>[+data(a.i||a.f),+data(a.f)]),h=+data(mais(0)),x0=Math.min(h,...t)-2*DIA,x1=Math.max(h,...t)+4*DIA,x=v=>((v-x0)/(x1-x0)*100).toFixed(2);
+  const passo=Math.max(7,Math.ceil((x1-x0)/DIA/5)),m=[];for(let v=x0+2*DIA;v<x1-5*DIA;v+=passo*DIA)m.push(`<span style="left:${x(v)}%;top:4px">${curta(iso(new Date(v)))}</span>`);
+  const S=L.filter(a=>!a.f);
+  return `<div class="s-tempo"><div class="t cab"><span>Linha azul: hoje</span><div class="s-pista">${m.join('')}</div></div>${C.sort((a,b)=>a.f<b.f?-1:1).map(a=>{const i=+data(a.i&&a.i<=a.f?a.i:a.f);return `<div class="t"${atual(a)}><span>${nome(a)}</span><div class="s-pista" title="${SIT[a.s][0]}, até ${curta(a.f)}"><span class="hoje" style="left:${x(h)}%"></span><span class="barra" data-s="${a.s}" style="left:${x(i)}%;width:${x(+data(a.f))-x(i)}%">${svg(SIT[a.s][1],14)}</span></div></div>`}).join('')}${S.length?`<p class="s-falta" style="padding-top:12px">Sem prazo: ${S.map(a=>esc(a.n||'Sem nome')).join(', ')}</p>`:''}</div>`}
+};
+const lista=()=>A.filter(a=>a.p===U.p&&(!U.f||a.s===U.f)&&(!U.q||(a.n+' '+a.q+' '+cod(a)).toLowerCase().includes(U.q.toLowerCase())));
+const vista=()=>{const L=lista(),tem=A.some(a=>a.p===U.p);
+ $('#vista').innerHTML=L.length?VISTA[U.v](L):tem?`<div class="s-vazio"><p>Nenhuma ação com esse filtro.</p><button type="button" class="s-btn" data-limpa>Limpar o filtro</button></div>`:`<div class="s-vazio"><span class="v">Nenhuma ação ainda</span><p>As ações organizam o trabalho do projeto. Comece pelo nome.</p><button type="button" class="s-btn principal" data-nova>Nova ação</button></div>`};
+const painel=()=>{const a=A.find(a=>a.id===U.sel);if(!a)return '';const op=(o,v)=>Object.keys(o).map(k=>`<option value="${k}"${k===v?' selected':''}>${o[k][0]}</option>`).join('');
+ return `<aside class="s-painel" aria-label="Detalhe da ação"><header><span class="s-cod">${cod(a)}</span><button type="button" class="s-btn quieto icone" data-fecha aria-label="Fechar o detalhe">${svg('<path d="M3 3l10 10M13 3L3 13"/>')}</button></header><div class="campos">
+ <div class="s-campo"><label for="e-n">Nome</label><input id="e-n" data-c="n" value="${esc(a.n)}"></div>
+ <div class="s-campo"><label for="e-s">Situação</label><select id="e-s" data-c="s">${op(SIT,a.s)}</select></div>
+ <div class="s-campo"><label for="e-d">Dimensão</label><select id="e-d" data-c="d"><option value="">A definir</option>${op(DIM,a.d)}</select></div>
+ <div class="s-campo"><label for="e-q">Quem faz</label><input id="e-q" data-c="q" value="${esc(a.q)}" placeholder="A definir"></div>
+ <div class="s-campo"><label for="e-i">Início</label><input id="e-i" type="date" data-c="i" value="${esc(a.i)}"></div>
+ <div class="s-campo"><label for="e-f">Prazo</label><input id="e-f" type="date" data-c="f" value="${esc(a.f)}"></div>
+ <div class="s-campo"><label for="e-t">Descrição</label><textarea id="e-t" data-c="t">${esc(a.t)}</textarea></div>
+ <div class="linha"><button type="button" class="s-btn quieto" data-apaga style="color:var(--parado-t)">Apagar ação</button></div></div></aside>`};
+const tudo=()=>{const P=PROJ.find(p=>p[0]===U.p);
+ const av=$('.s-aviso',app);
+ const rol=$('#vista')?.scrollTop;
+ app.innerHTML=`<div class="s-zonas${U.sel?' com-painel':''}"><nav class="s-nav" aria-label="Projetos"><div><h3>Projetos</h3>${PROJ.map(p=>`<button type="button" data-p="${p[0]}"${p[0]===U.p?' aria-current="true"':''}><span>${p[1]}</span><span>${A.filter(a=>a.p===p[0]&&a.s!=='concluido').length||''}</span></button>`).join('')}</div><button type="button" data-volta style="margin-top:auto">Voltar ao exemplo inicial</button></nav>
+ <div class="s-trab"><header class="s-topo"><div><div class="onde">Associação do bairro</div><h2>${P[1]}</h2><div class="s-falta" id="salvo" role="status">${salvo?'Salvo neste navegador':'Não foi possível salvar neste navegador'}</div></div><button type="button" class="s-btn principal" data-nova>${svg('<path d="M8 2v12M2 8h12"/>',14)}Nova ação</button>
+ <div class="s-campo s-so-estreito" style="width:100%"><select id="proj" aria-label="Projeto">${PROJ.map(p=>`<option value="${p[0]}"${p[0]===U.p?' selected':''}>${p[1]}</option>`).join('')}</select></div></header>
+ <div class="s-barra"><div class="s-abas" role="group" aria-label="Visão">${Object.keys(VIS).map(k=>`<button type="button" data-v="${k}" aria-pressed="${U.v===k}">${svg(VIS[k][1])}${VIS[k][0]}</button>`).join('')}</div>
+ <div class="filtro"><input class="s-busca" id="busca" type="search" placeholder="Buscar" aria-label="Buscar ação" value="${esc(U.q)}"><select class="s-busca" id="filtro" aria-label="Filtrar por situação"><option value="">Toda situação</option>${Object.keys(SIT).map(k=>`<option value="${k}"${U.f===k?' selected':''}>${SIT[k][0]}</option>`).join('')}</select></div></div>
+ <div class="s-vista" id="vista"></div></div>${painel()}</div>`;
+ const n=av||Object.assign(document.createElement('div'),{className:'s-aviso',hidden:true});n.setAttribute('role','status');app.append(n);
+ vista();if(rol)$('#vista').scrollTop=rol};
+const avisa=(t,volta)=>{const n=$('.s-aviso',app);clearTimeout(relogio);antes=volta;n.innerHTML=esc(t)+(volta?' <button type="button" data-desfaz>Desfazer</button>':'<span style="width:8px"></span>');n.hidden=false;relogio=setTimeout(()=>n.hidden=true,8000)};
+const muda=(fn,t)=>{const v=JSON.stringify(A);fn();grava();tudo();avisa(t,v)};
+const situ=(id,s)=>{const a=A.find(a=>a.id===id);if(!a||a.s===s)return;muda(()=>a.s=s,`${a.n||'Ação'}: ${SIT[s][0].toLowerCase()}`)};
+const foca=q=>$(q,app)?.focus({preventScroll:true});
+const fecha=()=>{const id=U.sel;U.sel=null;tudo();foca(`[data-abre="${id}"]`)};
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.abre){U.sel=+d.abre;tudo();foca('[data-fecha]')}
+ else if('fecha' in d)fecha();
+ else if(d.v){U.v=d.v;tudo();$('#vista').scrollTop=0;foca(`[data-v="${d.v}"]`)}
+ else if(d.p){U.p=d.p;U.sel=null;U.q=U.f='';tudo();foca(`[data-p="${d.p}"]`)}
+ else if('nova' in d){const id=Math.max(0,...A.map(a=>a.id))+1;U.q=U.f='';U.sel=id;muda(()=>A.push({id,p:U.p,n:'',s:'fazer',d:'',q:'',i:'',f:'',t:''}),'Ação criada. Dê um nome.');foca('#e-n')}
+ else if('apaga' in d){const id=U.sel;U.sel=null;muda(()=>A=A.filter(a=>a.id!==id),'Ação apagada');foca('[data-desfaz]')}
+ else if('limpa' in d){U.q=U.f='';tudo();foca('#busca')}
+ else if('volta' in d){U.sel=null;muda(()=>A=inicial(),'Exemplo inicial de volta')}
+ else if('desfaz' in d&&antes){A=JSON.parse(antes);if(!A.some(a=>a.id===U.sel))U.sel=null;grava();tudo();avisa('Desfeito');foca('[data-v="'+U.v+'"]')}});
+app.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.sit){const id=+t.dataset.sit;situ(id,t.value);foca(`[data-sit="${id}"]`)}
+ else if(t.id==='proj'){U.p=t.value;U.sel=null;U.q=U.f='';tudo();foca('#proj')}
+ else if(t.id==='filtro'){U.f=t.value;vista()}
+ else if(t.dataset.c==='s'){situ(U.sel,t.value);foca('#e-s')}});
+app.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='busca'){U.q=t.value;vista()}
+ else if(t.dataset.c&&t.dataset.c!=='s'){const a=A.find(a=>a.id===U.sel);if(a){a[t.dataset.c]=t.value;grava();vista()}}});
+app.addEventListener('keydown',e=>{if(e.key==='Escape'&&U.sel)fecha()});
+let arr=null;
+app.addEventListener('dragstart',e=>{const c=e.target.closest?.('[data-arr]');if(c){arr=+c.dataset.arr;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(arr))}});
+app.addEventListener('dragover',e=>{const c=e.target.closest('[data-col]');app.querySelectorAll('.alvo').forEach(x=>x!==c&&x.classList.remove('alvo'));if(c&&arr){e.preventDefault();c.classList.add('alvo')}});
+app.addEventListener('drop',e=>{const c=e.target.closest('[data-col]');if(c&&arr){e.preventDefault();situ(arr,c.dataset.col)}});
+app.addEventListener('dragend',()=>{arr=null;app.querySelectorAll('.alvo').forEach(x=>x.classList.remove('alvo'))});
+
+/* controles da prévia */
+const G=[['Tela',[['Computador',''],['Celular','cel']],'tela'],['Tema',[['Automático',''],['Claro','claro'],['Escuro','escuro']],'tema'],['Linhas',[['Confortáveis',''],['Compactas','compacta']],'dens']];
+$('#ctl').innerHTML=G.map(([n,o,k])=>`<fieldset class="${k==='tela'?'so-largo':''}"><legend>${n}</legend>${o.map(([r,v],i)=>`<button type="button" class="s-btn" data-k="${k}" data-val="${v}" aria-pressed="${!i}">${r}</button>`).join('')}</fieldset>`).join('');
+$('#ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {k,val}=b.dataset;
+ b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ if(k==='tela')$('#palco').classList.toggle('cel',!!val);
+ else if(k==='tema'){if(val)document.body.dataset.tema=val;else delete document.body.dataset.tema}
+ else app.dataset.densidade=val||'confortavel'});
+app.dataset.densidade='confortavel';
+tudo();
+
+/* referência */
+const am=(q,l)=>$(q).innerHTML=l.map(([n,v,u])=>`<div><i style="background:var(--${v})"></i><b>${n}</b><span>--${v}<br>${u}</span></div>`).join('');
+am('#c-base',[['Papel','fundo','Fundo da tela'],['Moldura','moldura','Menu, barras'],['Superfície','superficie','Cartões, campos'],['Realce','realce','Cursor, item atual'],['Tinta','tinta','Texto'],['Tinta suave','suave','Rótulos, apoio'],['Linha','linha','Entre itens e zonas'],['Borda','borda','Contorno de campos']]);
+am('#c-acao',[['Cobalto','acao','Ação principal, foco'],['Cobalto forte','acao-forte','Cursor sobre a ação'],['Seleção','selecao','Item aberto']]);
+$('#c-sit').innerHTML=Object.keys(SIT).map(k=>sit(k)).join('');
+$('#c-dim').innerHTML=Object.keys(DIM).map(dim).join('');
+$('#tipos').innerHTML=[['t1','Nome do projeto','28/34, 500'],['t2','Título de painel ou de tela no celular','20/26, 500'],['t3','Título de grupo','16/22, 500'],['corpo','Texto, linhas de lista e campos','14/20, 400'],['rotulo','Botões, abas, situação e rótulos','13/18, 500'],['nota','Datas, contagens e ajuda','12/16, 400']].map(([k,t,m])=>`<div class="tp"><span style="font:var(--${k})">${t}</span><span>--${k}<br>${m}</span></div>`).join('')+'<div class="tp"><span style="font:italic 300 28px/32px var(--serifa)">Nenhuma ação ainda</span><span>--serifa<br>só em telas vazias</span></div><div class="tp"><span class="s-cod">A-01</span><span>--mono<br>só em códigos</span></div>';
+$('#esp').innerHTML=[4,8,12,16,24,32,48].map(n=>`<div><i style="width:${n}px"></i>${n}</div>`).join('');
+$('#ex-cartao').innerHTML=`<article class="s-cartao">${sit('andamento')}<span style="font-weight:500">Convidar grupos dos bairros vizinhos</span>${dim('horizontal')}<span class="s-falta">A definir: quem faz</span><div class="pe"><span></span><span>12 mar</span></div></article>`;
+$('#reg').innerHTML=[['UX2','Um registro existe uma vez. Mudar em uma visão muda em todas.'],['UX4','Navegação à esquerda, trabalho no centro, detalhe à direita.'],['UX6','O detalhe abre ao lado, sem perder a lista.'],['UX8','Uma ação principal por tela, com verbo e objeto.'],['UX10','Criar pede só o nome. O que falta aparece como "a definir".'],['UX11','Arrastar nunca é o único caminho.'],['UX13','Desfazer antes de confirmar.'],['UI1','O conteúdo pesa mais que a moldura.'],['UI7','Cor nunca vem sozinha: tem forma e palavra.'],['UI9','O cartão tem ordem fixa.']].map(([c,t])=>`<li><span class="s-cod">${c}</span> ${t}</li>`).join('');
+let md='';fetch('outra-coisa-sistema-design-system.md').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>md=t).catch(()=>{});
+$('#copiar').addEventListener('click',async()=>{const o=$('#copiou');if(!md){o.textContent='O arquivo ainda não carregou. Tente de novo em instantes.';return}try{await navigator.clipboard.writeText(md);o.textContent='Copiado.'}catch{o.textContent='O navegador não deixou copiar.'}});
+}
+</script>
+</body>
+</html>
