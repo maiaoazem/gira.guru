@@ -158,20 +158,36 @@ window.DADOS = {
     ["Estratégia de Ecossistemas com IA", "AI Ecosystem Strategy"], ["Transformação Digital Pós-IA", "Post-AI Digital Transformation"]
   ],
 
-  /* sem "imagem", o projeto aparece como cartão de cor com as letras de "sigla" */
+  /* fichas: sem "imagem", aparece um cartão de cor com as letras de "sigla". Campo vazio ou ausente não aparece. */
   projetos: [
-    { nome: ["Potencial Financeiro de Inovação", "Innovation Financial Potential"], sigla: "PFI", ano: "2026", via: ["gira., com Verônica Merege", "gira., with Verônica Merege"], premio: ["Prêmio Brasileiro de Design, ouro", "Brasil Design Award, gold"],
-      resumo: ["Hipóteses nascidas na exploração de futuros, traduzidas em decisões de investimento.", "Hypotheses born in futures exploration, translated into investment decisions."] },
-    { nome: "Papillon", imagem: "img/papillon.jpg", ano: "2024–2026", via: "Capgemini", premio: "Capgemini Transformer Award",
-      resumo: ["Uma visão de Horizonte 3 para o próximo modelo de negócio, entre IA e reinvenção organizacional.", "A Horizon 3 vision for the next business model, between AI and organizational reinvention."] },
-    { nome: ["Futuros Presentes", "Futures of Finance"], imagem: "img/futuros-presentes.jpg", ano: "2025", via: "Capgemini", premio: "FEBRABAN Tech, Época Negócios, CNBC",
-      resumo: ["IA agêntica, open finance e ecossistemas autônomos imaginados como novos produtos financeiros.", "Agentic AI, open finance and autonomous ecosystems imagined as new financial products."] },
-    { nome: "Design f(R)iction", imagem: "img/friction.jpg", ano: "2025", via: "gira.", premio: ["Prémios Lusófonos da Criatividade, ouro", "Prémios Lusófonos da Criatividade, gold"],
-      resumo: ["Um foresight invertido, que parte da ficção para revelar o presente.", "Inverted foresight, starting from fiction to reveal the present."] },
-    { nome: ["Gen AI na América Latina", "Generative AI in Latin America"], imagem: "img/gen-ai.jpg", ano: "2023–2024", via: "Google Cloud",
-      resumo: ["A chegada da IA generativa traduzida em narrativas executivas para cada indústria.", "The arrival of generative AI translated into executive narratives for each industry."] },
-    { nome: "spec(S)", imagem: "img/specs.jpg", ano: "2023", via: ["gira., com Agustín Lasso", "gira., with Agustín Lasso"], premio: ["Prêmio Brasileiro de Design, bronze", "Brasil Design Award, bronze"],
-      resumo: ["Uma estrutura de colaboração humano–máquina, do prompt à avaliação de cenários.", "A human–machine collaboration framework, from prompt to scenario evaluation."] }
+    { nome: ["PFI: Potencial Financeiro de Inovação", "PFI: Innovation Financial Potential"], sigla: "PFI", tipo: ["método de inovação", "innovation method"], ano: "2026", onde: "gira.", com: "Verônica Merege", area: ["Brasil", "Brazil"],
+      premio: ["Prêmio Brasileiro de Design 2026, ouro", "Brasil Design Award 2026, gold"],
+      descricao: ["Um sistema que traduz hipóteses nascidas na exploração de futuros em decisões de investimento com linguagem financeira: quanto custa reduzir as incertezas e quanto valor cada teste libera. Os MVPs deixam de ser produtos mínimos e passam a ser Minimum Valuable Proofs.",
+                  "A system that turns hypotheses born in futures exploration into investment decisions in financial language: how much it costs to reduce their uncertainties, and how much value each test releases. MVPs stop being minimum products and become Minimum Valuable Proofs."] },
+    { nome: "Papillon", imagem: "img/papillon.jpg", tipo: ["narrativas de futuro", "future narratives"], ano: "2024–2026", onde: "Capgemini", area: ["América Latina", "Latin America"],
+      premio: ["Capgemini Transformer Award 2024, trimestral e anual", "Capgemini Transformer Award 2024, quarterly and year-end"],
+      pergunta: ["Como podemos redesenhar uma consultoria de tecnologia para a era pós-IA?", "How might we reshape a technology consultancy for the post-AI era?"],
+      descricao: ["Uma transformação de vendas orientada a futuros e apoiada por IA, com uma visão de modelo de negócio de Horizonte 3 para a Capgemini. O trabalho reposicionou as vendas estratégicas em torno de futuros desejáveis e ajudou a liderança a imaginar a reinvenção da organização no longo prazo.",
+                  "An AI-powered, future-oriented sales transformation with a Horizon 3 business-model vision for Capgemini. The work repositioned strategic sales around desirable futures and helped executive leadership envision the organization's long-term reinvention."] },
+    { nome: ["Futuros Presentes", "Futures of Finance"], imagem: "img/futuros-presentes.jpg", tipo: ["narrativas de futuro", "future narratives"], ano: "2025", onde: "Capgemini", area: ["América Latina", "Latin America"],
+      citado: "FEBRABAN Tech, Época Negócios, CNBC",
+      pergunta: ["Como os produtos e serviços financeiros mudam na era pós-IA?", "How do financial products and services change in a post-AI era?"],
+      descricao: ["Uma plataforma que usa design especulativo, foresight de indústria e storytelling estratégico para imaginar o futuro pós-IA dos serviços financeiros. Tecnologias emergentes e mudanças sociais viram artefatos do futuro, mais fáceis de ver, discutir, questionar e realizar.",
+                  "A platform using speculative design, industry foresight and strategic storytelling to imagine the post-AI future of financial services. Emerging technologies and social shifts become future artifacts, easier to see, discuss, challenge and act upon."] },
+    { nome: "Design f(R)iction", imagem: "img/friction.jpg", tipo: ["metodologia de design fiction", "design fiction methodology"], ano: "2025", onde: "gira.", area: ["Brasil", "Brazil"],
+      premio: ["Prémios Lusófonos da Criatividade 2025, ouro", "Prémios Lusófonos da Criatividade 2025, gold"],
+      pergunta: ["Como processos de foresight podem começar pela intuição e pela imaginação, e não pelos dados?", "How might foresight processes begin with intuition and imagination rather than data?"],
+      descricao: ["Um foresight invertido, que começa pela ficção escrita pelos participantes e volta até o presente. Trata os mundos imaginados como evidência de desejos, medos e suposições, e transforma narrativas em sinais a investigar e hipóteses a questionar.",
+                  "Inverted foresight that begins with participant-authored fiction and works backward to the present. It treats imagined worlds as evidence of desires, fears and assumptions, and turns narratives into signals to investigate and hypotheses to challenge."] },
+    { nome: ["Gen AI na América Latina", "Generative AI in Latin America"], imagem: "img/gen-ai.jpg", tipo: ["plataforma narrativa estratégica", "strategic narrative platform"], ano: "2023–2024", onde: "Google Cloud", area: ["América Latina", "Latin America"],
+      pergunta: ["Como podemos mostrar novos fluxos de valor e possibilidades para negócios na era pós-IA?", "How might we showcase new value streams and possibilities for businesses in a post-AI era?"],
+      descricao: ["Uma plataforma de narrativa executiva que traduziu as capacidades da IA generativa em relevância de negócio para lideranças latino-americanas. Em vez de demonstrações técnicas, conectou a tecnologia a pressões de mercado, transformação de indústrias e novas propostas de valor.",
+                  "An executive narrative platform that translated generative AI capabilities into business relevance for Latin American leaders. Rather than technical demonstrations, it connected the technology to market pressures, industry transformation and new value propositions."] },
+    { nome: "spec(S)", imagem: "img/specs.jpg", tipo: ["interação humano-máquina", "human-machine interaction"], ano: "2023", onde: "gira.", com: "Agustín Lasso", area: ["América Latina", "Latin America"],
+      premio: ["Prêmio Brasileiro de Design 2023, bronze", "Brasil Design Award 2023, bronze"],
+      pergunta: ["Como avaliar a capacidade da IA de ler sinais, extrapolar tendências e construir cenários de futuro?", "How do we evaluate AI's capacity to read signals, extrapolate trends and build future scenarios?"],
+      descricao: ["Um framework de colaboração criativa e estratégica com IA generativa, da construção de prompts à geração de cenários e à avaliação crítica do que a máquina produz. A responsabilidade pelo julgamento e pelo sentido continua humana.",
+                  "A framework for creative and strategic collaboration with generative AI, from prompt construction to scenario generation and critical evaluation of what the machine produces. Responsibility for judgment and meaning remains human."] }
   ],
 
   citacoes: [

@@ -132,18 +132,20 @@ h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spa
 .comp{columns:2;column-gap:clamp(28px,5vw,80px)}
 .comp li{break-inside:avoid;padding:9px 0 10px;border-bottom:1px solid var(--tinta);font-size:clamp(20px,2.05vw,30px);line-height:1.12;letter-spacing:-.02em;font-stretch:88%}
 @media(max-width:800px){.comp{columns:1}}
-/* projetos: provas impressas sobre a mesa */
-.provas{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(56px,7vw,110px) 28px;margin-top:40px}
-.prova{grid-column:span 6}.prova:nth-child(1){grid-column:1/8}.prova:nth-child(2){grid-column:8/13;margin-top:90px}.prova:nth-child(3){grid-column:2/7}.prova:nth-child(4){grid-column:7/13;margin-top:70px}.prova:nth-child(5){grid-column:1/8}.prova:nth-child(6){grid-column:8/13;margin-top:80px}
-.prova figure{overflow:hidden;aspect-ratio:16/10;background:var(--papel)}
-.prova img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);transition:filter .7s var(--curva)}
-.prova:hover img{filter:none}
-.sigla{aspect-ratio:16/10;display:flex;align-items:flex-end;background:var(--ouro-vivo);color:var(--cobalto-tipo);font-size:clamp(130px,25vw,390px);line-height:.72;font-weight:500;letter-spacing:-.07em;padding:0 0 .07em .04em;overflow:hidden}
-.fita{position:relative;width:min(88%,430px);margin:-26px auto 0;padding:14px 20px 18px;background:rgba(240,234,224,.93);text-align:center;clip-path:polygon(0 3%,1.4% 0,99% 2%,100% 97%,98.6% 100%,.8% 98%)}
-.prova:nth-child(even) .fita{transform:rotate(-.7deg)}.prova:nth-child(odd) .fita{transform:rotate(.5deg)}
-.fita h3{font-size:24px;line-height:1.05;font-weight:500;letter-spacing:-.025em}
-.fita .alt{font-size:20px;line-height:1.16;margin:6px 0 9px}.fita p:last-child{font-size:14px;line-height:1.35}
-@media(max-width:800px){.provas{grid-template-columns:minmax(0,1fr)}.prova:nth-child(n){grid-column:1;margin-top:0}.prova:nth-child(even){margin-left:9%}.prova:nth-child(odd){margin-right:9%}.sigla{font-size:42vw}}
+/* projetos: fichas com foto emoldurada à mão e dados datilografados */
+.projs>h2{font:italic 400 clamp(38px,5vw,72px)/1 var(--s);letter-spacing:-.015em;color:var(--rosa-tinta);margin-bottom:clamp(44px,5vw,80px)}
+.ficha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(36px,4.4vw,68px);align-items:start;max-width:1240px;margin:0 auto}
+.ficha+.ficha{margin-top:clamp(72px,8.5vw,136px)}
+.ficha .foto{position:relative;margin:clamp(12px,1.6vw,22px)}
+.ficha .foto>svg{position:absolute;--f:clamp(12px,1.8vw,26px);left:calc(var(--f)*-1);top:calc(var(--f)*-1);width:calc(100% + var(--f)*2);height:calc(100% + var(--f)*2);color:var(--rosa-tinta)}
+.ficha figure{overflow:hidden;aspect-ratio:4/3}
+.ficha img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(1.3) contrast(1.05);transition:filter .7s var(--curva)}
+.ficha:hover img{filter:none}
+.sigla{aspect-ratio:4/3;display:flex;align-items:flex-end;background:var(--ouro-vivo);color:var(--cobalto-tipo);font-size:clamp(120px,19vw,290px);line-height:.72;font-weight:500;letter-spacing:-.07em;padding:0 0 .1em .02em;overflow:hidden}
+.ficha dl{display:grid;grid-template-columns:7.4rem minmax(0,1fr);gap:7px 16px;align-items:baseline;padding-top:12px}
+.ficha dt{font-size:15px;line-height:1.35;font-weight:500;font-stretch:75%;text-transform:uppercase}
+.ficha dd{font:400 16px/1.42 var(--m);letter-spacing:.02em}
+@media(max-width:800px){.ficha{grid-template-columns:minmax(0,1fr);gap:20px}.ficha dl{grid-template-columns:6rem minmax(0,1fr);gap:7px 12px}.ficha dd{font-size:15px;letter-spacing:0}.sigla{font-size:40vw}}
 /* contato: par noite */
 .contato{margin-top:clamp(96px,13vw,190px);background:var(--mata);color:var(--ouro-vivo);padding:18px var(--x) clamp(28px,3vw,44px)}
 .contato h2{font-size:clamp(76px,19.5vw,320px);line-height:.8;letter-spacing:-.06em;margin:clamp(36px,6vw,90px) 0 clamp(36px,4.5vw,72px) -.05em}
@@ -187,6 +189,12 @@ function louro(){
   return `<svg viewBox="0 0 300 258" aria-hidden="true">${s}</svg>`;
 }
 const circulo='<svg class="mao" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M92 5C62-1 14 1 5 16s30 23 62 21 52-13 47-24S70 1 30 6"/></svg>';
+
+/* molduras riscadas: três traços diferentes, que se alternam */
+const riscos=['M4 4C24 1 40 3 60 2C76 1 88 4 97 3C99 24 97 48 98 70C98 82 99 92 97 97C70 99 46 97 30 98C18 98 8 97 3 98C1 76 4 52 2 30C2 20 3 10 4 3',
+ 'M2 6C20 3 44 5 66 3C80 2 92 3 98 2C97 22 99 40 97 62C97 78 98 88 98 98C78 96 58 99 36 97C22 97 10 99 2 97C4 74 1 50 3 28C3 18 1 12 3 2',
+ 'M3 2C26 4 48 1 70 3C84 4 92 2 99 4C98 28 96 46 98 68C99 82 97 90 98 96C72 98 50 96 28 98C16 99 8 97 2 98C3 78 1 60 3 40C4 22 2 12 2 5'];
+const moldura=i=>`<svg class="mao" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${riscos[i%3]}"/></svg>`;
 
 function monta(){
   document.documentElement.lang=L?'en':'pt-BR';
@@ -232,8 +240,9 @@ function monta(){
 
 <section class="sec duas"><h2>${u('Competências','Skills')}</h2><ul class="comp">${m(D.competencias,c=>`<li>${t(c)}</li>`)}</ul></section>
 
-<section class="sec"><h2>${u('Projetos selecionados','Selected projects')}</h2><div class="provas">${m(D.projetos,p=>`<article class="prova">${p.imagem?`<figure><img loading="lazy" src="${e(p.imagem)}" alt="${t(p.nome)}"></figure>`:`<div class="sigla" aria-hidden="true">${e(p.sigla)}</div>`}
-  <div class="fita"><h3>${t(p.nome)}</h3><p class="alt">${t(p.resumo)}</p><p>${t(p.via)}, ${e(p.ano)}${p.premio?'<br>'+t(p.premio):''}</p></div></article>`)}</div></section>
+<section class="sec projs"><h2>${u('projetos selecionados:','selected projects:')}</h2>${D.projetos.map((p,i)=>`<article class="ficha">
+  <div class="foto">${p.imagem?`<figure><img loading="lazy" src="${e(p.imagem)}" alt="${t(p.nome)}"></figure>`:`<div class="sigla" aria-hidden="true">${e(p.sigla)}</div>`}${moldura(i)}</div>
+  <dl>${m([[['Projeto','Project'],p.nome],[['Tipo','Type'],p.tipo],[['Ano','Year'],p.ano],[['Feito em','Made at'],p.onde],[['Com','With'],p.com],[['Área','Area'],p.area],[['Prêmio','Award'],p.premio],[['Citado em','Featured in'],p.citado],[['Pergunta','Question'],p.pergunta],[['O que é?','What is it?'],p.descricao]],c=>c[1]?`<dt>${t(c[0]).replace(/([^?])$/,'$1:')}</dt><dd>${t(c[1])}</dd>`:'')}</dl></article>`).join('')}</section>
 
 <section class="contato"><h2>${u('Contato','Contact')}</h2><ul>${m(D.contatos,link)}</ul></section>
 <section class="sec fim">
