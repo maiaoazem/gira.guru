@@ -24,6 +24,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--cobalto-vivo);outli
 .sec{padding:clamp(72px,10vw,150px) var(--x) 0}
 h2{font-size:16px;line-height:1.3;font-weight:500}
 .alt{font-family:var(--s);font-style:italic;font-weight:400}
+b{font-weight:600}
 .cod{font:400 14px/1.4 var(--m)}
 .suave{color:var(--suave)}
 .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:32px}
@@ -33,42 +34,18 @@ h2{font-size:16px;line-height:1.3;font-weight:500}
 </style>
 </head>
 <body>
-<nav class="lab-nav" aria-label="Navegação">
-<style>
-.lab-nav{position:relative;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));background:#fbf8f4;color:#141414;border-bottom:1px solid #141414;font:12px/1.2 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-sizing:border-box;width:100%}
-.lab-nav a{color:inherit;text-decoration:none;border:0;display:inline-flex;align-items:center;gap:8px}
-.lab-nav a:hover{opacity:.6}
-.lab-nav .lab-nav-trilha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.lab-nav .lab-nav-sep{opacity:.45}
-.lab-nav .lab-nav-atual{color:#5b5754}
-.lingua{display:flex;gap:2px;margin-left:auto}
-.lingua button{all:unset;box-sizing:border-box;position:relative;padding:8px 12px;cursor:pointer;font:inherit;letter-spacing:inherit}
-.lingua button:focus-visible{outline:2px solid #2a3cff}
-.lingua svg{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.lingua [aria-pressed=true] svg{opacity:1}
-</style>
-<span class="lab-nav-trilha">
-<a href="https://gira.guru/"><svg width="14" height="14" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M53 8L91 72H15Z"/><path fill="currentColor" d="M43 94L9 36H77Z"/></svg>Maia Oazem</a>
-<span class="lab-nav-sep" aria-hidden="true">/</span>
-<a href="https://gira.guru/lab/">lab aberto</a>
-<span class="lab-nav-sep" aria-hidden="true">/</span>
-<span class="lab-nav-atual" aria-current="page">mateus-oazem</span>
-</span>
-<span class="lingua" role="group" aria-label="Idioma / Language">
-<button type="button" id="bt-pt" aria-pressed="true">PT<svg class="mao" viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 5C20 1 6 3 4 13s10 14 20 12 15-10 10-17S16 2 9 7"/></svg></button>
-<button type="button" id="bt-en" aria-pressed="false">EN<svg class="mao" viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 5C20 1 6 3 4 13s10 14 20 12 15-10 10-17S16 2 9 7"/></svg></button>
-</span>
-</nav>
-
 <main id="pagina"></main>
 
 <style>
+.lingua{display:flex;gap:2px;justify-content:flex-end;margin:-8px -12px 0 0}
+.lingua button{all:unset;box-sizing:border-box;position:relative;padding:10px 13px;cursor:pointer;font:500 14px/1 var(--g)}
+.lingua button:focus-visible{outline:2px solid var(--cobalto-vivo)}
+.lingua svg{position:absolute;inset:0;width:100%;height:100%;opacity:0}.lingua [aria-pressed=true] svg{opacity:1}
 /* abertura */
 .abre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);gap:0 clamp(28px,5vw,88px);padding:clamp(36px,5vw,72px) var(--x) 0}
 .abre .col{display:flex;flex-direction:column;gap:clamp(32px,4vw,56px)}
-.abre .dir{text-align:right;justify-content:flex-end}
+.abre .dir{text-align:right}.abre .dir .lingua{margin-bottom:auto}
 .abre h2{margin-bottom:4px}
-.abre dl div{margin-bottom:0}.abre dt,.abre dd{display:inline}.abre dt{color:var(--suave)}.abre dt::after{content:" "}
 .abre li a{text-decoration:none;display:inline-block;padding:2px 0}.abre li a:hover{text-decoration:underline}
 .retrato{position:relative}
 .retrato img{display:block;width:100%;height:auto;aspect-ratio:11/14;object-fit:cover;object-position:50% 30%;filter:grayscale(1) contrast(1.08) brightness(1.03);mix-blend-mode:multiply}
@@ -78,7 +55,7 @@ h2{font-size:16px;line-height:1.3;font-weight:500}
 .nome{padding:clamp(28px,3.4vw,52px) var(--x) 0}
 h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spacing:-.055em;margin-left:-.05em}
 .nome .alt{display:block;font-size:clamp(40px,8.6vw,136px);line-height:.95;font-weight:300;letter-spacing:-.02em;text-align:right;color:var(--rosa-tinta)}
-@media(max-width:800px){.abre{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 20px}.retrato{grid-column:1/-1;grid-row:1;width:68%;margin:0 auto}.abre .dir{justify-content:flex-start}.abre{font-size:15px}}
+@media(max-width:800px){.abre{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 20px}.retrato{grid-column:1/-1;grid-row:1;width:68%;margin:0 auto}.abre .dir .lingua{margin-bottom:-20px}.abre{font-size:15px}}
 @media(max-width:430px){.abre{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);font-size:14px;gap:32px 14px}}
 /* bio */
 .bio{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px clamp(32px,7vw,120px)}
@@ -89,15 +66,15 @@ h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spa
 .eco span{position:absolute;inset:0;display:grid;place-items:center;padding:0 18%;font-size:clamp(13px,1.9vw,25px);line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
 @media(max-width:800px){.bio{grid-template-columns:minmax(0,1fr)}.eco span{padding:0 14%}}
 /* louros */
-.louros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px clamp(28px,5vw,80px);margin-top:48px}
-.louro{position:relative;width:min(100%,300px);margin:0 auto;aspect-ratio:1/.86}
+.premios{padding-top:clamp(48px,5vw,76px)}
+.louros{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) minmax(0,1.25fr);gap:52px clamp(28px,4.4vw,68px)}
+.louro{position:relative;width:min(100%,216px);margin:0 auto;aspect-ratio:1/.86}
 .louro svg{width:100%;height:100%;display:block}
-.louro strong{position:absolute;inset:0 0 4%;display:grid;place-items:center;font-size:clamp(88px,10.5vw,164px);font-weight:500;letter-spacing:-.06em;line-height:1}
-.louros h3{font-size:20px;line-height:1.15;font-weight:500;letter-spacing:-.015em;text-align:center;text-wrap:balance}
-.louros .alt{font-size:21px;line-height:1.2;text-align:center;margin:6px 0 24px;min-height:2.4em;text-wrap:balance}
-.louros li{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--tinta);font-size:15px}.louros li:last-child{border-bottom:1px solid var(--tinta)}
-.louros li span:last-child{text-align:right;color:var(--suave)}.louros .ouro{color:var(--tinta)!important;font-weight:500}
-@media(max-width:800px){.louros{grid-template-columns:minmax(0,1fr)}.louros .alt{min-height:0}.louro{width:240px}.louro strong{font-size:120px}}
+.louro strong{position:absolute;inset:0 0 4%;display:grid;place-items:center;font-size:116px;font-weight:500;letter-spacing:-.06em;line-height:1}
+.louros h3{font-size:20px;line-height:1.15;font-weight:500;letter-spacing:-.015em;text-align:center;text-wrap:balance;margin:8px 0 20px;min-height:2.3em}
+.louros ul{border-top:1px solid var(--tinta);padding-top:14px}.louros>:first-child ul{columns:2;column-gap:32px}
+.louros li{break-inside:avoid;padding-bottom:13px;font-size:15px;line-height:1.3}.louros li b,.louros li span{display:block}
+@media(max-width:900px){.louros h3{min-height:0}.louros{grid-template-columns:minmax(0,1fr)}.louros ul{columns:2;column-gap:20px}}
 .linhas li{align-items:baseline;display:grid;grid-template-columns:7.2rem minmax(0,1.5fr) minmax(0,1fr);gap:4px 20px;padding:9px 0;border-top:1px solid var(--tinta)}
 .linhas li:last-child{border-bottom:1px solid var(--tinta)}
 .linhas.dois li{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
@@ -107,7 +84,7 @@ h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spa
 @media(max-width:560px){.curtos{columns:1}}
 /* hubs: momento orquídea */
 .labs{margin-top:clamp(80px,11vw,160px);background:var(--rosa);color:var(--violeta-tipo);padding:20px var(--x) clamp(36px,5vw,72px)}
-.labs h2{font-size:clamp(38px,7.6vw,120px);line-height:.9;letter-spacing:-.045em;max-width:11em;margin-bottom:clamp(48px,7vw,110px)}
+.labs h2{font-size:clamp(38px,7.6vw,120px);line-height:.9;letter-spacing:-.045em;max-width:11em}.labs>p{font-size:clamp(25px,3.3vw,48px);line-height:1.05;margin:clamp(20px,2.6vw,38px) 0 clamp(44px,6vw,96px)}
 .labs li{display:grid;grid-template-columns:7.2rem minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,.8fr);gap:4px 20px;align-items:baseline;padding:12px 0;border-top:1px solid}
 .labs li b{font-size:clamp(22px,2.5vw,36px);line-height:1.05;font-weight:500;letter-spacing:-.025em}
 .labs li .alt{font-size:21px;line-height:1.15}.labs li>:last-child{text-align:right}
@@ -132,32 +109,38 @@ h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spa
 .comp{columns:2;column-gap:clamp(28px,5vw,80px)}
 .comp li{break-inside:avoid;padding:9px 0 10px;border-bottom:1px solid var(--tinta);font-size:clamp(20px,2.05vw,30px);line-height:1.12;letter-spacing:-.02em;font-stretch:88%}
 @media(max-width:800px){.comp{columns:1}}
-/* projetos: fichas com foto emoldurada à mão e dados datilografados */
-.projs>h2{font:italic 400 clamp(38px,5vw,72px)/1 var(--s);letter-spacing:-.015em;color:var(--rosa-tinta);margin-bottom:clamp(44px,5vw,80px)}
-.ficha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(36px,4.4vw,68px);align-items:start;max-width:1240px;margin:0 auto}
-.ficha+.ficha{margin-top:clamp(72px,8.5vw,136px)}
-.ficha .foto{position:relative;margin:clamp(12px,1.6vw,22px)}
-.ficha .foto>svg{position:absolute;--f:clamp(12px,1.8vw,26px);left:calc(var(--f)*-1);top:calc(var(--f)*-1);width:calc(100% + var(--f)*2);height:calc(100% + var(--f)*2);color:var(--rosa-tinta)}
-.ficha figure{overflow:hidden;aspect-ratio:4/3}
-.ficha img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(1.3) contrast(1.05);transition:filter .7s var(--curva)}
-.ficha:hover img{filter:none}
-.sigla{aspect-ratio:4/3;display:flex;align-items:flex-end;background:var(--ouro-vivo);color:var(--cobalto-tipo);font-size:clamp(120px,19vw,290px);line-height:.72;font-weight:500;letter-spacing:-.07em;padding:0 0 .1em .02em;overflow:hidden}
-.ficha dl{display:grid;grid-template-columns:7.4rem minmax(0,1fr);gap:7px 16px;align-items:baseline;padding-top:12px}
-.ficha dt{font-size:15px;line-height:1.35;font-weight:500;font-stretch:75%;text-transform:uppercase}
-.ficha dd{font:400 16px/1.42 var(--m);letter-spacing:.02em}
-@media(max-width:800px){.ficha{grid-template-columns:minmax(0,1fr);gap:20px}.ficha dl{grid-template-columns:6rem minmax(0,1fr);gap:7px 12px}.ficha dd{font-size:15px;letter-spacing:0}.sigla{font-size:40vw}}
+/* projetos: folhas de registro. foto colada, título, campos em grade, texto */
+.projs>h2{margin-bottom:28px}
+.folha{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;background:#f2eee5;border:1.5px solid var(--tinta);font-family:var(--m)}
+.folha+.folha{margin-top:28px}
+.folha header{grid-column:1/-1;display:grid;grid-template-columns:subgrid;border-bottom:1.5px solid var(--tinta);font-size:14px;line-height:1.3}
+.folha header span{padding:10px 22px}.folha header span+span{border-left:1.5px solid var(--tinta);display:flex;justify-content:space-between;gap:16px}
+.colada{position:relative;display:grid;place-items:center;padding:clamp(26px,3.4vw,50px)}
+.colada figure{width:100%;background:#fffdf9;padding:clamp(10px,1.1vw,16px);box-shadow:0 1px 2px #14141438;transform:rotate(-.6deg)}.folha:nth-of-type(even) figure{transform:rotate(.7deg)}
+.colada img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;filter:grayscale(1) brightness(1.16) contrast(1.04);transition:filter .7s var(--curva)}.folha:hover img{filter:none}
+.sigla{aspect-ratio:4/3;display:flex;align-items:flex-end;background:var(--ouro-vivo);color:var(--cobalto-tipo);font:500 clamp(110px,16vw,232px)/.72 var(--g);letter-spacing:-.07em;padding:0 0 .1em .02em;overflow:hidden}
+.selo{position:absolute;right:clamp(12px,2vw,30px);top:clamp(12px,1.7vw,24px);z-index:2;background:#f2eee5;border-radius:50%;padding:11px 20px;font-size:15px;line-height:1;color:var(--rosa-tinta)}
+.selo svg{position:absolute;inset:0;width:100%;height:100%}
+.dados{border-left:1.5px solid var(--tinta);display:flex;flex-direction:column}
+.dados>div{padding:22px}
+.dados h3{font:400 clamp(28px,3.1vw,46px)/1.04 var(--m);text-transform:uppercase;letter-spacing:-.02em;text-wrap:balance}
+.dados h3+p{font-size:16px;margin-top:8px}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0!important;border-block:1.5px solid var(--tinta)}
+.campos>div{padding:11px 22px 15px;border-top:1px solid var(--tinta)}.campos>div:nth-child(-n+2){border-top:0}.campos>div:nth-child(even){border-left:1px solid var(--tinta)}.campos>div:last-child:nth-child(odd){grid-column:1/-1}
+.rot{display:block;font-size:13px;line-height:1.3;text-transform:uppercase;letter-spacing:.03em}
+.campos .alt{display:block;font-size:clamp(23px,2vw,30px);line-height:1.06;margin-top:5px}
+.texto2 .perg{font:500 19px/1.3 var(--g);letter-spacing:-.012em;margin:6px 0 20px;text-wrap:pretty}
+.texto2 p:last-child{font-size:15px;line-height:1.46;margin-top:6px}
+@media(max-width:800px){.folha{grid-template-columns:minmax(0,1fr)}.folha header{display:flex}.folha header span{padding:9px 14px;flex:1}.dados{border-left:0;border-top:1.5px solid var(--tinta)}.dados>div{padding:18px 14px}.campos>div{padding:10px 14px 13px}.sigla{font-size:34vw}}
 /* contato: par noite */
 .contato{margin-top:clamp(96px,13vw,190px);background:var(--mata);color:var(--ouro-vivo);padding:18px var(--x) clamp(28px,3vw,44px)}
 .contato h2{font-size:clamp(76px,19.5vw,320px);line-height:.8;letter-spacing:-.06em;margin:clamp(36px,6vw,90px) 0 clamp(36px,4.5vw,72px) -.05em}
 .contato ul{display:flex;flex-wrap:wrap;gap:6px 36px;font-size:clamp(17px,1.5vw,22px)}.contato li a{display:inline-block;padding:9px 0}
 .contato a:hover{color:var(--rosa-vivo)}.contato a:focus-visible{outline-color:var(--ouro-vivo)}
-/* citações e marcas */
-.fim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:56px clamp(32px,6vw,100px);padding-bottom:clamp(64px,8vw,120px)}
-.fim h2{margin-bottom:14px}.fim .cit li{padding:9px 0;border-top:1px solid}.fim .cit li:last-child{border-bottom:1px solid}.fim .cit a{align-items:baseline;display:flex;justify-content:space-between;gap:12px;text-decoration:none}.fim .cit a:hover b{text-decoration:underline}.fim b{font-weight:500}
-.cit .suave{display:block}
-.marcas{columns:3;column-gap:28px}.marcas li{break-inside:avoid;padding:3px 0}.marcas .suave{font-size:14px}
-.fim h3{font-size:16px;font-weight:400;color:var(--suave);margin:0 0 6px}.fim .marcas+h3{margin-top:26px}
-@media(max-width:800px){.fim{grid-template-columns:minmax(0,1fr)}.marcas{columns:2}}
+/* citações, projetos e clientes */
+.fim{padding-bottom:clamp(64px,8vw,120px)}.fim h2{margin-bottom:20px}
+.fim p{font-size:clamp(21px,2.5vw,36px);line-height:1.32;letter-spacing:-.018em}.fim p>*{white-space:nowrap}.fim a{text-decoration-color:var(--rosa-tinta)}
+@media(max-width:560px){.fim p>*{white-space:normal}}
 .feixe i{display:block;height:8px}
 </style>
 
@@ -167,7 +150,8 @@ h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spa
 const D=window.DADOS, $=s=>document.querySelector(s);
 let L=0;
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const t=v=>v==null?'':e(Array.isArray(v)?v[L]:v), u=(a,b)=>L?b:a, m=(a,f)=>a.map(f).join('');
+const t=v=>v==null?'':e(Array.isArray(v)?v[L]:v), u=(a,b)=>L?b:a, m=(a,f)=>a.map((x,i)=>f(x,i)).join('');
+const z=v=>t(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
 const link=c=>`<li><a href="${e(c[1])}"${/^http/.test(c[1])?' target="_blank" rel="noopener"':''}>${e(c[0])}</a></li>`;
 
 /* louro: dois ramos de folhas ao longo de um arco, com pequenas irregularidades de carimbo */
@@ -190,19 +174,12 @@ function louro(){
 }
 const circulo='<svg class="mao" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M92 5C62-1 14 1 5 16s30 23 62 21 52-13 47-24S70 1 30 6"/></svg>';
 
-/* molduras riscadas: três traços diferentes, que se alternam */
-const riscos=['M4 4C24 1 40 3 60 2C76 1 88 4 97 3C99 24 97 48 98 70C98 82 99 92 97 97C70 99 46 97 30 98C18 98 8 97 3 98C1 76 4 52 2 30C2 20 3 10 4 3',
- 'M2 6C20 3 44 5 66 3C80 2 92 3 98 2C97 22 99 40 97 62C97 78 98 88 98 98C78 96 58 99 36 97C22 97 10 99 2 97C4 74 1 50 3 28C3 18 1 12 3 2',
- 'M3 2C26 4 48 1 70 3C84 4 92 2 99 4C98 28 96 46 98 68C99 82 97 90 98 96C72 98 50 96 28 98C16 99 8 97 2 98C3 78 1 60 3 40C4 22 2 12 2 5'];
-const moldura=i=>`<svg class="mao" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${riscos[i%3]}"/></svg>`;
-
 function monta(){
   document.documentElement.lang=L?'en':'pt-BR';
-  $('#bt-pt').setAttribute('aria-pressed',!L);$('#bt-en').setAttribute('aria-pressed',!!L);
   $('#pagina').innerHTML=`
 <section class="abre">
   <div class="col">
-    <div><h2>${u('Identidade','Identity')}</h2><dl>${m(D.identidade,i=>`<div><dt>${t(i[0])}</dt><dd>${t(i[1])}</dd></div>`)}</dl></div>
+    <ul>${m(D.identidade,i=>`<li>${t(i)}</li>`)}</ul>
     <div><h2>${u('Contato','Contact')}</h2><ul>${m(D.contatos,link)}</ul></div>
   </div>
   <figure class="retrato"><img src="${e(D.foto.arquivo)}" alt="${u('Retrato de Mateus Oazem','Portrait of Mateus Oazem')}" width="1100" height="1420">
@@ -210,50 +187,51 @@ function monta(){
     <svg class="seta d mao" viewBox="0 0 100 40" aria-hidden="true"><path d="M3 36C24 12 58 3 95 10M95 10L80 3M95 10L82 21"/></svg>
     <figcaption>${u('Foto','Photo')}: ${e(D.foto.credito)}</figcaption></figure>
   <div class="col dir">
+    <div class="lingua" role="group" aria-label="Idioma / Language">${m(['PT','EN'],(x,i)=>`<button type="button" data-l="${i}" aria-pressed="${L===i}">${x}<svg class="mao" viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M30 5C20 1 6 3 4 13s10 14 20 12 15-10 10-17S16 2 9 7"/></svg></button>`)}</div>
     <div><h2>${u('Prática','Practice')}</h2><ul>${m(D.praticas,p=>`<li>${t(p)}</li>`)}</ul></div>
     <div><h2>${u('Idiomas','Languages')}</h2><ul>${m(D.idiomas,i=>`<li>${t(i[0])}, <span class="suave">${t(i[1])}</span></li>`)}</ul></div>
   </div>
 </section>
 <header class="nome"><h1>${e(D.nome)}</h1><span class="alt">${t(D.titulo)}</span></header>
-<section class="sec bio"><p>${t(D.bio[0])}</p><div>${m(D.bio.slice(1),p=>`<p>${t(p)}</p>`)}</div></section>
+<section class="sec bio"><p>${z(D.bio[0])}</p><div>${m(D.bio.slice(1),p=>`<p>${z(p)}</p>`)}</div></section>
 <p class="eco"><b aria-hidden="true">${t(D.bioFecho)}</b><span>${t(D.bioFecho)}</span></p>
 
-<section class="sec"><h2>${u('Prêmios','Awards')}</h2>
-  <div class="louros">${m(D.louros,o=>`<div><div class="louro">${louro()}<strong>${o.n}</strong></div><h3>${t(o.nome)}</h3><p class="alt">${t(o.resumo)}</p><ul>${m(o.itens,i=>`<li><span>${t(i[0])}</span><span class="${/^(ouro|gold)$/.test(t(i[1]))?'ouro':''}">${t(i[1])}${i[2]?', '+i[2]:''}</span></li>`)}</ul></div>`)}</div>
+<section class="sec premios" aria-label="${u('Prêmios','Awards')}">
+  <div class="louros">${m(D.louros,o=>`<div><div class="louro">${louro()}<strong>${o.n}</strong></div><h3>${t(o.nome)}</h3><ul>${m(o.itens,i=>`<li><b>${t(i[0])}</b><span class="suave">${t(i[1])}</span>${i[2]?`<span>${t(i[2])}</span>`:''}</li>`)}</ul></div>`)}</div>
 </section>
-<section class="sec duas"><h2>${u('Vínculos','Affiliations')}</h2><ul class="linhas dois">${m(D.vinculos,v=>`<li><span>${t(v[0])}</span><span class="suave">${t(v[1])}</span></li>`)}</ul></section>
+<section class="sec duas"><h2>${u('Vínculos','Affiliations')}</h2><ul class="linhas dois">${m(D.vinculos,v=>`<li><b>${t(v[0])}</b><span class="suave">${t(v[1])}</span></li>`)}</ul></section>
 <section class="sec duas"><h2>${u('Formações e cursos','Education and courses')}</h2><div>
-  <div class="bloco"><ul class="linhas">${m(D.formacoes,f=>`<li><span class="cod">${t(f[0])}</span><span>${t(f[1])}</span><span class="suave">${t(f[2])}</span></li>`)}</ul></div>
-  <div class="bloco"><h3>${u('Cursos','Courses')}</h3><ul class="curtos">${m(D.cursos,c=>`<li><span class="cod">${c[0]}</span><span>${t(c[1])}<span class="suave">${t(c[2])}</span></span></li>`)}</ul></div>
-  <div class="bloco"><h3>${u('Aulas ministradas','Teaching')}</h3><ul class="linhas dois">${m(D.aulas,a=>`<li><span>${t(a[1])}</span><span class="suave">${t(a[0])}</span></li>`)}</ul></div>
+  <div class="bloco"><ul class="linhas">${m(D.formacoes,f=>`<li><span class="cod">${t(f[0])}</span><b>${t(f[1])}</b><span class="suave">${z(f[2])}</span></li>`)}</ul></div>
+  <div class="bloco"><h3>${u('Cursos selecionados','Selected courses')}</h3><ul class="curtos">${m(D.cursos,c=>`<li><span class="cod">${c[0]}</span><span>${t(c[1])}<span class="suave">${t(c[2])}</span></span></li>`)}</ul></div>
+  <div class="bloco"><h3>${u('Aulas ministradas','Teaching')}</h3><ul class="linhas dois">${m(D.aulas,a=>`<li><b>${t(a[1])}</b><span class="suave">${t(a[0])}</span></li>`)}</ul></div>
 </div></section>
 
-<section class="labs"><h2>${u('Hubs, áreas de inovação e laboratórios criados','Hubs, innovation areas and labs created')}</h2>
+<section class="labs"><h2>${u('Redesenhando organizações','Redesigning organizations')}</h2><p class="alt">${u('Hubs, áreas de inovação e laboratórios criados','Hubs, innovation areas and labs created')}</p>
   <ul>${m(D.labs,l=>`<li><span class="cod">${t(l[0])}</span><b>${t(l[1])}</b><span class="alt">${t(l[2])}</span><span>${t(l[3])}</span></li>`)}</ul></section>
 <div class="passa" aria-hidden="true"></div>
 <section class="sec traj"><h2>${u('Trajetória','Career')}</h2>${m(D.trajetoria,j=>{const x=t(j.texto),k=x.indexOf('. ')+1;return `<article>
   <div class="quando cod">${e(j.de)}${j.de.endsWith('–')?u('hoje','today'):''}${j.lab?circulo+`<em>${t(j.lab)}</em>`:''}</div>
   <div><h3>${e(j.empresa)}</h3><p>${t(j.cargo)}<br><span class="suave">${t(j.onde)}</span></p></div>
   <p class="texto"><b>${x.slice(0,k)}</b>${x.slice(k+1)}</p>
-  <ul class="proj${j.projetos.length>6?' muitos':''}">${m(j.projetos,p=>`<li>${t(p[0])}${p[1]?`<span class="suave">${t(p[1])}</span>`:''}</li>`)}</ul></article>`})}
+  <ul class="proj${j.projetos.length>6?' muitos':''}">${m(j.projetos,p=>`<li><b>${t(p[0])}</b>${p[1]?`<span class="suave">${t(p[1])}</span>`:''}</li>`)}</ul></article>`})}
   <p class="suave">BDA: ${u('Prêmio Brasileiro de Design','Brasil Design Award')}. Lusófonos: Prémios Lusófonos da Criatividade.</p></section>
 
 <section class="sec duas"><h2>${u('Competências','Skills')}</h2><ul class="comp">${m(D.competencias,c=>`<li>${t(c)}</li>`)}</ul></section>
 
-<section class="sec projs"><h2>${u('projetos selecionados:','selected projects:')}</h2>${D.projetos.map((p,i)=>`<article class="ficha">
-  <div class="foto">${p.imagem?`<figure><img loading="lazy" src="${e(p.imagem)}" alt="${t(p.nome)}"></figure>`:`<div class="sigla" aria-hidden="true">${e(p.sigla)}</div>`}${moldura(i)}</div>
-  <dl>${m([[['Projeto','Project'],p.nome],[['Tipo','Type'],p.tipo],[['Ano','Year'],p.ano],[['Feito em','Made at'],p.onde],[['Com','With'],p.com],[['Área','Area'],p.area],[['Prêmio','Award'],p.premio],[['Citado em','Featured in'],p.citado],[['Pergunta','Question'],p.pergunta],[['O que é?','What is it?'],p.descricao]],c=>c[1]?`<dt>${t(c[0]).replace(/([^?])$/,'$1:')}</dt><dd>${t(c[1])}</dd>`:'')}</dl></article>`).join('')}</section>
+<section class="sec projs"><h2>${u('Projetos selecionados','Selected projects')}</h2>${m(D.projetos,(p,i)=>`<article class="folha">
+  <header><span>${u('Projeto','Project')} ${i+1} ${u('de','of')} ${D.projetos.length}</span><span><span style="padding:0;border:0">${u('Ano','Year')}: ${e(p.ano)}</span></span></header>
+  <div class="colada">${p.selo?`<span class="selo">${t(p.selo)}${circulo}</span>`:''}<figure>${p.imagem?`<img loading="lazy" src="${e(p.imagem)}" alt="${t(p.nome)}">`:`<div class="sigla" aria-hidden="true">${e(p.sigla)}</div>`}</figure></div>
+  <div class="dados"><div><h3${/\(/.test(t(p.nome))?' style="text-transform:none"':''}>${t(p.nome)}</h3><p>${t(p.tipo)}</p></div>
+  <div class="campos">${m([[u('Feito em','Made at'),p.onde],[u('Área','Area'),p.area],[u('Prêmio','Award'),p.premio],[u('Citado em','Featured in'),p.citado],[u('Com','With'),p.com]].filter(c=>c[1]),c=>`<div><span class="rot">${c[0]}:</span><span class="alt">${t(c[1])}</span></div>`)}</div>
+  <div class="texto2">${p.pergunta?`<span class="rot">${u('Pergunta','Question')}</span><p class="perg">${t(p.pergunta)}</p>`:''}<span class="rot">${u('Sobre o projeto','About the project')}</span><p>${t(p.descricao)}</p></div></div></article>`)}</section>
 
 <section class="contato"><h2>${u('Contato','Contact')}</h2><ul>${m(D.contatos,link)}</ul></section>
-<section class="sec fim">
-  <div class="cit"><h2>${u('Citações','Press and events')}</h2><ul>${m(D.citacoes,c=>`<li><a href="${e(c[3])}" target="_blank" rel="noopener"><span><b>${e(c[0])}</b><span class="suave">${t(c[2])}</span></span><span class="cod">${c[1]}</span></a></li>`)}</ul></div>
-  <div><h2>${u('Marcas','Brands')}</h2><h3>${u('Diretas','Direct')}</h3><ul class="marcas">${m(D.marcasDiretas,x=>`<li>${e(x)}</li>`)}</ul>
-  <h3>${u('Em parceria','In partnership')}</h3><ul class="marcas">${m(D.marcasParceria,x=>`<li>${e(x[0])} <span class="suave">via ${e(x[1])}</span></li>`)}</ul></div>
-</section>
+<section class="sec fim"><h2>${u('Citações, projetos e clientes','Press, projects and clients')}</h2>
+  <p>${[...D.citacoes.map(c=>`<a href="${e(c[1])}" target="_blank" rel="noopener">${e(c[0])}</a>`),...D.marcas.map(x=>`<span>${e(x)}</span>`)].join(' · ')}</p></section>
 <div class="feixe" aria-hidden="true">${m(['rosa-vivo','ouro-vivo','turquesa-vivo','violeta-vivo','cobalto-vivo'],c=>`<i style="background:var(--${c})"></i>`)}</div>`;
 }
 const troca=n=>{L=n;try{localStorage.setItem('mo-lingua',n)}catch(_){}monta()};
-$('#bt-pt').addEventListener('click',()=>troca(0));$('#bt-en').addEventListener('click',()=>troca(1));
+$('#pagina').addEventListener('click',v=>{const b=v.target.closest('[data-l]');if(b){troca(+b.dataset.l);$(`[data-l="${L}"]`).focus({preventScroll:true})}});
 try{L=+localStorage.getItem('mo-lingua')||0}catch(_){}
 if(location.hash==='#en')L=1;if(location.hash==='#pt')L=0;
 monta();

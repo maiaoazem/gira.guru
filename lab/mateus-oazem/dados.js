@@ -1,15 +1,14 @@
 /* Conteúdo da página /lab/mateus-oazem. Fonte: planilha "Maia Oazem · base de perfil".
-   Para atualizar: mude só os textos entre aspas. Quando há dois, o primeiro é português e o segundo é inglês. */
+   Para atualizar: mude só os textos entre aspas. Quando há dois, o primeiro é português e o segundo é inglês.
+   **assim** fica em negrito e *assim* fica em itálico. */
 window.DADOS = {
   nome: "Mateus Oazem",
   titulo: ["artista temporal", "time artist"],
   foto: { arquivo: "img/mateus-oazem.jpg", credito: "Naira Mattia / Estúdio Praxe" },
 
   identidade: [
-    [["Nome completo", "Full name"], "Mateus Oazem Maia Rosselli"],
-    [["Nome artístico", "Artistic name"], "Maia Oazem"],
-    [["Nascimento", "Born"], ["1990, São Paulo", "1990, São Paulo"]],
-    [["Base", "Based in"], ["São Paulo, SP, Brasil", "São Paulo, SP, Brazil"]]
+    ["1990, São Paulo", "1990, São Paulo"],
+    ["São Paulo, SP, Brasil", "São Paulo, SP, Brazil"]
   ],
   contatos: [
     ["mateus@gira.guru", "mailto:mateus@gira.guru"],
@@ -21,30 +20,38 @@ window.DADOS = {
   praticas: [["Pesquisa cultural", "Cultural research"], ["Elaboração de futuros", "Futures design"], ["Estratégia criativa", "Creative strategy"]],
   idiomas: [
     [["Português", "Portuguese"], ["nativo", "native"]],
-    [["Inglês", "English"], ["nativo ou bilíngue", "native or bilingual"]],
+    [["Inglês", "English"], ["bilíngue", "bilingual"]],
     [["Espanhol", "Spanish"], ["profissional limitado", "limited working"]]
   ],
 
   bio: [
-    ["Mateus Oazem é um artista temporal nascido e radicado em São Paulo. Sua prática atravessa pesquisa cultural, elaboração de futuros e estratégia criativa, tomando forma na ficção científica, no design especulativo e na transformação de organizações.",
-     "Mateus Oazem is a time artist born and based in São Paulo. His practice spans cultural research, futures design and creative strategy, taking shape in science fiction, speculative design and the transformation of organizations."],
+    ["Sua prática atravessa pesquisa cultural, elaboração de futuros e estratégia criativa, tomando forma na ficção científica, no design especulativo e na transformação de organizações.",
+     "His practice spans cultural research, futures design and creative strategy, taking shape in science fiction, speculative design and the transformation of organizations."],
     ["Nascido em 1990, pertence a uma geração que cresceu entrando e saindo da internet até a chegada do mobile. Hoje, investiga, a partir dessa experiência, o que nos acontece no pós-IA.",
      "Born in 1990, he belongs to a generation that grew up logging on and off the internet until mobile arrived. Today, from that experience, he investigates what happens to us in the post-AI era."],
-    ["Passou quinze anos construindo outras coisas possíveis por dentro de empresas como Oracle, Salesforce, Google e Capgemini, enquanto mantinha sua prática experimental na gira., laboratório que inaugura, em 2027, sua segunda década como laborateliê.",
-     "He spent fifteen years building other possible things inside companies such as Oracle, Salesforce, Google and Capgemini, while keeping his experimental practice at gira., a lab that in 2027 opens its second decade as laborateliê."]
+    ["Passou quinze anos construindo outras coisas possíveis por dentro de empresas como **Oracle**, **Salesforce**, **Google** e **Capgemini**, enquanto mantinha sua prática experimental na **gira.**, laboratório que inaugura, em 2027, sua segunda década como laborateliê.",
+     "He spent fifteen years building other possible things inside companies such as **Oracle**, **Salesforce**, **Google** and **Capgemini**, while keeping his experimental practice at **gira.**, a lab that in 2027 opens its second decade as laborateliê."]
   ],
   bioFecho: ["É conhecido por usar a ficção para orientar estratégias e por construir estratégias a partir do que até então parecia ficção.",
              "He is known for using fiction to guide strategy, and for building strategy from what, until then, looked like fiction."],
 
+  /* itens: nome, categoria, resultado */
   louros: [
-    { n: 7, nome: ["Prêmios Brasileiros de Design", "Brasil Design Awards"], resumo: ["1 ouro, 1 prata, 5 bronzes", "1 gold, 1 silver, 5 bronze"], itens: [
-      ["PFI", ["ouro", "gold"], 2026], ["Polícia Temporal", "bronze", 2026], ["spec(S)", "bronze", 2023], ["Future Stories Deck", ["prata", "silver"], 2020],
-      [["Contrate Uma Mãe", "Hire a Mother"], "bronze", 2018], [["Ingresso Social", "Social Entry"], "bronze", 2018], [["Saulo e a Saia", "Saulo and the Skirt"], "bronze", 2018] ] },
-    { n: 3, nome: ["Prémios Lusófonos da Criatividade", "Prémios Lusófonos da Criatividade"], resumo: ["1 ouro, 1 bronze, 1 shortlist", "1 gold, 1 bronze, 1 shortlist"], itens: [
-      ["Design f(R)iction", ["ouro", "gold"], 2025], [["Pensamentos Recorrentes", "Recurring Thoughts"], "bronze", 2019], [["doCoringa", "Joker’s Writing Deck"], "shortlist", 2017] ] },
-    { n: 6, nome: ["países com roteiros selecionados", "countries with selected screenplays"], resumo: ["Onírico, Me Chame pelo Meu Nome, Você falou Cancelamento? e Rolina", "Oneiric, Call Me by My Name, Did You Say Cancel? and Rolina"], itens: [
+    { n: 7, nome: ["Prêmios Brasileiros de Design", "Brasil Design Awards"], itens: [
+      ["PFI", ["Design de Futuros", "Future Design"], ["ouro, 2026", "gold, 2026"]],
+      ["Polícia Temporal", ["Design de Futuros", "Future Design"], "bronze, 2026"],
+      ["spec(S)", ["Design de Futuros", "Future Design"], "bronze, 2023"],
+      ["Future Stories Deck", ["Design de Serviços", "Service Design"], ["prata, 2020", "silver, 2020"]],
+      [["Contrate Uma Mãe", "Hire a Mother"], ["Design de Serviços", "Service Design"], "bronze, 2018"],
+      [["Ingresso Social", "Social Entry"], ["Design de Impacto Social", "Social Impact Design"], "bronze, 2018"],
+      [["Saulo e a Saia", "Saulo and the Skirt"], ["Design Editorial", "Editorial Design"], "bronze, 2018"] ] },
+    { n: 3, nome: ["Prémios Lusófonos da Criatividade", "Prémios Lusófonos da Criatividade"], itens: [
+      ["Design f(R)iction", ["Design Experimental", "Experimental Design"], ["ouro, 2025", "gold, 2025"]],
+      [["Pensamentos Recorrentes", "Recurring Thoughts"], ["Conteúdo para web", "Web Content"], "bronze, 2019"],
+      [["doCoringa", "Joker’s Writing Deck"], ["Design de Produto", "Product Design"], "shortlist, 2017"] ] },
+    { n: 6, nome: ["Países com roteiros selecionados", "Countries with selected screenplays"], itens: [
       [["Brasil", "Brazil"], "FRAPA"], [["Canadá", "Canada"], "DIVERSITY Film Festival"],
-      [["Estados Unidos", "United States"], "Hyperwave, Independent Shorts Awards, Indie Short Fest, Independent Talents"],
+      [["Estados Unidos", "United States"], "Hyperwave, Independent Shorts, Indie Short Fest, Independent Talents"],
       [["Índia", "India"], "Calcutta International Cult, Golden Fox"], [["Itália", "Italy"], "Rome Prisma"], [["Japão", "Japan"], "Genre Celebration Festival"] ] }
   ],
   vinculos: [
@@ -54,8 +61,8 @@ window.DADOS = {
   ],
 
   formacoes: [
-    ["2026–2027", ["MBA em Transformação Digital", "MBA in Digital Transformation"], ["USP, em curso", "USP, in progress"]],
-    ["2026–2027", ["Pós em Psicanálise: Teoria e Clínica", "Postgraduate, Psychoanalysis: Theory and Clinical Practice"], ["FAAP, em curso", "FAAP, in progress"]],
+    ["2026–2027", ["MBA em Transformação Digital", "MBA in Digital Transformation"], ["USP, *em curso*", "USP, *in progress*"]],
+    ["2026–2027", ["Pós em Psicanálise: Teoria e Clínica", "Postgraduate, Psychoanalysis: Theory and Clinical Practice"], ["FAAP, *em curso*", "FAAP, *in progress*"]],
     ["2025–2026", ["Pós em Futures Thinking, dupla graduação", "Postgraduate, Futures Thinking, double degree"], "PUC-PR + PUC-Campinas"],
     ["2012–2014", ["Pós em Design Estratégico e Inovação", "Postgraduate, Strategic Design and Innovation"], "IED"],
     ["2008–2011", ["Comunicação Social (Publicidade e Propaganda)", "Social Communication (Advertising)"], "Belas Artes"],
@@ -78,7 +85,7 @@ window.DADOS = {
   ],
   aulas: [
     ["ESPM", ["Futuros e IA aplicada", "Futures and applied AI"]],
-    ["ABRADI", ["Cenários Futuros com Inteligência Artificial, 2025", "Future Scenarios with Artificial Intelligence, 2025"]]
+    ["ABRADI", ["Cenários Futuros com Inteligência Artificial", "Future Scenarios with Artificial Intelligence"]]
   ],
 
   labs: [
@@ -160,12 +167,12 @@ window.DADOS = {
 
   /* fichas: sem "imagem", aparece um cartão de cor com as letras de "sigla". Campo vazio ou ausente não aparece. */
   projetos: [
-    { nome: ["PFI: Potencial Financeiro de Inovação", "PFI: Innovation Financial Potential"], sigla: "PFI", tipo: ["método de inovação", "innovation method"], ano: "2026", onde: "gira.", com: "Verônica Merege", area: ["Brasil", "Brazil"],
-      premio: ["Prêmio Brasileiro de Design 2026, ouro", "Brasil Design Award 2026, gold"],
+    { nome: ["Potencial Financeiro de Inovação", "Innovation Financial Potential"], sigla: "PFI", tipo: ["método de inovação", "innovation method"], ano: "2026", onde: "gira.", com: "Verônica Merege", area: ["Brasil", "Brazil"],
+      selo: ["ouro", "gold"], premio: ["Prêmio Brasileiro de Design, 2026", "Brasil Design Award, 2026"],
       descricao: ["Um sistema que traduz hipóteses nascidas na exploração de futuros em decisões de investimento com linguagem financeira: quanto custa reduzir as incertezas e quanto valor cada teste libera. Os MVPs deixam de ser produtos mínimos e passam a ser Minimum Valuable Proofs.",
                   "A system that turns hypotheses born in futures exploration into investment decisions in financial language: how much it costs to reduce their uncertainties, and how much value each test releases. MVPs stop being minimum products and become Minimum Valuable Proofs."] },
     { nome: "Papillon", imagem: "img/papillon.jpg", tipo: ["narrativas de futuro", "future narratives"], ano: "2024–2026", onde: "Capgemini", area: ["América Latina", "Latin America"],
-      premio: ["Capgemini Transformer Award 2024, trimestral e anual", "Capgemini Transformer Award 2024, quarterly and year-end"],
+      selo: ["duas vezes", "two times"], premio: "Capgemini Transformer Award, 2024",
       pergunta: ["Como podemos redesenhar uma consultoria de tecnologia para a era pós-IA?", "How might we reshape a technology consultancy for the post-AI era?"],
       descricao: ["Uma transformação de vendas orientada a futuros e apoiada por IA, com uma visão de modelo de negócio de Horizonte 3 para a Capgemini. O trabalho reposicionou as vendas estratégicas em torno de futuros desejáveis e ajudou a liderança a imaginar a reinvenção da organização no longo prazo.",
                   "An AI-powered, future-oriented sales transformation with a Horizon 3 business-model vision for Capgemini. The work repositioned strategic sales around desirable futures and helped executive leadership envision the organization's long-term reinvention."] },
@@ -175,7 +182,7 @@ window.DADOS = {
       descricao: ["Uma plataforma que usa design especulativo, foresight de indústria e storytelling estratégico para imaginar o futuro pós-IA dos serviços financeiros. Tecnologias emergentes e mudanças sociais viram artefatos do futuro, mais fáceis de ver, discutir, questionar e realizar.",
                   "A platform using speculative design, industry foresight and strategic storytelling to imagine the post-AI future of financial services. Emerging technologies and social shifts become future artifacts, easier to see, discuss, challenge and act upon."] },
     { nome: "Design f(R)iction", imagem: "img/friction.jpg", tipo: ["metodologia de design fiction", "design fiction methodology"], ano: "2025", onde: "gira.", area: ["Brasil", "Brazil"],
-      premio: ["Prémios Lusófonos da Criatividade 2025, ouro", "Prémios Lusófonos da Criatividade 2025, gold"],
+      selo: ["ouro", "gold"], premio: ["Prémios Lusófonos da Criatividade, 2025", "Prémios Lusófonos da Criatividade, 2025"],
       pergunta: ["Como processos de foresight podem começar pela intuição e pela imaginação, e não pelos dados?", "How might foresight processes begin with intuition and imagination rather than data?"],
       descricao: ["Um foresight invertido, que começa pela ficção escrita pelos participantes e volta até o presente. Trata os mundos imaginados como evidência de desejos, medos e suposições, e transforma narrativas em sinais a investigar e hipóteses a questionar.",
                   "Inverted foresight that begins with participant-authored fiction and works backward to the present. It treats imagined worlds as evidence of desires, fears and assumptions, and turns narratives into signals to investigate and hypotheses to challenge."] },
@@ -184,24 +191,19 @@ window.DADOS = {
       descricao: ["Uma plataforma de narrativa executiva que traduziu as capacidades da IA generativa em relevância de negócio para lideranças latino-americanas. Em vez de demonstrações técnicas, conectou a tecnologia a pressões de mercado, transformação de indústrias e novas propostas de valor.",
                   "An executive narrative platform that translated generative AI capabilities into business relevance for Latin American leaders. Rather than technical demonstrations, it connected the technology to market pressures, industry transformation and new value propositions."] },
     { nome: "spec(S)", imagem: "img/specs.jpg", tipo: ["interação humano-máquina", "human-machine interaction"], ano: "2023", onde: "gira.", com: "Agustín Lasso", area: ["América Latina", "Latin America"],
-      premio: ["Prêmio Brasileiro de Design 2023, bronze", "Brasil Design Award 2023, bronze"],
+      selo: "bronze", premio: ["Prêmio Brasileiro de Design, 2023", "Brasil Design Award, 2023"],
       pergunta: ["Como avaliar a capacidade da IA de ler sinais, extrapolar tendências e construir cenários de futuro?", "How do we evaluate AI's capacity to read signals, extrapolate trends and build future scenarios?"],
       descricao: ["Um framework de colaboração criativa e estratégica com IA generativa, da construção de prompts à geração de cenários e à avaliação crítica do que a máquina produz. A responsabilidade pelo julgamento e pelo sentido continua humana.",
                   "A framework for creative and strategic collaboration with generative AI, from prompt construction to scenario generation and critical evaluation of what the machine produces. Responsibility for judgment and meaning remains human."] }
   ],
 
   citacoes: [
-    ["Veja", 2025, ["Futuros Pós-IA", "Post-AI Futures"], "https://veja.abril.com.br/coluna/planeta-ia/nove-tendencias-de-ia-e-tecnologia-para-2026/"],
-    ["ABRADI", 2025, ["Curso de cenários futuros com IA", "Course on future scenarios with AI"], "https://abradi.com.br/agenda/curso-abradi-cenarios-futuros-com-inteligencia-artificial-ia-powered-foresight/"],
-    ["CNBC", 2025, ["Futuros Presentes", "Futures of Finance"], "https://www.youtube.com/watch?v=MitEfv5J088"],
-    ["FEBRABAN Tech", 2025, ["Futuros Presentes", "Futures of Finance"], "https://www.capgemini.com/br-pt/conheca-nosso-tunel-temporal-uma-experiencia-capgemini-no-febraban-tech-2025/"],
-    ["Época Negócios", 2025, ["Futuros Presentes", "Futures of Finance"], "https://epocanegocios.globo.com/tecnologia/noticia/2025/06/ia-agentica-automacao-hubs-regenerativos-os-futuros-possiveis-para-os-bancos-segundo-a-capgemini.ghtml"],
-    ["Estadão", 2024, ["Curso de IA para negócios", "AI for business course"], "https://www.estadao.com.br/tecmundo/big-techs/279538-google-agencia-foster-lancam-curso-ia-foco-negocios/"]
+    ["Veja", "https://veja.abril.com.br/coluna/planeta-ia/nove-tendencias-de-ia-e-tecnologia-para-2026/"],
+    ["ABRADI", "https://abradi.com.br/agenda/curso-abradi-cenarios-futuros-com-inteligencia-artificial-ia-powered-foresight/"],
+    ["CNBC", "https://www.youtube.com/watch?v=MitEfv5J088"],
+    ["FEBRABAN Tech", "https://www.capgemini.com/br-pt/conheca-nosso-tunel-temporal-uma-experiencia-capgemini-no-febraban-tech-2025/"],
+    ["Época Negócios", "https://epocanegocios.globo.com/tecnologia/noticia/2025/06/ia-agentica-automacao-hubs-regenerativos-os-futuros-possiveis-para-os-bancos-segundo-a-capgemini.ghtml"],
+    ["Estadão", "https://www.estadao.com.br/tecmundo/big-techs/279538-google-agencia-foster-lancam-curso-ia-foco-negocios/"]
   ],
-  marcasDiretas: ["Capgemini", "Claro", "Fundación Telefónica", "Google Cloud", "Oracle", "Salesforce", "WPP"],
-  marcasParceria: [
-    ["Americanas", "Google"], ["ANBIMA", "gira."], ["ArcelorMittal", "gira."], ["Banco de Chile", "Oracle"], ["Bayer", "Foster"], ["Bradesco", "Capgemini"], ["Coca-Cola", "Foster"], ["Colgate", "Foster"], ["Disney", "gira."],
-    ["Falabella", "Oracle, Google"], ["FEMSA", "Google, Capgemini"], ["Goodyear", "Foster"], ["Google News", "gira."], ["Hospital Albert Einstein", "Google"], ["Itaú", "TeamWorker"], ["Magazine Luiza", "Google"], ["Mercado Livre", "Google"],
-    ["Merial", "Foster"], ["Metrô de São Paulo", "Foster"], ["Nubank", "gira."], ["Santander", "Capgemini"], ["Sicredi", "Capgemini"], ["Sky", "gira."], ["The Body Shop (Natura &Co)", "Salesforce"], ["TIM", "Oracle"], ["Unilever", "Salesforce"], ["Vale", "Capgemini"], ["YouTube", "Google"]
-  ]
+  marcas: ["Americanas", "ANBIMA", "ArcelorMittal", "Banco de Chile", "Bayer", "Bradesco", "Capgemini", "Claro", "Coca-Cola", "Colgate", "Disney", "Falabella", "FEMSA", "Fundación Telefónica", "Goodyear", "Google Cloud", "Google News", "Hospital Albert Einstein", "Itaú", "Magazine Luiza", "Mercado Livre", "Merial", "Metrô de São Paulo", "Nubank", "Oracle", "Salesforce", "Santander", "Sicredi", "Sky", "The Body Shop (Natura &Co)", "TIM", "Unilever", "Vale", "WPP", "YouTube"]
 };
