@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mateus Oazem</title>
+<meta name="description" content="Versão mini do perfil de Mateus Oazem, para baixar em PDF, em português e inglês.">
+<!-- Lê os mesmos textos da página principal (../dados.js). Os PDFs são gerados a partir desta página. -->
+<style>
+/* pesos fixos: saem como texto de verdade no PDF */
+@font-face{font-family:"Instrument Sans";src:url(InstrumentSans-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Instrument Sans";src:url(InstrumentSans-Medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Instrument Sans";src:url(InstrumentSans-SemiBold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Cormorant Garamond";src:url(CormorantGaramond-LightItalic.woff2) format("woff2");font-weight:300;font-style:italic}
+@font-face{font-family:"Courier Prime";src:url(../fonts/CourierPrime-Regular.woff2) format("woff2")}
+:root{color-scheme:light;--papel:#fbf8f4;--tinta:#141414;--suave:#5c5852;--mata:#1b211d;--rosa:#ffc4e1;--rosa-vivo:#ff3d9a;--rosa-tinta:#b0105f;--ouro-vivo:#ffc414;--turquesa-vivo:#00d2d3;--violeta-vivo:#a855ff;--violeta-tipo:#6420c8;--cobalto-vivo:#2a3cff;
+--g:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--s:"Cormorant Garamond",Garamond,Georgia,serif;--m:"Courier Prime","Courier New",monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#e7e2d9;color:var(--tinta);font:400 16px/1.4 var(--g);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}a{color:inherit;text-decoration:none}b{font-weight:600}i{font-style:italic}
+/* barra: só na tela */
+.barra{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:826px;margin:0 auto;padding:20px 16px}
+.volta{margin-right:auto;padding:12px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.bt{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:18px;height:48px;padding:0 18px;font:500 15px/1 var(--g);background:var(--f);color:var(--t);transition:color .45s cubic-bezier(.7,0,.2,1)}
+.bt::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--t);transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.7,0,.2,1)}
+.bt:hover,.bt:focus-visible{color:var(--f)}.bt:hover::before,.bt:focus-visible::before{transform:scaleY(1)}
+.bt.pt{--f:var(--mata);--t:var(--ouro-vivo)}.bt.en{--f:var(--rosa);--t:var(--violeta-tipo)}
+.bt svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:square}
+.ver{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 8px;font:500 15px/1 var(--g)}.ver[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+a:focus-visible,.ver:focus-visible{outline:2px solid var(--cobalto-vivo);outline-offset:3px}
+@media(max-width:560px){.bt{flex:1 1 100%;justify-content:space-between}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+/* folhas A4 */
+#folhas{display:flex;flex-direction:column;align-items:center;gap:24px;padding-bottom:48px}
+.a4{position:relative;width:210mm;height:297mm;background:var(--papel);padding:11mm 12mm;overflow:hidden;font-size:8.4pt;line-height:1.36}
+.suave{color:var(--suave)}.cod{font-family:var(--m);font-size:8pt}.alt{font-family:var(--s);font-style:italic}
+.a4 h2{font-size:8.4pt;line-height:1.36;font-weight:500}
+h1{position:relative;z-index:2;font-size:29.9mm;line-height:.8;font-weight:500;letter-spacing:-.055em;white-space:nowrap;margin:6mm 0 0 -1.4mm}
+.topo{display:flex;justify-content:space-between}.topo>:last-child{text-align:right}
+.meio{display:grid;grid-template-columns:1fr 76mm 1fr;gap:0 7mm;align-items:center;margin-top:-7.2mm}
+.meio img{display:block;width:76mm;height:90mm;object-fit:cover;object-position:50% 0}
+.meio>:last-child{text-align:right}.meio h2{margin-bottom:.6mm}
+.titulo{position:relative;z-index:2;text-align:center;font:italic 300 13.5mm/1 var(--s);letter-spacing:-.02em;color:var(--rosa-tinta);margin-top:-6.4mm}
+.louros{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:5mm;text-align:center}
+.louro{position:relative;width:27mm;height:23.2mm;margin:0 auto 1.6mm}.louro svg{width:100%;height:100%;display:block}
+.louro strong{position:absolute;inset:0 0 4%;display:grid;place-items:center;font-size:14mm;line-height:1;font-weight:500;letter-spacing:-.05em}
+.louros h3{font-size:9pt;letter-spacing:-.01em;white-space:nowrap;line-height:1.2;font-weight:600;margin-bottom:1mm}.louros p{text-wrap:balance}
+/* eixo: rótulo à direita, dado à esquerda */
+.eixo{display:grid;grid-template-columns:41mm minmax(0,1fr);gap:0 4mm}.eixo+.eixo{margin-top:4mm}
+.eixo>h2{text-align:right}
+.eixo li{letter-spacing:-.005em;display:grid;grid-template-columns:minmax(0,1fr) 62mm;gap:2mm}
+.baixo{margin-top:7mm}
+.traj{margin:3mm 0 9mm}
+.traj li{display:grid;grid-template-columns:41mm 64mm minmax(0,1fr);gap:4mm;padding-bottom:3.4mm;align-items:baseline}
+.traj .cod{text-align:right}.traj .emp{font-size:14pt;line-height:1.08;font-weight:500;letter-spacing:-.025em;display:block;margin-bottom:.4mm}
+.traj .emp+span{display:block;line-height:1.25}
+.pt{white-space:nowrap}
+.feixe{position:absolute;left:0;right:0;bottom:0}.feixe i{display:block;height:1.1mm}
+.fol{position:absolute;left:12mm;right:12mm;bottom:8.6mm;display:flex;justify-content:space-between}
+@page{size:210mm 297mm;margin:0}
+@media print{body{background:none}.barra{display:none}#folhas{display:block;padding:0;zoom:1!important}.a4{break-after:page;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.a4:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<nav class="barra" id="barra" aria-label="PDF"></nav>
+<main id="folhas"></main>
+<script src="../dados.js"></script>
+<script>
+{
+const D=window.DADOS,$=s=>document.querySelector(s),BASE='https://gira.guru/lab/mateus-oazem/mini/';
+let L=0;
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t=v=>v==null?'':e(Array.isArray(v)?v[L]:v),u=(a,b)=>L?b:a,m=(a,f)=>a.map((x,i)=>f(x,i)).join('');
+const z=v=>t(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
+const pontos=a=>a.map((x,i)=>`<span class="pt">${x}${i<a.length-1?' ·':''}</span>`).join(' ');
+function louro(){let s='';
+  for(const l of [-1,1]){let r='';
+    for(let i=0;i<=26;i++){const a=(80-i*6.05)*Math.PI/180;r+=(i?'L':'M')+(150+l*Math.cos(a)*112).toFixed(1)+' '+(128+Math.sin(a)*108).toFixed(1)}
+    s+=`<path d="${r}" fill="none" stroke="currentColor" stroke-width="2.4"/>`;
+    for(let i=0;i<12;i++){const a=(72-i*12.6)*Math.PI/180,x=150+l*Math.cos(a)*112,y=128+Math.sin(a)*108;
+      for(const d of [-1,1]){const g=Math.atan2(-Math.cos(a)*108,l*Math.sin(a)*112)*180/Math.PI+l*d*34+(i*37%7-3);
+        s+=`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${g.toFixed(1)}) scale(${(1-i*.026).toFixed(2)})" d="M2 0C9-8 21-9 31-1C21 7 9 7 2 0Z" fill="currentColor"/>`}}}
+  return `<svg viewBox="0 0 300 258" aria-hidden="true">${s}</svg>`}
+const seta='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6V72M20 44L50 74L80 44M12 96H88"/></svg>';
+const feixe=`<div class="feixe" aria-hidden="true">${['rosa-vivo','ouro-vivo','turquesa-vivo','violeta-vivo','cobalto-vivo'].map(c=>`<i style="background:var(--${c})"></i>`).join('')}</div>`;
+
+function monta(){
+  document.documentElement.lang=L?'en':'pt-BR';
+  $('#barra').innerHTML=`<a class="volta" href="../index.html">${u('Voltar para a página','Back to the page')}</a>
+    <button type="button" class="ver" data-l="0" aria-pressed="${!L}">PT</button><button type="button" class="ver" data-l="1" aria-pressed="${!!L}">EN</button>
+    <a class="bt pt" href="${BASE}mateus-oazem-pt.pdf" download>Baixar em português ${seta}</a><a class="bt en" href="${BASE}mateus-oazem-en.pdf" download lang="en">Download in English ${seta}</a>`;
+  const cursos=[...new Set(D.cursos.map(c=>t(c[1])))];
+  $('#folhas').innerHTML=`
+<section class="a4">
+  <div class="topo"><p>${m(D.identidade,i=>t(i)+'<br>')}</p><p><a href="https://gira.guru/lab/mateus-oazem/">gira.guru/lab/mateus-oazem</a><br><span class="suave">${u('Foto','Photo')}: ${e(D.foto.credito)}</span></p></div>
+  <h1>${e(D.nome)}</h1>
+  <div class="meio">
+    <div><h2>${u('Contato','Contact')}</h2><ul>${m(D.contatos,c=>`<li><a href="${e(c[1])}">${e(c[0])}</a></li>`)}</ul></div>
+    <img src="retrato.jpg" alt="${u('Retrato de Mateus Oazem','Portrait of Mateus Oazem')}">
+    <div><h2>${u('Prática','Practice')}</h2><p style="margin-bottom:4mm">${m(D.praticas,p=>t(p)+'<br>')}</p><h2>${u('Idiomas','Languages')}</h2><p>${m(D.idiomas,i=>`${t(i[0])}, <span class="suave">${t(i[1])}</span><br>`)}</p></div>
+  </div>
+  <p class="titulo">${t(D.titulo)}</p>
+  <div class="louros">${m(D.louros,o=>`<div><div class="louro">${louro()}<strong>${o.n}</strong></div><h3>${t(o.nome)}</h3><p class="suave">${pontos(o.itens.map(i=>t(i[0])))}</p></div>`)}</div>
+  <div class="baixo">
+    <div class="eixo"><h2>${u('Vínculos','Affiliations')}</h2><ul>${m(D.vinculos,v=>`<li><b>${t(v[0])}</b><span class="suave">${t(v[1])}</span></li>`)}</ul></div>
+    <div class="eixo"><h2>${u('Formações','Education')}</h2><ul>${m(D.formacoes,f=>`<li><b>${t(f[1])}</b><span class="suave">${z(f[2])}</span></li>`)}</ul></div>
+  <div class="eixo"><h2>${u('Competências','Skills')}</h2><p>${pontos(D.competencias.map(c=>t(c)))}</p></div>
+  <div class="eixo" style="margin-top:1.4mm"><h2>${u('Cursos','Courses')}</h2><p>${pontos(cursos)}</p></div>
+  </div>
+  ${feixe}
+</section>
+<section class="a4">
+  <ul class="traj">${m(D.trajetoria,j=>`<li><span class="cod">${e(j.de)}${j.de.endsWith('–')?u('hoje','today'):''}</span><div><span class="emp">${e(j.empresa)}</span><span>${t(j.cargo)}</span><span class="suave">${t(j.onde)}</span></div><p>${pontos(j.projetos.map(p=>t(p[0])))}</p></li>`)}</ul>
+  <div class="eixo"><h2>${u('Projetos e clientes','Projects and clients')}</h2><p>${pontos(D.marcas.map(e))}</p></div>
+  ${feixe}
+</section>`;
+}
+const escala=()=>{$('#folhas').style.zoom=Math.min(1,(document.documentElement.clientWidth-24)/794)};
+const troca=n=>{L=n;try{localStorage.setItem('mo-lingua',n)}catch(_){}monta()};
+document.addEventListener('click',v=>{const b=v.target.closest('[data-l]');if(b){troca(+b.dataset.l);$(`[data-l="${L}"]`).focus({preventScroll:true})}});
+try{L=+localStorage.getItem('mo-lingua')||0}catch(_){}
+if(location.hash==='#en')L=1;if(location.hash==='#pt')L=0;
+monta();escala();addEventListener('resize',escala);
+}
+</script>
+</body>
+</html>

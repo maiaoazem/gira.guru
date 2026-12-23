@@ -39,6 +39,7 @@ b{font-weight:600}
 <style>
 .lingua{display:flex;gap:2px;justify-content:flex-end;margin:-8px -12px 0 0}
 .lingua button{all:unset;box-sizing:border-box;position:relative;padding:10px 13px;cursor:pointer;font:500 14px/1 var(--g)}
+.lingua a{padding:10px 13px;font:500 14px/1 var(--g);text-decoration:none}.lingua a:hover{text-decoration:underline}
 .lingua button:focus-visible{outline:2px solid var(--cobalto-vivo)}
 .lingua svg{position:absolute;inset:0;width:100%;height:100%;opacity:0}.lingua [aria-pressed=true] svg{opacity:1}
 /* abertura */
@@ -55,7 +56,7 @@ b{font-weight:600}
 .nome{padding:clamp(28px,3.4vw,52px) var(--x) 0}
 h1{font-size:clamp(54px,14.1vw,228px);line-height:.84;font-weight:500;letter-spacing:-.055em;margin-left:-.05em}
 .nome .alt{display:block;font-size:clamp(40px,8.6vw,136px);line-height:.95;font-weight:300;letter-spacing:-.02em;text-align:right;color:var(--rosa-tinta)}
-@media(max-width:800px){.abre{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 20px}.retrato{grid-column:1/-1;grid-row:1;width:68%;margin:0 auto}.abre .dir .lingua{margin-bottom:-20px}.abre{font-size:15px}}
+@media(max-width:800px){.abre{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 20px}.retrato{grid-column:1/-1;grid-row:1;width:68%;margin:0 auto}.abre .dir .lingua{margin:-8px -8px -20px}.lingua button,.lingua a{padding:10px 8px}.abre{font-size:15px}}
 @media(max-width:430px){.abre{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);font-size:14px;gap:32px 14px}}
 /* bio */
 .bio{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px clamp(32px,7vw,120px)}
@@ -187,7 +188,7 @@ function monta(){
     <svg class="seta d mao" viewBox="0 0 100 40" aria-hidden="true"><path d="M3 36C24 12 58 3 95 10M95 10L80 3M95 10L82 21"/></svg>
     <figcaption>${u('Foto','Photo')}: ${e(D.foto.credito)}</figcaption></figure>
   <div class="col dir">
-    <div class="lingua" role="group" aria-label="Idioma / Language">${m(['PT','EN'],(x,i)=>`<button type="button" data-l="${i}" aria-pressed="${L===i}">${x}<svg class="mao" viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M30 5C20 1 6 3 4 13s10 14 20 12 15-10 10-17S16 2 9 7"/></svg></button>`)}</div>
+    <div class="lingua" role="group" aria-label="Idioma / Language">${m(['PT','EN'],(x,i)=>`<button type="button" data-l="${i}" aria-pressed="${L===i}">${x}<svg class="mao" viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M30 5C20 1 6 3 4 13s10 14 20 12 15-10 10-17S16 2 9 7"/></svg></button>`)}<a href="mini/index.html">[PDF]</a></div>
     <div><h2>${u('Prática','Practice')}</h2><ul>${m(D.praticas,p=>`<li>${t(p)}</li>`)}</ul></div>
     <div><h2>${u('Idiomas','Languages')}</h2><ul>${m(D.idiomas,i=>`<li>${t(i[0])}, <span class="suave">${t(i[1])}</span></li>`)}</ul></div>
   </div>
