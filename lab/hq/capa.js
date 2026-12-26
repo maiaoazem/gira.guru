@@ -13,8 +13,8 @@ const dados=n=>FONTES.find(f=>f[0]===n)||FONTES[0],peso=n=>n==='Instrument Sans'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),r1=n=>Math.round(n*10)/10;
 const c2=document.createElement('canvas').getContext('2d');
 const mede=(t,f,px)=>{c2.font=`${peso(f)} 200px "${f}"`;const m=c2.measureText(t),k=px/200;return{w:m.width*k,a:m.actualBoundingBoxAscent*k,d:m.actualBoundingBoxDescent*k}};
-const NOMES={titulo:'Título',creditos:'Nomes',edicao:'Edição',preco:'Preço',logo:'Logo',texto:'Texto'};
-const item=(t,o={})=>({id:Math.random().toString(36).slice(2,10).padEnd(8,'a'),t,on:true,canto:1,pos:null,fonte:'Oswald',tam:7,cor:'#ffffff',alto:true,giro:0,incl:0,cont:'',contw:1,somb:'',sombd:2,fundo:'',faixa:false,cargo:false,lado:false,nome:false,tx:'',folga:3,linhas:[],...o});
+const NOMES={titulo:'Título',subtitulo:'Subtítulo',creditos:'Nomes',edicao:'Edição',preco:'Preço',logo:'Logo',texto:'Texto'};
+const item=(t,o={})=>({id:Math.random().toString(36).slice(2,10).padEnd(8,'a'),t,on:true,canto:1,pos:null,fonte:'Oswald',tam:7,cor:'#ffffff',alto:true,giro:0,incl:0,cont:'',contw:1,somb:'',sombd:2,fundo:'',faixa:false,cargo:false,lado:false,nome:false,tx:'',antes:false,folga:3,linhas:[],...o});
 // ---- título: as palavras vêm dos Ajustes; aqui só se guarda onde quebra e como é cada linha ----
 const palavras=o=>(o.titulo||'').split(/\s+/).filter(Boolean),LIGA=new Set('e o a os as de da do das dos em no na um uma ao à the of and to in vai'.split(' '));
 function quebra(o){const g=[];let n=0;for(const p of palavras(o)){n++;if(!LIGA.has(p.toLowerCase())){g.push(n);n=0}}if(n)g.length?g[g.length-1]+=n:g.push(n);while(g.length>4){let k=0;for(let i=1;i<g.length-1;i++)if(g[i]+g[i+1]<g[k]+g[k+1])k=i;g.splice(k,2,g[k]+g[k+1])}return g}
@@ -24,9 +24,13 @@ const caixaAlta=(t,it)=>it.alto?t.toLocaleUpperCase('pt-BR'):t;
 const enche=(tx,fonte,max=60,larg=W-2*M)=>Math.max(6,Math.min(max,r1(larg/mede(tx,fonte,10).w)));
 const equipe=o=>(o.equipe||[]).length?o.equipe:(o.autoria||'').split(/\s*[,;]\s*/).filter(Boolean).map(nome=>({nome,cargo:''}));
 // ---- cada item vira uma lista de trechos {tx,x,y,px,fonte,cor} dentro de uma caixa w x h ----
-function monta(it,o,larg){const col=it.canto%3,al=(w,L)=>col===0?0:col===1?(L-w)/2:L-w;let T=[],w=0,h=0;
+function monta(it,o,larg,canto=it.canto){const col=canto%3,al=(w,L)=>col===0?0:col===1?(L-w)/2:L-w;let T=[],w=0,h=0;
   const pilha=l=>{const m=l.map(x=>({...x,...mede(x.tx,x.fonte,x.px)}));w=Math.max(0,...m.map(x=>x.w));let y=0;m.forEach((x,i)=>{y+=(i?x.folga:0)+x.a;T.push({tx:x.tx,x:al(x.w,w),y,px:x.px,fonte:x.fonte,cor:x.cor});y+=Math.max(0,x.d)});h=y};
   if(it.t==='titulo')pilha(linhas(it,o).map(l=>{const f=l.fonte||it.fonte,tx=caixaAlta(l.tx,it);return{tx,fonte:f,cor:l.cor,px:(l.tam||enche(tx,f,46,larg))*10,folga:it.folga*10}}));
+  else if(it.t==='subtitulo'){const px=it.tam*10,ps=(o.subtitulo||'').split(/\s+/).filter(Boolean),corta=m=>{const L=[];for(const p of ps){const j=L.length?L.at(-1)+' '+p:p;if(L.length&&mede(caixaAlta(j,it),it.fonte,px).w<=m)L[L.length-1]=j;else L.push(p)}return L};
+    // linhas de tamanho parecido: aperta a largura enquanto couber no mesmo número de linhas
+    let m=larg||W-2*M,L=corta(m);for(let k=m-20;k>m*.4;k-=20){const N=corta(k);if(N.length>L.length)break;L=N}
+    pilha(L.map(x=>({tx:caixaAlta(x,it),fonte:it.fonte,cor:it.cor,px,folga:px*.28})))}
   else if(it.t==='creditos'){const px=it.tam*10,g=equipe(o);
     if(it.lado){let x=0,alt=0;const cs=g.map(p=>{const n=mede(caixaAlta(p.nome,it),it.fonte,px),c=it.cargo&&p.cargo?mede(caixaAlta(p.cargo,it),it.fonte,px*.5):null;return{p,n,c}}),sc=Math.max(0,...cs.map(k=>k.c?k.c.a+px*.22:0)),sn=Math.max(0,...cs.map(k=>k.n.a));cs.forEach(k=>{if(k.c)T.push({tx:caixaAlta(k.p.cargo,it),x,y:k.c.a,px:px*.5,fonte:it.fonte,cor:it.cor});T.push({tx:caixaAlta(k.p.nome,it),x,y:sc+sn,px,fonte:it.fonte,cor:it.cor});x+=Math.max(k.n.w,k.c?k.c.w:0)+px*.8;alt=Math.max(alt,sc+sn+Math.max(0,k.n.d))});w=Math.max(0,x-px*.8);h=alt}
     else pilha(g.flatMap(p=>[...(it.cargo&&p.cargo?[{tx:caixaAlta(p.cargo,it),fonte:it.fonte,cor:it.cor,px:px*.5,folga:px*.45}]:[]),{tx:caixaAlta(p.nome,it),fonte:it.fonte,cor:it.cor,px,folga:it.cargo&&p.cargo?px*.18:px*.28}]))}
@@ -35,15 +39,25 @@ function monta(it,o,larg){const col=it.canto%3,al=(w,L)=>col===0?0:col===1?(L-w)
   return{T,w,h}}
 const vazio=b=>!b.w||!b.h;
 // o título automático deixa livre a coluna do canto ao lado (logo, edição, preço)
-function largura(p,o,it){const lin=c=>Math.floor(c/3),lado=[0,0,0];for(const i of p.arte?.itens||[]){if(i===it||!i.on||i.pos||lin(i.canto)!==lin(it.canto)||i.canto===it.canto)continue;const b=monta(i,o);if(vazio(b))continue;const a=Math.abs(i.giro)*Math.PI/180,w=(b.w+(i.fundo&&!i.faixa?44:0))*Math.cos(a)+b.h*Math.sin(a);lado[i.canto%3]=Math.max(lado[i.canto%3],w+45)}
+function largura(p,o,it){const lin=c=>Math.floor(c/3),lado=[0,0,0];for(const i of p.arte?.itens||[]){if(i===it||!i.on||i.pos||i.t==='subtitulo'||lin(i.canto)!==lin(it.canto)||i.canto===it.canto)continue;const b=monta(i,o);if(vazio(b))continue;const a=Math.abs(i.giro)*Math.PI/180,w=(b.w+(i.fundo&&!i.faixa?44:0))*Math.cos(a)+b.h*Math.sin(a);lado[i.canto%3]=Math.max(lado[i.canto%3],w+45)}
   const c=it.canto%3,t=W-2*M;return Math.max(500,c===1?t-2*Math.max(lado[0],lado[2]):t-lado[2-c])}
 // preto ou branco conforme a imagem atrás; lum = brilho médio (0 a 255) do alto, do meio e do pé
 function contrasta(arte,lum){arte.itens.forEach(i=>{if(i.fundo||i.cont)return;const c=lum[Math.floor(i.canto/3)]>140?'#141414':'#ffffff',troca=v=>v==='#141414'||v==='#ffffff'?c:v;i.cor=troca(i.cor);i.linhas.forEach(l=>{if(l.cor)l.cor=troca(l.cor)})});return arte}
 // posição: no canto escolhido, um embaixo do outro; o que foi arrastado sai da pilha e fica onde está
-function posiciona(p,o){const l=(p.arte?.itens||[]).filter(i=>i.on).map(it=>{const b=monta(it,o,it.t==='titulo'&&!it.pos?largura(p,o,it):undefined),pad=it.fundo&&!it.faixa?22:0,w=b.w+2*pad,h=b.h+2*pad,a=Math.abs(it.giro)*Math.PI/180;return{it,b,pad,w,h,W:w*Math.cos(a)+h*Math.sin(a),H:w*Math.sin(a)+h*Math.cos(a)}}).filter(x=>!vazio(x.b));
-  for(let c=0;c<9;c++){const g=l.filter(x=>x.it.canto===c&&!x.it.pos),tot=g.reduce((s,x)=>s+x.H,0)+40*Math.max(0,g.length-1);let y=c<3?M:c<6?(H-tot)/2:H-M-tot;g.forEach(x=>{x.cx=c%3===0?M+x.W/2:c%3===1?W/2:W-M-x.W/2;x.cy=y+x.H/2;y+=x.H+40})}
-  l.forEach(x=>{if(x.it.pos)[x.cx,x.cy]=x.it.pos});return l}
-function desenho(x){const{it,b,pad,w,h}=x,sk=it.incl?` skewX(${-it.incl})`:'',tr=`translate(${r1(x.cx)} ${r1(x.cy)}) rotate(${it.giro})${sk} translate(${r1(-w/2+pad)} ${r1(-h/2+pad)})`;
+// o subtítulo anda junto com o título (antes ou depois), com o mesmo giro e alinhamento, até ser arrastado
+function posiciona(p,o){const I=p.arte?.itens||[],ti=I.find(i=>i.t==='titulo'&&i.on),rad=g=>g*Math.PI/180,cx=(w,h,g)=>{const a=Math.abs(rad(g));return[w*Math.cos(a)+h*Math.sin(a),w*Math.sin(a)+h*Math.cos(a)]};
+  const lt=ti&&!ti.pos?largura(p,o,ti)*(1-.6*Math.abs(Math.sin(rad(ti.giro)))):undefined,junto=i=>i.t==='subtitulo'&&!i.pos&&!!ti;
+  let l=I.filter(i=>i.on).map(it=>{const J=junto(it),b=monta(it,o,it.t==='titulo'||J?lt:undefined,J?ti.canto:it.canto),pad=it.fundo&&!it.faixa?22:0,w=b.w+2*pad,h=b.h+2*pad,giro=J?ti.giro:it.giro,[Wx,Hx]=cx(w,h,giro);return{it,b,pad,w,h,giro,W:Wx,H:Hx,J}}).filter(x=>!vazio(x.b));
+  const T=l.find(x=>x.it===ti),S=T&&l.find(x=>x.J);let bl=null;
+  if(S){const g=S.it.folga*10,w=Math.max(T.w,S.w),h=T.h+g+S.h,[Wx,Hx]=cx(w,h,ti.giro);bl={it:ti,W:Wx,H:Hx,w,h,g}}
+  const pilha=l.filter(x=>x!==S||!bl).map(x=>x===T&&bl?bl:x);
+  for(let c=0;c<9;c++){const g=pilha.filter(x=>x.it.canto===c&&!x.it.pos),tot=g.reduce((s,x)=>s+x.H,0)+40*Math.max(0,g.length-1);let y=c<3?M:c<6?(H-tot)/2:H-M-tot;g.forEach(x=>{x.cx=c%3===0?M+x.W/2:c%3===1?W/2:W-M-x.W/2;x.cy=y+x.H/2;y+=x.H+40})}
+  l.forEach(x=>{if(x.it.pos)[x.cx,x.cy]=x.it.pos});
+  if(bl){const a=rad(ti.giro),gira=(x,y)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)],col=ti.canto%3,lado=w=>col===0?-(bl.w-w)/2:col===2?(bl.w-w)/2:0,s=S.it.antes?-1:1;
+    if(!ti.pos){const[x,y]=gira(lado(T.w),-s*(S.h+bl.g)/2);T.cx=bl.cx+x;T.cy=bl.cy+y}
+    const[x,y]=gira(lado(S.w)-lado(T.w),s*(T.h/2+bl.g+S.h/2));S.cx=T.cx+x;S.cy=T.cy+y}
+  return l}
+function desenho(x){const{it,b,pad,w,h}=x,sk=it.incl?` skewX(${-it.incl})`:'',tr=`translate(${r1(x.cx)} ${r1(x.cy)}) rotate(${x.giro})${sk} translate(${r1(-w/2+pad)} ${r1(-h/2+pad)})`;
   const trecho=(t,cor,ct,cw)=>`<text x="${r1(t.x)}" y="${r1(t.y)}" font-family="'${t.fonte}'" font-weight="${peso(t.fonte)}" font-size="${r1(t.px)}" fill="${cor||t.cor}"${ct?` stroke="${ct}" stroke-width="${r1(cw)}" stroke-linejoin="round" paint-order="stroke"`:''}>${esc(t.tx)}</text>`;
   const fagulha=(cor,ct,cw)=>b.T.logo?`<g transform="scale(${b.T.logo/100})"><path d="M53 8L91 72H15Z" fill="${cor||it.cor}"${ct?` stroke="${ct}" stroke-width="${cw/(b.T.logo/100)}" stroke-linejoin="round" paint-order="stroke"`:''}/><path d="M43 94L9 36H77Z" fill="${cor||it.cor}"/></g>`:'';
   const cw=it.cont?it.contw*20:0;let s='';
@@ -60,11 +74,11 @@ const prontas=p=>{const f=new Set(['Instrument Sans']);(p.arte?.itens||[]).forEa
 // ---- pontos de partida: composições prontas, tudo editável depois ----
 const J=(t,o)=>[t,o];
 const MODELOS={
-recorte:['Recorte',[J('titulo',{canto:2,fonte:'Londrina Solid',cor:'#141414',folga:2.5}),J('edicao',{canto:0,fonte:'Anton',tam:8,fundo:'#e4452b'}),J('creditos',{canto:6,fonte:'Oswald',tam:7,lado:true,fundo:'#141414',faixa:true}),J('preco',{canto:0,tam:5}),J('logo',{canto:8,tam:9})]],
-classico:['Clássico',[J('logo',{canto:0,tam:13}),J('edicao',{canto:0,fonte:'Anton',tam:8,tx:'Nº '}),J('preco',{canto:0,fonte:'Anton',tam:5.5}),J('titulo',{canto:2,fonte:'Passion One',cor:'#ffd91f',cont:'#141414',contw:.8,somb:'#d9261c',sombd:2.6,incl:8,folga:3.5}),J('creditos',{canto:8,fonte:'Bangers',tam:7})]],
-pincel:['Pincel',[J('titulo',{canto:2,fonte:'Protest Revolution',cor:'#141414',folga:1.5}),J('logo',{canto:0,tam:12}),J('edicao',{canto:0,tam:7}),J('preco',{canto:0,tam:4.5}),J('creditos',{canto:6,fonte:'Oswald',tam:6})]],
-vertical:['Vertical',[J('titulo',{canto:1,fonte:'Rubik Dirt',cor:'#ffffff',folga:2.5}),J('creditos',{canto:6,fonte:'Permanent Marker',tam:7.5,giro:90,lado:true}),J('edicao',{canto:8,tam:7,tx:'#'}),J('preco',{canto:8,tam:4.5}),J('logo',{canto:8,tam:11})]],
-escorrido:['Escorrido',[J('creditos',{canto:1,fonte:'Rubik Distressed',tam:5,cor:'#ff2f86',lado:true}),J('titulo',{canto:1,fonte:'Rubik Wet Paint',cor:'#ffffff',folga:2}),J('logo',{canto:8,tam:11}),J('edicao',{canto:6,tam:6,tx:'Edição '}),J('preco',{canto:6,tam:5})]]};
+recorte:['Recorte',[J('titulo',{canto:2,fonte:'Londrina Solid',cor:'#141414',folga:2.5}),J('subtitulo',{fonte:'Oswald',tam:6.5,cor:'#141414'}),J('edicao',{canto:0,fonte:'Anton',tam:8,fundo:'#e4452b'}),J('creditos',{canto:6,fonte:'Oswald',tam:7,lado:true}),J('preco',{canto:0,tam:5}),J('logo',{canto:8,tam:9})]],
+classico:['Clássico',[J('logo',{canto:0,tam:13}),J('edicao',{canto:0,fonte:'Anton',tam:8,tx:'Nº '}),J('preco',{canto:0,fonte:'Anton',tam:5.5}),J('titulo',{canto:2,fonte:'Passion One',cor:'#ffd91f',cont:'#141414',contw:.8,somb:'#d9261c',sombd:2.6,incl:8,folga:3.5}),J('subtitulo',{fonte:'Bangers',tam:9,incl:4,folga:5}),J('creditos',{canto:8,fonte:'Bangers',tam:7})]],
+pincel:['Pincel',[J('titulo',{canto:2,fonte:'Protest Revolution',cor:'#141414',folga:1.5}),J('subtitulo',{fonte:'Covered By Your Grace',tam:9,cor:'#141414'}),J('logo',{canto:0,tam:12}),J('edicao',{canto:0,tam:7}),J('preco',{canto:0,tam:4.5}),J('creditos',{canto:6,fonte:'Oswald',tam:6})]],
+vertical:['Vertical',[J('titulo',{canto:1,fonte:'Rubik Dirt',cor:'#ffffff',folga:2.5}),J('subtitulo',{fonte:'Permanent Marker',tam:7}),J('creditos',{canto:6,fonte:'Permanent Marker',tam:7.5,giro:90,lado:true}),J('edicao',{canto:8,tam:7,tx:'#'}),J('preco',{canto:8,tam:4.5}),J('logo',{canto:8,tam:11})]],
+escorrido:['Escorrido',[J('creditos',{canto:1,fonte:'Rubik Distressed',tam:5,cor:'#ff2f86',lado:true}),J('titulo',{canto:1,fonte:'Rubik Wet Paint',cor:'#ffffff',folga:2}),J('subtitulo',{fonte:'Rubik Distressed',tam:6}),J('logo',{canto:8,tam:11}),J('edicao',{canto:6,tam:6,tx:'Edição '}),J('preco',{canto:6,tam:5})]]};
 function aplica(k,velha){const li=velha?.itens.find(i=>i.t==='titulo')?.linhas||[],novos=MODELOS[k][1].map(([t,o])=>item(t,{...o,...(t==='titulo'?{linhas:li.map(l=>({n:l.n}))}:{})}));return{itens:[...novos,...(velha?.itens.filter(i=>i.t==='texto')||[])]}}
 // o que cada capa traz ligado ao ser criada
 function padrao(k){const a=aplica('recorte');if(k==='capa')return a;a.itens.forEach(i=>i.on=k==='contra'&&(i.t==='logo'||i.t==='preco'));if(k==='contra')a.itens.forEach(i=>{if(i.t==='logo')i.canto=6;if(i.t==='preco')i.canto=8});return a}
