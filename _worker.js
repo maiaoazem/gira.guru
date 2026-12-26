@@ -1954,8 +1954,11 @@ function hqPagina(c) {
   const ponto = p => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= -10 && n <= 230);
   const formaOk = f => Array.isArray(f) && (f.length === 4 && f.every(n => typeof n === 'number' && n >= -10 && n <= 230) || f.length >= 3 && f.length <= 12 && f.every(ponto));
   if (formas.length !== quadros.length || !formas.every(formaOk)) formas = [];
+  // camadas: ordem de desenho, do fundo para a frente (vazio = ordem de leitura)
+  let camadas = Array.isArray(c.camadas) ? c.camadas : [];
+  if (camadas.length !== formas.length || !formas.every((_, i) => camadas.includes(i))) camadas = [];
   const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id }));
-  return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), trecho, quadros, formas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
+  return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
 
 const HQ_TRECHOS = ['scene', 'action', 'character', 'paren', 'dialogue', 'trans', 'shot', 'super', 'marker', 'item'];
