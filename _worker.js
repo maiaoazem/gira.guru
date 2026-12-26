@@ -1440,6 +1440,7 @@ async function osDocs(request, env, rota) {
 // então ela ganha um endereço sorteado que só existe durante a geração.
 //   GET  /api/hq/ping             -> confere a chave
 //   GET  /api/hq/modelos          -> modelos do seletor e seus limites
+//   POST /api/hq/ingles {textos}  -> os mesmos textos em inglês, para o prompt
 //   GET  /api/hq/imagens?quadro=  -> imagens de um quadro
 //   GET  /api/hq/img/<id>         -> o arquivo
 //   POST /api/hq/gerar            -> form: pedido (JSON) + ref (0 a N arquivos) -> gera, guarda e devolve
@@ -1512,6 +1513,19 @@ const HQ_MODELOS = {
   },
 };
 let hqSchemaPronto = false;
+
+// português -> inglês para o prompt, ao pé da letra; se o modelo de texto falhar, usa o tradutor do acervo
+const HQ_MODELO_INGLES = '@cf/meta/llama-4-scout-17b-16e-instruct';
+async function hqIngles(env, t) {
+  try {
+    const r = await env.AI.run(HQ_MODELO_INGLES, { temperature: 0, max_tokens: 900, messages: [
+      { role: 'system', content: 'Translate the text the user sends into plain English for an image prompt. Translate literally and completely. Add nothing, explain nothing, interpret nothing. Keep proper names. If it is already in English, return it unchanged. Reply with the translation only.' },
+      { role: 'user', content: t }] });
+    const x = String(r && (r.response || r.choices?.[0]?.message?.content) || '').trim().replace(/^["“]([^"“”]*)["”]$/, '$1');
+    if (x && x.length <= t.length * 2 + 60) return x;
+  } catch (e) { console.error('hq ingles', e); }
+  return snTraduzirTexto(env, t);
+}
 
 async function hqSchema(db) {
   if (hqSchemaPronto) return;
@@ -1613,6 +1627,14 @@ async function apiHQ(request, env, url) {
       const d = r && JSON.parse(r.dados), obj = d && d.chave && await env.IMAGENS.get(d.chave);
       if (!obj) return slidesJson({ erro: 'não encontrada' }, 404);
       return new Response(obj.body, { headers: { 'content-type': d.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+    }
+
+    if (request.method === 'POST' && rota === 'ingles') {
+      if (!env.AI) return slidesJson({ erro: 'IA não ligada ao Worker' }, 503);
+      const l = (await request.json())?.textos;
+      if (!Array.isArray(l) || !l.length || l.length > 60 || l.some(t => typeof t !== 'string' || !t.trim() || t.length > 3000)) return slidesJson({ erro: 'textos inválidos' }, 400);
+      try { return slidesJson({ textos: await Promise.all(l.map(t => hqIngles(env, t))) }); }
+      catch (e) { console.error('hq ingles', e); return slidesJson({ erro: 'a tradução falhou agora.' }, 502); }
     }
 
     if (request.method === 'POST' && rota === 'gerar') {
