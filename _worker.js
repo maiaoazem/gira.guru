@@ -1455,6 +1455,8 @@ async function osDocs(request, env, rota) {
 //   POST /api/hq/pagina/apagar {id}
 //   GET  /api/hq/roteiro/<hq>     -> o roteiro ligado à HQ (ou null)
 //   POST /api/hq/roteiro          -> grava o roteiro da HQ {obra, base, titulo, autoria, blocos, saiu}
+//   GET  /api/hq/disposicoes      -> disposições guardadas, para reaproveitar em qualquer HQ
+//   POST /api/hq/disposicao {formas, camadas} · POST /api/hq/disposicao/apagar {id}
 //   GET  /api/hq/elenco           -> fichas de personagens, cenários e artefatos + as imagens de cada uma
 //   POST /api/hq/ficha            -> cria (sem id) ou grava uma ficha; base = o "atualizado" lido antes
 //   POST /api/hq/ficha/apagar {id}
@@ -1535,6 +1537,7 @@ async function hqSchema(db) {
     db.prepare('CREATE TABLE IF NOT EXISTS hq_obras (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_paginas (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_disposicoes (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_paginas_obra ON hq_paginas (obra)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_elenco (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
   ]);
@@ -1832,6 +1835,26 @@ async function apiHQ(request, env, url) {
       return slidesJson({ ok: true });
     }
 
+    if (request.method === 'GET' && rota === 'disposicoes') {
+      const l = (await db.prepare('SELECT * FROM hq_disposicoes ORDER BY atualizado, id').all()).results;
+      return slidesJson({ disposicoes: l.map(x => ({ ...JSON.parse(x.dados), id: x.id })) });
+    }
+
+    if (request.method === 'POST' && rota === 'disposicao') {
+      const c = await request.json(), formas = c && Array.isArray(c.formas) ? c.formas : [];
+      if (!formas.length || formas.length > 12 || !formas.every(hqFormaOk)) return slidesJson({ erro: 'disposição inválida' }, 400);
+      if ((await db.prepare('SELECT COUNT(*) AS n FROM hq_disposicoes').first()).n >= 200) return slidesJson({ erro: 'limite de 200 disposições guardadas' }, 400);
+      const cam = hqCamadas(c.camadas, formas), d = { formas, camadas: cam.length ? cam : formas.map((_, i) => i) }, id = hqSorteio(12);
+      await db.prepare('INSERT INTO hq_disposicoes (id, dados, atualizado) VALUES (?, ?, ?)').bind(id, JSON.stringify(d), agora).run();
+      return slidesJson({ ok: true, disposicao: { ...d, id } });
+    }
+
+    if (request.method === 'POST' && rota === 'disposicao/apagar') {
+      const { id } = await request.json();
+      const x = hqIdOk(id) && await db.prepare('DELETE FROM hq_disposicoes WHERE id = ?').bind(id).run();
+      return x && x.meta.changes ? slidesJson({ ok: true }) : slidesJson({ erro: 'disposição não encontrada' }, 404);
+    }
+
     if (request.method === 'GET' && rota === 'elenco') {
       const f = (await db.prepare('SELECT * FROM hq_elenco ORDER BY tipo, id').all()).results;
       const imagens = await hqImagensDe(db, 'f-');
@@ -1933,6 +1956,13 @@ async function hqGrava(db, tabela, c, dados, agora, nome) {
 }
 
 // confere e limpa uma página; medidas em mm sobre o A5 (148 x 210)
+// forma de um quadro em mm sobre o A5: [x, y, largura, altura] ou lista de pontos [x, y]
+function hqFormaOk(f) {
+  const n = v => typeof v === 'number' && v >= -10 && v <= 230;
+  return Array.isArray(f) && (f.length === 4 && f.every(n) || f.length >= 3 && f.length <= 12 && f.every(p => Array.isArray(p) && p.length === 2 && p.every(n)));
+}
+const hqCamadas = (l, formas) => Array.isArray(l) && l.length === formas.length && formas.every((_, i) => l.includes(i)) ? l : [];
+
 function hqPagina(c) {
   if (!c || typeof c !== 'object') return 'página inválida';
   const t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', num = (v, a, z, p) => typeof v === 'number' && isFinite(v) ? Math.min(z, Math.max(a, v)) : p;
@@ -1951,12 +1981,9 @@ function hqPagina(c) {
     quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), tamanho: ['p', 'm', 'g', 't'].includes(q.tamanho) ? q.tamanho : '', falas: hqFalas(q.falas, t), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
   }
   let formas = Array.isArray(c.formas) ? c.formas : [];
-  const ponto = p => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= -10 && n <= 230);
-  const formaOk = f => Array.isArray(f) && (f.length === 4 && f.every(n => typeof n === 'number' && n >= -10 && n <= 230) || f.length >= 3 && f.length <= 12 && f.every(ponto));
-  if (formas.length !== quadros.length || !formas.every(formaOk)) formas = [];
+  if (formas.length !== quadros.length || !formas.every(hqFormaOk)) formas = [];
   // camadas: ordem de desenho, do fundo para a frente (vazio = ordem de leitura)
-  let camadas = Array.isArray(c.camadas) ? c.camadas : [];
-  if (camadas.length !== formas.length || !formas.every((_, i) => camadas.includes(i))) camadas = [];
+  const camadas = hqCamadas(c.camadas, formas);
   const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id }));
   return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
