@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Imagens da HQ · laborateliê</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"Instrument Sans";src:url(/lab/projects-hub/fonts/InstrumentSans-Variable.woff2) format("woff2");font-weight:400 700}
+:root{--papel:#fbf8f4;--tinta:#141414;--cinza:#5b5754;--fio:#cfc8ba}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.45 "Instrument Sans",Arial,sans-serif}
+main{max-width:1180px;margin:auto;padding:20px 16px 60px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+h1{font-size:28px;line-height:1.1;margin:0 0 16px;font-weight:600}h2{font-size:17px;margin:22px 0 8px;font-weight:600}
+label{display:block;font-size:14px;margin:12px 0 4px}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--fio);background:#fff;border-radius:0;min-height:44px;padding:9px 11px;width:100%}
+textarea{min-height:84px;resize:vertical}#prompt{min-height:220px}
+button{width:auto;cursor:pointer}button:disabled{color:var(--cinza);cursor:default}.forte{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}.forte:disabled{background:var(--cinza);color:var(--papel)}
+:focus-visible{outline:2px solid #2459d6;outline-offset:2px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}.linha{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mod{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--fio);padding:10px 0;margin:0;font-size:16px}
+.mod input{width:20px;min-height:20px;height:20px;margin:0}.mod small,.nota{display:block;font-size:14px;color:var(--cinza)}
+#saida{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+figure{margin:0;border:1px solid var(--fio);background:#fff}figure.sim{outline:3px solid var(--tinta)}
+.q{overflow:hidden;background:#ece7dd;display:grid;place-items:center;text-align:center;color:var(--cinza);font-size:14px}.q img{width:100%;height:100%;object-fit:cover;display:block}
+figcaption{padding:10px;font-size:14px}#aviso{min-height:22px;margin:10px 0 0}
+</style></head><body>
+<nav class="lab-nav" aria-label="Navegação">
+<style>
+.lab-nav{position:relative;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));background:#fbf8f4;color:#141414;border-bottom:1px solid #141414;font:12px/1.2 "Instrument Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-sizing:border-box;width:100%}
+.lab-nav a{color:inherit;text-decoration:none;border:0;display:inline-flex;align-items:center;gap:8px}
+.lab-nav a:hover{opacity:.6}
+.lab-nav .lab-nav-trilha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab-nav .lab-nav-sep{opacity:.45}
+.lab-nav .lab-nav-atual{color:#5b5754}
+</style>
+<span class="lab-nav-trilha">
+<a href="/"><svg width="14" height="14" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M53 8L91 72H15Z"/><path fill="currentColor" d="M43 94L9 36H77Z"/></svg>Maia Oazem</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<a href="/lab/">lab aberto</a>
+<span class="lab-nav-sep" aria-hidden="true">/</span>
+<span class="lab-nav-atual" aria-current="page">hq</span>
+</span>
+</nav>
+<main><section>
+<h1>Imagens da HQ</h1>
+<div id="login" hidden><label for="chave">Chave de edição</label><input id="chave" type="password" autocomplete="off"><div class="linha"><button id="entrar" class="forte">Conectar</button></div></div>
+<label for="quadro">Nome do quadro</label><input id="quadro" value="teste-1" maxlength="60">
+<label for="estilo">Estilo da HQ</label><select id="estilo"><option value="Tinta preta com cor chapada: contorno firme, sombras em preto sólido, poucas cores planas por quadro, sem degradê.">Tinta e cor chapada</option><option value="Preto e branco com retícula: nanquim, contraste alto, cinzas feitos com pontos de retícula.">Preto e branco com retícula</option><option value="Cor pintada: linha fina e solta, cor em camadas de aquarela e guache, luz atmosférica.">Cor pintada</option></select>
+<label for="cena">Cena</label><textarea id="cena" placeholder="O que se vê neste quadro, num só momento."></textarea>
+<label for="gente">Personagens e lugar</label><textarea id="gente" placeholder="Idade, cabelo, roupa, objetos, época e lugar. Repita igual em todos os quadros."></textarea>
+<div class="dois"><div><label for="plano">Enquadramento</label><select id="plano"><option>plano geral, cenário dominante</option><option>plano médio</option><option>primeiro plano</option><option>close no rosto</option><option>detalhe de objeto ou gesto</option><option>visto de cima</option><option>visto de baixo</option></select></div>
+<div><label for="livre">Espaço para balão</label><select id="livre"><option value="no terço superior">Em cima</option><option value="no canto superior esquerdo">Em cima, à esquerda</option><option value="no canto superior direito">Em cima, à direita</option><option value="no terço inferior">Embaixo</option><option value="">Sem balão</option></select></div>
+<div><label for="larg">Largura do quadro (mm)</label><input id="larg" type="number" min="10" max="330" value="154"></div><div><label for="alt">Altura do quadro (mm)</label><input id="alt" type="number" min="10" max="330" value="216"></div></div>
+<p class="nota">154 × 216 mm é a página A5 inteira, já com a sangria.</p>
+<label for="refs">Referências de personagem ou lugar</label><input id="refs" type="file" accept="image/*" multiple><p class="nota" id="nrefs"></p>
+</section><section>
+<h2 style="margin-top:0">Prompt</h2><textarea id="prompt" aria-label="Prompt"></textarea>
+<div class="linha"><button id="montar">Montar de novo</button><button id="copiar">Copiar prompt</button><button id="mj">Copiar para o Midjourney</button></div>
+<h2>Modelos</h2><div id="modelos"></div><p class="nota" id="uso"></p>
+<div class="linha"><button id="gerar" class="forte" disabled>Gerar</button><button id="anexar">Anexar imagem pronta</button><input id="anexo" type="file" accept="image/*" hidden></div>
+<p id="aviso" role="status"></p>
+<h2>Imagens deste quadro</h2><div id="saida"></div>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),K='gira-hq-chave',R='gira-hq-rascunho';
+let chave='',mods=[],mexeu=false,pend=[];
+const ler=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const diz=t=>$('aviso').textContent=t;
+const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
+async function api(rota,op={}){const r=await fetch('/api/hq/'+rota,{...op,headers:{...(op.headers||{}),Authorization:'Bearer '+chave}});if(op.bruto&&r.ok)return r.blob();const j=await r.json().catch(()=>({erro:'sem resposta do servidor'}));if(!r.ok){if(r.status===401)$('login').hidden=false;throw new Error(j.erro||'erro '+r.status)}return j}
+const env=(rota,o)=>api(rota,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)});
+const med=()=>[+$('larg').value||0,+$('alt').value||0];
+const usd=n=>n==null?'custo aparece depois':'~US$ '+n.toFixed(3).replace('.',',');
+function montar(){const[w,h]=med(),f=w>h*1.15?'horizontal':h>w*1.15?'vertical':'quase quadrado';
+  $('prompt').value=['Ilustração de um único quadro de história em quadrinhos.','Estilo: '+$('estilo').value,$('cena').value.trim()&&'Cena: '+$('cena').value.trim(),$('gente').value.trim()&&'Personagens e lugar: '+$('gente').value.trim(),'Enquadramento: '+$('plano').value+'. Formato '+f+', '+w+' × '+h+' mm.',$('livre').value&&'Deixe uma área calma, sem rostos nem detalhes importantes, '+$('livre').value+'.','Sem texto, letras, balões, molduras, assinatura ou marca-d’água.'].filter(Boolean).join('\n\n');mexeu=false}
+function botao(){const s=mods.filter(m=>$('m-'+m.chave)?.checked),t=s.reduce((a,m)=>a+(m.custo||0),0),v=s.some(m=>m.custo==null);$('gerar').disabled=!s.length||pend.length>0;$('gerar').textContent=pend.length?'Gerando…':!s.length?'Escolha um modelo':`Gerar em ${s.length} ${s.length===1?'modelo':'modelos'} · ${usd(t||null)}${v&&t?' + GPT':''}`}
+async function modelos(){const[w,h]=med(),on=mods.length?mods.filter(m=>$('m-'+m.chave).checked).map(m=>m.chave):['flux'];const j=await api(`modelos?w=${w}&h=${h}`);mods=j.modelos;
+  $('modelos').replaceChildren(...mods.map(m=>{const c=el('input',{type:'checkbox',id:'m-'+m.chave,checked:on.includes(m.chave),onchange:botao});return el('label',{className:'mod'},c,el('span',{},m.nome,el('small',{textContent:(m.saida.largura?`${m.saida.largura} × ${m.saida.altura} px`:`${m.saida.proporcao}, ${m.saida.resolucao}`)+` · até ${m.refs} referências`})),el('span',{className:'nota',textContent:usd(m.custo)}))}));
+  $('uso').textContent=`${j.usadas} de ${j.limite} gerações usadas em 24 horas.`;botao()}
+async function reduz(f,max){const b=await createImageBitmap(f),e=Math.min(1,max/Math.max(b.width,b.height)),c=el('canvas',{width:Math.max(1,Math.floor(b.width*e)),height:Math.max(1,Math.floor(b.height*e))}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
+const caixa=()=>{const[w,h]=med();return`aspect-ratio:${w||1}/${h||1}`};
+function cartao(i){const q=el('div',{className:'q',textContent:'Abrindo…'});q.style=caixa();if(i.largura_mm)q.style.aspectRatio=i.largura_mm+'/'+i.altura_mm;
+  api('img/'+i.id,{bruto:1}).then(b=>q.replaceChildren(el('img',{src:URL.createObjectURL(b),alt:i.origem==='ia'?'Imagem gerada':'Imagem anexada'}))).catch(e=>q.textContent=e.message);
+  const nome=i.origem==='ia'?(mods.find(m=>m.chave===i.modelo)?.nome||i.modelo):'Anexo';
+  return el('figure',{className:i.estado==='escolhida'?'sim':''},q,el('figcaption',{},el('strong',{textContent:nome}),el('small',{className:'nota',textContent:[i.px&&i.px.join(' × ')+' px',i.origem==='ia'&&(i.custo!=null?'US$ '+i.custo.toFixed(3).replace('.',','):usd(i.custo_estimado))].filter(Boolean).join(' · ')}),el('div',{className:'linha'},el('button',{textContent:i.estado==='escolhida'?'Escolhida':'Escolher',onclick:()=>env('escolher',{id:i.id}).then(lista).catch(e=>diz(e.message))}),el('button',{textContent:'Apagar',onclick:e=>{const b=e.target;if(b.dataset.c)env('apagar',{id:i.id}).then(lista).catch(x=>diz(x.message));else{b.dataset.c=1;b.textContent='Apagar mesmo?'}}}))))}
+const quadro=()=>$('quadro').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+async function lista(){const q=quadro();const j=q?await api('imagens?quadro='+q):{imagens:[]};$('saida').replaceChildren(...pend.map(p=>{const d=el('div',{className:'q',textContent:'Gerando…'});d.style=caixa();return el('figure',{},d,el('figcaption',{textContent:p}))}),...j.imagens.map(cartao));if(!pend.length&&!j.imagens.length)$('saida').append(el('p',{className:'nota',textContent:'Nenhuma imagem ainda.'}))}
+async function gerar(){const s=mods.filter(m=>$('m-'+m.chave).checked),q=quadro(),[largura,altura]=med(),prompt=$('prompt').value.trim(),fs=[...$('refs').files];if(!q)return diz('Dê um nome ao quadro.');if(!$('cena').value.trim()&&!mexeu)return diz('Descreva a cena antes de gerar.');
+  pend=s.map(m=>m.nome);botao();await lista().catch(()=>{});const erros=[];
+  await Promise.all(s.map(async m=>{try{const f=new FormData();f.append('pedido',JSON.stringify({modelo:m.chave,prompt,quadro:q,largura,altura}));for(const a of fs.slice(0,m.refs))f.append('ref',await reduz(a,m.ref_px),'ref.jpg');await api('gerar',{method:'POST',body:f})}catch(e){erros.push(m.nome+': '+e.message)}pend.splice(pend.indexOf(m.nome),1);await lista().catch(()=>{})}));
+  diz(erros.join(' · ')||'Pronto. Escolha a imagem do quadro.');modelos().catch(()=>{})}
+async function conecta(){try{await api('ping');$('login').hidden=true;await modelos();await lista();return true}catch(e){diz(e.message);$('login').hidden=false}}
+const campos=['quadro','cena','gente','larg','alt','estilo','plano','livre'];
+try{const r=JSON.parse(ler(R));campos.forEach(c=>{if(r[c]!=null)$(c).value=r[c]})}catch(e){}
+campos.forEach(c=>$(c).addEventListener('input',()=>{gravar(R,JSON.stringify(Object.fromEntries(campos.map(x=>[x,$(x).value]))));if(!mexeu)montar()}));
+$('prompt').oninput=()=>mexeu=true;$('montar').onclick=montar;
+['larg','alt'].forEach(i=>$(i).onchange=()=>modelos().catch(e=>diz(e.message)));$('quadro').onchange=()=>lista().catch(e=>diz(e.message));
+$('refs').onchange=()=>{const n=$('refs').files.length;$('nrefs').textContent=n?`${n} ${n===1?'imagem':'imagens'}. Modelos com limite menor usam as primeiras.`:''};
+const copia=(t,m)=>navigator.clipboard.writeText(t).then(()=>diz(m),()=>diz('O navegador não deixou copiar.'));
+$('copiar').onclick=()=>copia($('prompt').value,'Prompt copiado.');
+$('mj').onclick=()=>{const[w,h]=med().map(Math.round);copia($('prompt').value.replace(/\s*\n+\s*/g,' ')+` --ar ${w}:${h}`,'Copiado. Gere no Midjourney e volte para anexar a imagem.')};
+$('gerar').onclick=gerar;$('anexar').onclick=()=>$('anexo').click();
+$('anexo').onchange=async()=>{const a=$('anexo').files[0];if(!a)return;const f=new FormData();f.append('arquivo',a);f.append('quadro',quadro());try{await api('imagem',{method:'POST',body:f});diz('Imagem anexada.');await lista()}catch(e){diz(e.message)}$('anexo').value=''};
+$('entrar').onclick=async()=>{chave=$('chave').value.trim();if(await conecta()){gravar(K,chave);$('chave').value='';diz('Conectado.')}};
+montar();chave=ler(K)||ler('gira-slides-chave');if(chave)conecta();else{$('login').hidden=false;diz('Conecte com a chave de edição para gerar.')}
+}
+</script></body></html>

@@ -14,6 +14,7 @@ export default {
     if (url.pathname.startsWith('/api/slides/') && !SUBDOMINIOS[url.hostname]) return apiSlides(request, env, url);
     if (url.pathname.startsWith('/api/roteiros/') && !SUBDOMINIOS[url.hostname]) return apiRoteiros(request, env, url);
     if (url.pathname.startsWith('/api/sinais/') && !SUBDOMINIOS[url.hostname]) return apiSinais(request, env, url);
+    if (url.pathname.startsWith('/api/hq/') && !SUBDOMINIOS[url.hostname]) return apiHQ(request, env, url);
     if (url.pathname.startsWith('/api/sistema/') && !SUBDOMINIOS[url.hostname]) return apiSistema(request, env, url);
     if (url.pathname.startsWith('/api/os/') && !SUBDOMINIOS[url.hostname]) return apiOS(request, env, url);
     if ((url.pathname === '/OS' || url.pathname === '/OS/' || url.pathname === '/os') && !SUBDOMINIOS[url.hostname]) return Response.redirect(url.origin + '/os/' + url.search, 301);
@@ -1432,4 +1433,281 @@ async function osDocs(request, env, rota) {
     return slidesJson({ ok: true, produto: c.produto, nome: c.nome, tamanho: new TextEncoder().encode(c.texto).length });
   }
   return slidesJson({ erro: 'rota desconhecida' }, 404);
+}
+
+// Criador de HQ (/lab/hq/): gera e guarda as imagens dos quadros, com seletor de modelos.
+// Tudo pede a chave de edição. A única exceção é ref/<senha>: o provedor de imagem precisa baixar a referência,
+// então ela ganha um endereço sorteado que só existe durante a geração.
+//   GET  /api/hq/ping             -> confere a chave
+//   GET  /api/hq/modelos          -> modelos do seletor e seus limites
+//   GET  /api/hq/imagens?quadro=  -> imagens de um quadro
+//   GET  /api/hq/img/<id>         -> o arquivo
+//   POST /api/hq/gerar            -> form: pedido (JSON) + ref (0 a N arquivos) -> gera, guarda e devolve
+//   POST /api/hq/imagem           -> form: arquivo + quadro (anexo próprio, inclusive do Midjourney)
+//   POST /api/hq/escolher {id}    -> marca a imagem do quadro (a escolha é sempre humana)
+//   POST /api/hq/apagar {id}
+const HQ_LIMITE_24H = 60;           // gerações por 24 h, para um engano não virar conta
+const HQ_IMG_MAX = 30 * 1024 * 1024;
+const HQ_ANEXO_MAX = 15 * 1024 * 1024;
+const HQ_REF_MAX = 6 * 1024 * 1024;
+const HQ_REF_MS = 10 * 60 * 1000;
+const HQ_PROP = ['1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '21:9'];
+const hqMult16 = n => Math.max(16, Math.floor(n / 16) * 16);
+const hqProxima = (r, lista) => lista.map(p => { const [a, b] = p.split(':'); return [Math.abs(Math.log(r / (a / b))), p]; }).sort((a, b) => a[0] - b[0])[0][1];
+
+// px(w, h): medida de saída a partir do quadro a 300 dpi · corpo(p): o que cada modelo recebe · custo: estimativa em US$ (null = só depois)
+const HQ_MODELOS = {
+  flux: {
+    nome: 'FLUX.2 klein 9B', id: '@cf/black-forest-labs/flux-2-klein-9b', refs: 4, ref_px: 511,
+    saida(w, h) {
+      const e = Math.min(1, 1920 / Math.max(w, h), Math.sqrt(4e6 / (w * h)));
+      const sobe = Math.max(1, 256 / (Math.min(w, h) * e));
+      return { largura: Math.min(1920, hqMult16(w * e * sobe + 15)), altura: Math.min(1920, hqMult16(h * e * sobe + 15)) };
+    },
+    async corpo(p) {
+      const f = new FormData();
+      f.append('prompt', p.prompt);
+      f.append('width', String(p.saida.largura)); f.append('height', String(p.saida.altura));
+      p.refs.forEach((r, i) => f.append('input_image_' + i, new Blob([r.bytes], { type: r.mime }), 'ref' + i));
+      const r = new Response(f);
+      return { multipart: { body: r.body, contentType: r.headers.get('content-type') } };
+    },
+    custo: (s, n) => 0.015 + 0.002 * Math.max(0, s.largura * s.altura / 1048576 - 1) + 0.0005 * n,
+  },
+  nano: {
+    nome: 'Nano Banana 2 (Gemini)', id: 'google/nano-banana-2', refs: 3, ref_px: 1536, url: true,
+    saida(w, h) { const m = Math.max(w, h); return { proporcao: hqProxima(w / h, [...HQ_PROP, '4:5', '5:4']), resolucao: m <= 1100 ? '1K' : m <= 2200 ? '2K' : '4K' }; },
+    corpo: p => ({ prompt: p.prompt, aspect_ratio: p.saida.proporcao, resolution: p.saida.resolucao, output_format: 'png', ...(p.urls.length ? { image_input: p.urls } : {}) }),
+    custo: s => ({ '1K': 0.067, '2K': 0.101, '4K': 0.151 })[s.resolucao],
+  },
+  gpt: {
+    nome: 'GPT Image 2', id: 'openai/gpt-image-2', refs: 6, ref_px: 1536,
+    saida(w, h) {
+      const r = Math.min(3, Math.max(1 / 3, w / h)); let H = Math.sqrt(w * h / r), W = H * r;
+      const e = Math.min(1, 3840 / Math.max(W, H), Math.sqrt(8.2e6 / (W * H))), s = Math.max(e, Math.sqrt(7e5 / (W * H)));
+      let L = hqMult16(W * s), A = hqMult16(H * s);
+      if (L / A > 3) L -= 16; if (A / L > 3) A -= 16;
+      return { largura: L, altura: A };
+    },
+    corpo: p => ({ prompt: p.prompt, size: p.saida.largura + 'x' + p.saida.altura, quality: p.qualidade, output_format: 'png', ...(p.refs.length ? { images: p.refs.map(r => `data:${r.mime};base64,${hqBase64(r.bytes)}`) } : {}) }),
+    custo: () => null,
+  },
+  seedream: {
+    nome: 'Seedream 4.5', id: 'bytedance/seedream-4.5', refs: 6, ref_px: 1536, url: true,
+    saida(w, h) { return { proporcao: hqProxima(w / h, HQ_PROP), resolucao: Math.max(w, h) <= 2200 ? '2K' : '4K' }; },
+    corpo: p => ({ prompt: p.prompt, aspect_ratio: p.saida.proporcao, size: p.saida.resolucao, sequential_image_generation: 'disabled', ...(p.urls.length ? { image_input: p.urls } : {}) }),
+    custo: () => 0.04,
+  },
+};
+let hqSchemaPronto = false;
+
+async function hqSchema(db) {
+  if (hqSchemaPronto) return;
+  await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_imagens (id TEXT PRIMARY KEY, quadro TEXT NOT NULL, estado TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS hq_imagens_quadro ON hq_imagens (quadro)'),
+  ]);
+  hqSchemaPronto = true;
+}
+
+function hqBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// largura e altura de JPEG ou PNG; null se não der para ler
+function hqMedidas(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b[0] === 0x89 && b.length > 24) return [v.getUint32(16), v.getUint32(20)];
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return null;
+  for (let i = 2; i + 9 < b.length;) {
+    if (b[i] !== 0xFF) return null;
+    const m = b[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return [v.getUint16(i + 7), v.getUint16(i + 5)];
+    i += 2 + v.getUint16(i + 2);
+  }
+  return null;
+}
+
+// a resposta muda de modelo para modelo: base64, data:, ou um endereço https
+async function hqBytes(resp) {
+  if (resp instanceof ReadableStream) return new Uint8Array(await new Response(resp).arrayBuffer());
+  const r = resp && resp.result || resp || {};
+  const img = r.image || (Array.isArray(r.images) ? r.images[0] : null);
+  if (typeof img !== 'string' || !img) throw new Error('o modelo não devolveu imagem');
+  if (/^https:\/\//i.test(img)) {
+    const x = await fetch(img, { signal: AbortSignal.timeout(60000) });
+    if (!x.ok) throw new Error('a imagem gerada respondeu ' + x.status);
+    if (+(x.headers.get('content-length') || 0) > HQ_IMG_MAX) throw new Error('imagem grande demais');
+    return new Uint8Array(await x.arrayBuffer());
+  }
+  return Uint8Array.from(atob(img.replace(/^data:[^,]*,/, '')), c => c.charCodeAt(0));
+}
+
+function hqErroDoModelo(e) {
+  const m = String(e && e.message || e);
+  if (/credit|balance|billing|payment|\b402\b/i.test(m)) return ['sem créditos no AI Gateway do Cloudflare para este modelo', 402];
+  if (/moderat|safety|policy|flagged|prohibited/i.test(m)) return ['o modelo recusou este pedido', 422];
+  if (/\b429\b|rate.?limit|capacity/i.test(m)) return ['modelo ocupado agora; tente de novo em instantes', 429];
+  return ['o modelo falhou: ' + m.slice(0, 160), 502];
+}
+
+async function apiHQ(request, env, url) {
+  const rota = url.pathname.slice('/api/hq/'.length).replace(/\/+$/, '');
+  if (!env.DB || !env.IMAGENS) return slidesJson({ erro: 'banco ou armazenamento não ligado ao Worker' }, 503);
+  const db = env.DB;
+  try {
+    if (request.method === 'GET' && rota.startsWith('ref/')) {
+      const s = rota.slice(4);
+      const obj = /^[0-9a-f]{64}$/.test(s) ? await env.IMAGENS.get('hq-ref/' + s) : null;
+      if (!obj || Date.now() > +(obj.customMetadata?.ate || 0)) return slidesJson({ erro: 'não encontrada' }, 404);
+      return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
+    }
+
+    // ---- daqui em diante, só com a chave ----
+    if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+    if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
+    await hqSchema(db);
+    const agora = new Date().toISOString();
+    const publica = r => ({ ...JSON.parse(r.dados), id: r.id, quadro: r.quadro, estado: r.estado });
+
+    if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true, ia: !!env.AI });
+
+    if (request.method === 'GET' && rota === 'modelos') {
+      const w = +url.searchParams.get('w') || 154, h = +url.searchParams.get('h') || 216;
+      if (!hqMm(w) || !hqMm(h)) return slidesJson({ erro: 'medida do quadro inválida' }, 400);
+      const px = n => n / 25.4 * 300;
+      const modelos = Object.entries(HQ_MODELOS).map(([chave, m]) => { const s = m.saida(px(w), px(h)); return { chave, nome: m.nome, refs: m.refs, ref_px: m.ref_px, saida: s, custo: m.custo(s, 0) }; });
+      return slidesJson({ modelos, limite: HQ_LIMITE_24H, usadas: await hqUsadas(db) });
+    }
+
+    if (request.method === 'GET' && rota === 'imagens') {
+      const q = url.searchParams.get('quadro') || '';
+      if (!slidesIdOk(q)) return slidesJson({ erro: 'quadro inválido' }, 400);
+      const { results } = await db.prepare("SELECT * FROM hq_imagens WHERE quadro = ? AND estado IN ('pronta', 'escolhida') ORDER BY atualizado DESC LIMIT 100").bind(q).all();
+      return slidesJson({ imagens: results.map(publica) });
+    }
+
+    if (request.method === 'GET' && rota.startsWith('img/')) {
+      const id = rota.slice(4);
+      const r = slidesIdOk(id) && await db.prepare('SELECT dados FROM hq_imagens WHERE id = ?').bind(id).first();
+      const d = r && JSON.parse(r.dados), obj = d && d.chave && await env.IMAGENS.get(d.chave);
+      if (!obj) return slidesJson({ erro: 'não encontrada' }, 404);
+      return new Response(obj.body, { headers: { 'content-type': d.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+    }
+
+    if (request.method === 'POST' && rota === 'gerar') {
+      if (!env.AI) return slidesJson({ erro: 'IA não ligada ao Worker' }, 503);
+      const form = await request.formData();
+      let p; try { p = JSON.parse(form.get('pedido')); } catch (e) { p = null; }
+      if (!p || typeof p !== 'object') return slidesJson({ erro: 'pedido inválido' }, 400);
+      const m = Object.hasOwn(HQ_MODELOS, String(p.modelo)) ? HQ_MODELOS[p.modelo] : null;
+      if (!m) return slidesJson({ erro: 'modelo desconhecido' }, 400);
+      const prompt = typeof p.prompt === 'string' ? p.prompt.trim() : '';
+      if (!prompt || prompt.length > 6000) return slidesJson({ erro: 'o prompt precisa ter de 1 a 6000 caracteres' }, 400);
+      if (!slidesIdOk(p.quadro)) return slidesJson({ erro: 'quadro inválido' }, 400);
+      if (!hqMm(p.largura) || !hqMm(p.altura)) return slidesJson({ erro: 'medida do quadro inválida' }, 400);
+      const qualidade = ['low', 'medium', 'high'].includes(p.qualidade) ? p.qualidade : 'medium';
+      const arqs = form.getAll('ref').filter(a => typeof a !== 'string');
+      if (arqs.length > m.refs) return slidesJson({ erro: `${m.nome} aceita até ${m.refs} referências` }, 400);
+      const refs = [];
+      for (const a of arqs) {
+        if (a.size > HQ_REF_MAX) return slidesJson({ erro: 'referência acima de 6 MB' }, 413);
+        const bytes = new Uint8Array(await a.arrayBuffer()), mime = snMimeImagem(bytes), med = hqMedidas(bytes);
+        if (!['image/jpeg', 'image/png'].includes(mime) || !med) return slidesJson({ erro: 'referência em JPEG ou PNG' }, 415);
+        if (Math.max(...med) > m.ref_px) return slidesJson({ erro: `${m.nome} pede referências de até ${m.ref_px} px` }, 400);
+        refs.push({ bytes, mime });
+      }
+
+      const saida = m.saida(p.largura / 25.4 * 300, p.altura / 25.4 * 300);
+      const id = 'hq_' + crypto.randomUUID().replace(/-/g, '');
+      const dados = { origem: 'ia', modelo: p.modelo, modelo_id: m.id, prompt, largura_mm: p.largura, altura_mm: p.altura, saida, refs: refs.length, custo_estimado: m.custo(saida, refs.length), custo: null, criada: agora, ...(p.modelo === 'gpt' ? { qualidade } : {}) };
+      // a reserva entra antes de gerar e já conta no limite, mesmo com pedidos em paralelo
+      const vaga = await db.prepare("INSERT INTO hq_imagens (id, quadro, estado, dados, atualizado) SELECT ?, ?, 'gerando', ?, ? WHERE (SELECT COUNT(*) FROM hq_imagens WHERE id LIKE 'hq\\_%' ESCAPE '\\' AND atualizado > ?) < ?")
+        .bind(id, p.quadro, JSON.stringify(dados), agora, hqOntem(), HQ_LIMITE_24H).run();
+      if (!vaga.meta.changes) return slidesJson({ erro: `limite de ${HQ_LIMITE_24H} gerações em 24 horas atingido` }, 429);
+
+      const senhas = [];
+      let chave = null;
+      try {
+        const urls = [];
+        if (m.url) for (const r of refs) {
+          const s = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+          senhas.push('hq-ref/' + s);
+          await env.IMAGENS.put('hq-ref/' + s, r.bytes, { httpMetadata: { contentType: r.mime }, customMetadata: { ate: String(Date.now() + HQ_REF_MS) } });
+          urls.push(url.origin + '/api/hq/ref/' + s);
+        }
+        const resp = await env.AI.run(m.id, await m.corpo({ prompt, saida, refs, urls, qualidade }), { gateway: { id: 'default', skipCache: true } });
+        const log = env.AI.aiGatewayLogId;
+        const bytes = await hqBytes(resp);
+        if (bytes.length > HQ_IMG_MAX) throw new Error('imagem grande demais');
+        const mime = snMimeImagem(bytes);
+        if (!mime) throw new Error('formato de imagem desconhecido');
+        const c = `hq/${id}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[mime]}`;
+        await env.IMAGENS.put(c, bytes, { httpMetadata: { contentType: mime } });
+        chave = c;
+        const med = hqMedidas(bytes);
+        Object.assign(dados, { chave: c, mime, ...(med ? { px: med } : {}) });
+        try { const l = log && await env.AI.gateway('default').getLog(log); if (l && typeof l.cost === 'number' && l.cost > 0) dados.custo = l.cost; } catch (e) {}
+        await db.prepare("UPDATE hq_imagens SET estado = 'pronta', dados = ? WHERE id = ?").bind(JSON.stringify(dados), id).run();
+        return slidesJson({ ok: true, imagem: { ...dados, id, quadro: p.quadro, estado: 'pronta' } });
+      } catch (e) {
+        console.error('hq gerar', m.id, e);
+        if (chave) await env.IMAGENS.delete(chave).catch(() => {});
+        const [erro, status] = hqErroDoModelo(e);
+        await db.prepare("UPDATE hq_imagens SET estado = 'erro', dados = ? WHERE id = ?").bind(JSON.stringify({ ...dados, chave: undefined, erro }), id).run();
+        return slidesJson({ erro }, status);
+      } finally {
+        if (senhas.length) await env.IMAGENS.delete(senhas).catch(() => {});
+      }
+    }
+
+    if (request.method === 'POST' && rota === 'imagem') {
+      const form = await request.formData(), arq = form.get('arquivo'), q = form.get('quadro');
+      if (!arq || typeof arq === 'string') return slidesJson({ erro: 'envie o arquivo' }, 400);
+      if (!slidesIdOk(q)) return slidesJson({ erro: 'quadro inválido' }, 400);
+      if (arq.size > HQ_ANEXO_MAX) return slidesJson({ erro: 'imagem acima de 15 MB' }, 413);
+      const bytes = new Uint8Array(await arq.arrayBuffer()), mime = snMimeImagem(bytes);
+      if (!mime) return slidesJson({ erro: 'formato aceito: JPEG, PNG, WebP ou GIF' }, 415);
+      const id = 'anexo_' + crypto.randomUUID().replace(/-/g, '');
+      const chave = `hq/${id}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[mime]}`;
+      await env.IMAGENS.put(chave, bytes, { httpMetadata: { contentType: mime } });
+      const med = hqMedidas(bytes), dados = { origem: 'anexo', chave, mime, criada: agora, ...(med ? { px: med } : {}) };
+      await db.prepare("INSERT INTO hq_imagens (id, quadro, estado, dados, atualizado) VALUES (?, ?, 'pronta', ?, ?)").bind(id, q, JSON.stringify(dados), agora).run();
+      return slidesJson({ ok: true, imagem: { ...dados, id, quadro: q, estado: 'pronta' } });
+    }
+
+    if (request.method === 'POST' && (rota === 'escolher' || rota === 'apagar')) {
+      const { id } = await request.json();
+      const r = slidesIdOk(id) && await db.prepare('SELECT * FROM hq_imagens WHERE id = ?').bind(id).first();
+      if (!r) return slidesJson({ erro: 'não encontrada' }, 404);
+      const d = JSON.parse(r.dados);
+      if (rota === 'escolher') {
+        if (!d.chave) return slidesJson({ erro: 'esta imagem não tem arquivo' }, 400);
+        await db.batch([
+          db.prepare("UPDATE hq_imagens SET estado = 'pronta' WHERE quadro = ? AND estado = 'escolhida'").bind(r.quadro),
+          db.prepare("UPDATE hq_imagens SET estado = 'escolhida' WHERE id = ?").bind(id),
+        ]);
+      } else {
+        // a linha fica (sem arquivo) para continuar contando no limite de 24 h
+        await db.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined }), id).run();
+        if (d.chave) await env.IMAGENS.delete(d.chave);
+      }
+      return slidesJson({ ok: true });
+    }
+
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    console.error('hq', e);
+    return slidesJson({ erro: 'falha no servidor' }, 500);
+  }
+}
+
+const hqMm = n => typeof n === 'number' && n >= 10 && n <= 330;
+const hqOntem = () => new Date(Date.now() - 864e5).toISOString();
+async function hqUsadas(db) {
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM hq_imagens WHERE id LIKE 'hq\\_%' ESCAPE '\\' AND atualizado > ?").bind(hqOntem()).first();
+  return r ? r.n : 0;
 }
