@@ -1446,7 +1446,13 @@ async function osDocs(request, env, rota) {
 //   POST /api/hq/imagem           -> form: arquivo + quadro (anexo próprio, inclusive do Midjourney)
 //   POST /api/hq/escolher {id}    -> marca a imagem do quadro (a escolha é sempre humana)
 //   POST /api/hq/apagar {id}
-//   GET  /api/hq/elenco           -> fichas de personagens e cenários + as imagens de cada uma
+//   GET  /api/hq/obras            -> as HQs, com número de páginas e capa
+//   GET  /api/hq/obra/<id>        -> a HQ, suas páginas e as imagens dos quadros (quadro "q-<hq>-<página>-<quadro>")
+//   POST /api/hq/obra             -> cria (já com a primeira página em branco) ou grava uma HQ
+//   POST /api/hq/obra/apagar {id}
+//   POST /api/hq/pagina           -> cria ou grava uma página: quadros, disposição e estado
+//   POST /api/hq/pagina/apagar {id}
+//   GET  /api/hq/elenco           -> fichas de personagens, cenários e artefatos + as imagens de cada uma
 //   POST /api/hq/ficha            -> cria (sem id) ou grava uma ficha; base = o "atualizado" lido antes
 //   POST /api/hq/ficha/apagar {id}
 // As imagens de uma ficha usam a mesma tabela, com quadro "f-<ficha>-base" ou "f-<ficha>-<versão>". A escolhida é a referência.
@@ -1510,6 +1516,9 @@ async function hqSchema(db) {
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS hq_imagens (id TEXT PRIMARY KEY, quadro TEXT NOT NULL, estado TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_imagens_quadro ON hq_imagens (quadro)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_obras (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_paginas (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS hq_paginas_obra ON hq_paginas (obra)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_elenco (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
   ]);
   hqSchemaPronto = true;
@@ -1703,11 +1712,85 @@ async function apiHQ(request, env, url) {
       return slidesJson({ ok: true });
     }
 
+    if (request.method === 'GET' && rota === 'obras') {
+      const o = (await db.prepare('SELECT * FROM hq_obras ORDER BY atualizado DESC').all()).results;
+      const pg = (await db.prepare('SELECT id, obra, dados FROM hq_paginas').all()).results;
+      const im = await hqImagensDe(db, 'q-');
+      return slidesJson({ obras: o.map(x => {
+        const minhas = pg.filter(p => p.obra === x.id).map(p => ({ id: p.id, ...JSON.parse(p.dados) })).sort((a, b) => a.ordem - b.ordem);
+        let capa = null;
+        for (const p of minhas) for (const q of p.quadros) capa ||= (im[`q-${x.id}-${p.id}-${q.id}`] || [])[0]?.id || null;
+        return { ...hqLinha(x), paginas: minhas.length, capa };
+      }) });
+    }
+
+    if (request.method === 'GET' && rota.startsWith('obra/')) {
+      const id = rota.slice(5), o = hqIdOk(id) && await db.prepare('SELECT * FROM hq_obras WHERE id = ?').bind(id).first();
+      if (!o) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      const pg = (await db.prepare('SELECT * FROM hq_paginas WHERE obra = ?').bind(id).all()).results;
+      return slidesJson({ obra: hqLinha(o), paginas: pg.map(hqLinha).sort((a, b) => a.ordem - b.ordem), imagens: await hqImagensDe(db, `q-${id}-`) });
+    }
+
+    if (request.method === 'POST' && rota === 'obra') {
+      const c = await request.json(), t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
+      if (!d.titulo) return slidesJson({ erro: 'dê um título à HQ' }, 400);
+      if (c.id) return hqGrava(db, 'hq_obras', c, d, agora, 'obra');
+      const id = hqSorteio(12), pid = hqSorteio(12), pag = hqPagina({ ordem: 1 });
+      await db.batch([
+        db.prepare('INSERT INTO hq_obras (id, dados, atualizado) VALUES (?, ?, ?)').bind(id, JSON.stringify(d), agora),
+        db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(pid, id, JSON.stringify(pag), agora),
+      ]);
+      return slidesJson({ ok: true, obra: { ...d, id, atualizado: agora } });
+    }
+
+    if (request.method === 'POST' && rota === 'obra/apagar') {
+      const { id } = await request.json();
+      if (!hqIdOk(id) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(id).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      for (const q of Object.keys(await hqImagensDe(db, `q-${id}-`))) await hqLimpaQuadro(env, q);
+      // as fichas não se perdem: as que eram só desta HQ passam a valer para todas
+      for (const f of (await db.prepare('SELECT id, dados FROM hq_elenco').all()).results) {
+        const d = JSON.parse(f.dados);
+        if (d.hq === id) await db.prepare('UPDATE hq_elenco SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify({ ...d, hq: '' }), agora, f.id).run();
+      }
+      await db.batch([db.prepare('DELETE FROM hq_paginas WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_obras WHERE id = ?').bind(id)]);
+      return slidesJson({ ok: true });
+    }
+
+    if (request.method === 'POST' && rota === 'pagina') {
+      const c = await request.json(), d = hqPagina(c);
+      if (typeof d === 'string') return slidesJson({ erro: d }, 400);
+      if (c.id) {
+        const antes = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(c.id).first();
+        const resp = await hqGrava(db, 'hq_paginas', c, d, agora, 'pagina');
+        if (resp.ok && antes) {
+          const ficam = new Set(d.quadros.map(q => q.id));
+          for (const q of JSON.parse(antes.dados).quadros) if (!ficam.has(q.id)) await hqLimpaQuadro(env, `q-${antes.obra}-${c.id}-${q.id}`);
+        }
+        return resp;
+      }
+      if (!hqIdOk(c.obra) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(c.obra).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      const outras = (await db.prepare('SELECT dados FROM hq_paginas WHERE obra = ?').bind(c.obra).all()).results;
+      if (outras.length >= 400) return slidesJson({ erro: 'limite de 400 páginas por HQ' }, 400);
+      if (typeof c.ordem !== 'number') d.ordem = 1 + Math.max(0, ...outras.map(p => JSON.parse(p.dados).ordem));
+      const id = hqSorteio(12);
+      await db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(id, c.obra, JSON.stringify(d), agora).run();
+      return slidesJson({ ok: true, pagina: { ...d, id, atualizado: agora } });
+    }
+
+    if (request.method === 'POST' && rota === 'pagina/apagar') {
+      const { id } = await request.json(), p = hqIdOk(id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(id).first();
+      if (!p) return slidesJson({ erro: 'página não encontrada' }, 404);
+      const n = await db.prepare('SELECT COUNT(*) AS n FROM hq_paginas WHERE obra = ?').bind(p.obra).first();
+      if (n.n < 2) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
+      for (const q of JSON.parse(p.dados).quadros) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q.id}`);
+      await db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id).run();
+      return slidesJson({ ok: true });
+    }
+
     if (request.method === 'GET' && rota === 'elenco') {
       const f = (await db.prepare('SELECT * FROM hq_elenco ORDER BY tipo, id').all()).results;
-      const im = (await db.prepare("SELECT id, quadro, estado FROM hq_imagens WHERE quadro LIKE 'f-%' AND estado IN ('pronta', 'escolhida') ORDER BY atualizado DESC").all()).results;
-      const imagens = {};
-      for (const i of im) (imagens[i.quadro] ||= []).push({ id: i.id, estado: i.estado });
+      const imagens = await hqImagensDe(db, 'f-');
       return slidesJson({ fichas: f.map(x => ({ ...JSON.parse(x.dados), id: x.id, tipo: x.tipo, atualizado: x.atualizado })), imagens });
     }
 
@@ -1724,11 +1807,11 @@ async function apiHQ(request, env, url) {
       }
       const antes = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_elenco WHERE id = ?').bind(c.id).first();
       if (!antes) return slidesJson({ erro: 'ficha não encontrada' }, 404);
-      const g = await db.prepare('UPDATE hq_elenco SET dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?').bind(JSON.stringify(dados), agora, c.id, String(c.base || '')).run();
+      const g = await db.prepare('UPDATE hq_elenco SET tipo = ?, dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?').bind(tipo, JSON.stringify(dados), agora, c.id, String(c.base || '')).run();
       if (!g.meta.changes) return slidesJson({ erro: 'esta ficha mudou em outra aba; recarregue a página' }, 409);
       const ficam = new Set(dados.versoes.map(v => v.id));
       for (const v of JSON.parse(antes.dados).versoes || []) if (!ficam.has(v.id)) await hqLimpaQuadro(env, `f-${c.id}-${v.id}`);
-      return slidesJson({ ok: true, ficha: { ...dados, id: c.id, tipo: antes.tipo, atualizado: agora } });
+      return slidesJson({ ok: true, ficha: { ...dados, id: c.id, tipo, atualizado: agora } });
     }
 
     if (request.method === 'POST' && rota === 'ficha/apagar') {
@@ -1760,7 +1843,7 @@ const hqSorteio = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => '
 // confere e limpa uma ficha; devolve o texto do erro se não servir
 function hqFicha(c) {
   if (!c || typeof c !== 'object') return 'ficha inválida';
-  if (c.tipo !== 'personagem' && c.tipo !== 'cenario') return 'tipo inválido';
+  if (!['personagem', 'cenario', 'artefato'].includes(c.tipo)) return 'tipo inválido';
   const t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
   const nome = t(c.nome, 80);
   if (!nome) return 'dê um nome à ficha';
@@ -1773,7 +1856,7 @@ function hqFicha(c) {
     usados.add(id);
     versoes.push({ id, nome: t(v && v.nome, 80) || 'Sem nome', descricao: t(v && v.descricao, 1500) });
   }
-  const f = { tipo: c.tipo, nome, descricao: t(c.descricao, 1500), notas: t(c.notas, 1500), versoes };
+  const f = { tipo: c.tipo, nome, descricao: t(c.descricao, 1500), notas: t(c.notas, 1500), hq: hqIdOk(c.hq) ? c.hq : '', versoes };
   if (c.tipo === 'personagem') f.voz = { cor: /^#[0-9a-f]{6}$/i.test(c.voz && c.voz.cor) ? c.voz.cor : '#ffffff', fonte: t(c.voz && c.voz.fonte, 40) || 'Comic Neue' };
   return f;
 }
@@ -1786,4 +1869,46 @@ async function hqLimpaQuadro(env, quadro) {
     await env.DB.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined }), r.id).run();
     if (d.chave) await env.IMAGENS.delete(d.chave);
   }
+}
+
+const hqLinha = x => ({ ...JSON.parse(x.dados), id: x.id, atualizado: x.atualizado });
+
+// imagens prontas por quadro, a escolhida primeiro; o prefixo só vem de ids já conferidos
+async function hqImagensDe(db, prefixo) {
+  const { results } = await db.prepare("SELECT id, quadro, estado FROM hq_imagens WHERE substr(quadro, 1, ?) = ? AND estado IN ('pronta', 'escolhida') ORDER BY estado, atualizado DESC").bind(prefixo.length, prefixo).all();
+  const m = {};
+  for (const i of results) (m[i.quadro] ||= []).push({ id: i.id, estado: i.estado });
+  return m;
+}
+
+// grava só se ninguém mudou nesse meio-tempo (base = "atualizado" lido antes)
+async function hqGrava(db, tabela, c, dados, agora, nome) {
+  const g = hqIdOk(c.id) && await db.prepare(`UPDATE ${tabela} SET dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?`).bind(JSON.stringify(dados), agora, c.id, String(c.base || '')).run();
+  if (!g || !g.meta.changes) return slidesJson({ erro: 'isto mudou em outra aba ou foi apagado; recarregue a página' }, 409);
+  return slidesJson({ ok: true, [nome]: { ...dados, id: c.id, atualizado: agora } });
+}
+
+// confere e limpa uma página; medidas em mm sobre o A5 (148 x 210)
+function hqPagina(c) {
+  if (!c || typeof c !== 'object') return 'página inválida';
+  const t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', num = (v, a, z, p) => typeof v === 'number' && isFinite(v) ? Math.min(z, Math.max(a, v)) : p;
+  // página especial (índice, abertura de capítulo): HTML livre, mostrado sempre num iframe sandbox sem scripts
+  if (c.especie === 'html') {
+    if (typeof c.html === 'string' && c.html.length > 600000) return 'HTML acima de 600 mil caracteres; use imagens por endereço';
+    return { especie: 'html', ordem: num(c.ordem, 0, 1e6, 1), nome: t(c.nome, 80), html: typeof c.html === 'string' ? c.html : '', quadros: [], formas: [], disp: '', estado: 'aberta' };
+  }
+  const qs = Array.isArray(c.quadros) ? c.quadros : [];
+  if (qs.length > 12) return 'limite de 12 quadros por página';
+  const par = v => v && hqIdOk(v.f) ? { f: v.f, v: hqIdOk(v.v) ? v.v : '' } : null, usados = new Set(), quadros = [];
+  for (const q of qs) {
+    if (!q || !hqIdOk(q.id) || usados.has(q.id)) return 'quadro inválido';
+    usados.add(q.id);
+    const lista = l => (Array.isArray(l) ? l : []).map(par).filter(Boolean).slice(0, 12);
+    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) } });
+  }
+  let formas = Array.isArray(c.formas) ? c.formas : [];
+  const ponto = p => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= -10 && n <= 230);
+  const formaOk = f => Array.isArray(f) && (f.length === 4 && f.every(n => typeof n === 'number' && n >= -10 && n <= 230) || f.length >= 3 && f.length <= 12 && f.every(ponto));
+  if (formas.length !== quadros.length || !formas.every(formaOk)) formas = [];
+  return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), quadros, formas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
