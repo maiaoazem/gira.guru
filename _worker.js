@@ -1446,6 +1446,10 @@ async function osDocs(request, env, rota) {
 //   POST /api/hq/imagem           -> form: arquivo + quadro (anexo próprio, inclusive do Midjourney)
 //   POST /api/hq/escolher {id}    -> marca a imagem do quadro (a escolha é sempre humana)
 //   POST /api/hq/apagar {id}
+//   GET  /api/hq/elenco           -> fichas de personagens e cenários + as imagens de cada uma
+//   POST /api/hq/ficha            -> cria (sem id) ou grava uma ficha; base = o "atualizado" lido antes
+//   POST /api/hq/ficha/apagar {id}
+// As imagens de uma ficha usam a mesma tabela, com quadro "f-<ficha>-base" ou "f-<ficha>-<versão>". A escolhida é a referência.
 const HQ_LIMITE_24H = 60;           // gerações por 24 h, para um engano não virar conta
 const HQ_IMG_MAX = 30 * 1024 * 1024;
 const HQ_ANEXO_MAX = 15 * 1024 * 1024;
@@ -1506,6 +1510,7 @@ async function hqSchema(db) {
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS hq_imagens (id TEXT PRIMARY KEY, quadro TEXT NOT NULL, estado TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_imagens_quadro ON hq_imagens (quadro)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_elenco (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
   ]);
   hqSchemaPronto = true;
 }
@@ -1698,6 +1703,43 @@ async function apiHQ(request, env, url) {
       return slidesJson({ ok: true });
     }
 
+    if (request.method === 'GET' && rota === 'elenco') {
+      const f = (await db.prepare('SELECT * FROM hq_elenco ORDER BY tipo, id').all()).results;
+      const im = (await db.prepare("SELECT id, quadro, estado FROM hq_imagens WHERE quadro LIKE 'f-%' AND estado IN ('pronta', 'escolhida') ORDER BY atualizado DESC").all()).results;
+      const imagens = {};
+      for (const i of im) (imagens[i.quadro] ||= []).push({ id: i.id, estado: i.estado });
+      return slidesJson({ fichas: f.map(x => ({ ...JSON.parse(x.dados), id: x.id, tipo: x.tipo, atualizado: x.atualizado })), imagens });
+    }
+
+    if (request.method === 'POST' && rota === 'ficha') {
+      const c = await request.json(), f = hqFicha(c);
+      if (typeof f === 'string') return slidesJson({ erro: f }, 400);
+      const { tipo, ...dados } = f;
+      if (!c.id) {
+        const id = hqSorteio(12);
+        const n = await db.prepare('SELECT COUNT(*) AS n FROM hq_elenco').first();
+        if (n && n.n >= 400) return slidesJson({ erro: 'limite de 400 fichas' }, 400);
+        await db.prepare('INSERT INTO hq_elenco (id, tipo, dados, atualizado) VALUES (?, ?, ?, ?)').bind(id, tipo, JSON.stringify(dados), agora).run();
+        return slidesJson({ ok: true, ficha: { ...dados, id, tipo, atualizado: agora } });
+      }
+      const antes = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_elenco WHERE id = ?').bind(c.id).first();
+      if (!antes) return slidesJson({ erro: 'ficha não encontrada' }, 404);
+      const g = await db.prepare('UPDATE hq_elenco SET dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?').bind(JSON.stringify(dados), agora, c.id, String(c.base || '')).run();
+      if (!g.meta.changes) return slidesJson({ erro: 'esta ficha mudou em outra aba; recarregue a página' }, 409);
+      const ficam = new Set(dados.versoes.map(v => v.id));
+      for (const v of JSON.parse(antes.dados).versoes || []) if (!ficam.has(v.id)) await hqLimpaQuadro(env, `f-${c.id}-${v.id}`);
+      return slidesJson({ ok: true, ficha: { ...dados, id: c.id, tipo: antes.tipo, atualizado: agora } });
+    }
+
+    if (request.method === 'POST' && rota === 'ficha/apagar') {
+      const { id } = await request.json();
+      const r = hqIdOk(id) && await db.prepare('SELECT * FROM hq_elenco WHERE id = ?').bind(id).first();
+      if (!r) return slidesJson({ erro: 'ficha não encontrada' }, 404);
+      for (const v of ['base', ...(JSON.parse(r.dados).versoes || []).map(x => x.id)]) await hqLimpaQuadro(env, `f-${id}-${v}`);
+      await db.prepare('DELETE FROM hq_elenco WHERE id = ?').bind(id).run();
+      return slidesJson({ ok: true });
+    }
+
     return slidesJson({ erro: 'rota desconhecida' }, 404);
   } catch (e) {
     console.error('hq', e);
@@ -1710,4 +1752,38 @@ const hqOntem = () => new Date(Date.now() - 864e5).toISOString();
 async function hqUsadas(db) {
   const r = await db.prepare("SELECT COUNT(*) AS n FROM hq_imagens WHERE id LIKE 'hq\\_%' ESCAPE '\\' AND atualizado > ?").bind(hqOntem()).first();
   return r ? r.n : 0;
+}
+
+const hqIdOk = s => typeof s === 'string' && /^[a-z0-9]{4,20}$/.test(s);
+const hqSorteio = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('');
+
+// confere e limpa uma ficha; devolve o texto do erro se não servir
+function hqFicha(c) {
+  if (!c || typeof c !== 'object') return 'ficha inválida';
+  if (c.tipo !== 'personagem' && c.tipo !== 'cenario') return 'tipo inválido';
+  const t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const nome = t(c.nome, 80);
+  if (!nome) return 'dê um nome à ficha';
+  if (c.versoes !== undefined && !Array.isArray(c.versoes)) return 'versões inválidas';
+  if ((c.versoes || []).length > 40) return 'limite de 40 versões por ficha';
+  const usados = new Set(['base']), versoes = [];
+  for (const v of c.versoes || []) {
+    let id = hqIdOk(v && v.id) ? v.id : hqSorteio(8);
+    while (usados.has(id)) id = hqSorteio(8);
+    usados.add(id);
+    versoes.push({ id, nome: t(v && v.nome, 80) || 'Sem nome', descricao: t(v && v.descricao, 1500) });
+  }
+  const f = { tipo: c.tipo, nome, descricao: t(c.descricao, 1500), notas: t(c.notas, 1500), versoes };
+  if (c.tipo === 'personagem') f.voz = { cor: /^#[0-9a-f]{6}$/i.test(c.voz && c.voz.cor) ? c.voz.cor : '#ffffff', fonte: t(c.voz && c.voz.fonte, 40) || 'Comic Neue' };
+  return f;
+}
+
+// apaga os arquivos de um quadro; as linhas ficam sem arquivo, para o limite de 24 h continuar certo
+async function hqLimpaQuadro(env, quadro) {
+  const { results } = await env.DB.prepare('SELECT id, dados FROM hq_imagens WHERE quadro = ?').bind(quadro).all();
+  for (const r of results) {
+    const d = JSON.parse(r.dados);
+    await env.DB.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined }), r.id).run();
+    if (d.chave) await env.IMAGENS.delete(d.chave);
+  }
 }

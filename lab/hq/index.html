@@ -20,6 +20,14 @@ button{width:auto;cursor:pointer}button:disabled{color:var(--cinza);cursor:defau
 figure{margin:0;border:1px solid var(--fio);background:#fff}figure.sim{outline:3px solid var(--tinta)}
 .q{overflow:hidden;background:#ece7dd;display:grid;place-items:center;text-align:center;color:var(--cinza);font-size:14px}.q img{width:100%;height:100%;object-fit:cover;display:block}
 figcaption{padding:10px;font-size:14px}#aviso{min-height:22px;margin:10px 0 0}
+[hidden]{display:none!important}
+.abas{max-width:1180px;margin:auto;padding:14px 16px 0;display:flex;gap:8px}.abas button[aria-pressed=true]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+#elenco{max-width:1180px;margin:auto;padding:20px 16px 60px}
+.fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ficha{display:flex;flex-direction:column;align-items:stretch;padding:0;text-align:left;width:100%}.ficha .q{aspect-ratio:4/3}.ficha b,.ficha small{display:block;padding:0 10px;font-weight:600}.ficha b{margin-top:8px}.ficha small{font-weight:400;font-size:14px;color:var(--cinza);margin-bottom:10px}
+.tira{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tira .q{width:112px;height:112px;border:1px solid var(--fio)}.tira .q img{object-fit:contain}.tira .sim .q{outline:3px solid var(--tinta)}.tira div.i{width:112px}.tira .i button{width:100%;font-size:14px;padding:4px;margin-top:4px}
+.versao{border-top:1px solid var(--tinta);margin-top:20px;padding-top:4px}
+.esc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}.esc button{padding:0;width:44px}
 </style></head><body>
 <nav class="lab-nav" aria-label="Navegação">
 <style>
@@ -38,20 +46,24 @@ figcaption{padding:10px;font-size:14px}#aviso{min-height:22px;margin:10px 0 0}
 <span class="lab-nav-atual" aria-current="page">hq</span>
 </span>
 </nav>
+<div class="abas"><button id="aba-gerar" aria-pressed="true">Gerar imagens</button><button id="aba-elenco" aria-pressed="false">Personagens e cenários</button></div>
+<section id="elenco" hidden></section>
 <main><section>
 <h1>Imagens da HQ</h1>
 <div id="login" hidden><label for="chave">Chave de edição</label><input id="chave" type="password" autocomplete="off"><div class="linha"><button id="entrar" class="forte">Conectar</button></div></div>
-<label for="quadro">Nome do quadro</label><input id="quadro" value="teste-1" maxlength="60">
+<label for="quadro">Nome do quadro</label><input id="quadro" value="teste-1" maxlength="60"><div id="alvo" class="linha" hidden><button id="volta">Voltar para a ficha</button></div>
 <div class="dois"><div><label for="estilo">Estilo da HQ</label><select id="estilo"><option value="pb">P&amp;B · nanquim</option></select></div>
 <div><label for="preto">Peso do preto</label><select id="preto"><option value="equilibrado">Equilibrado</option><option value="claro">Mais branco</option><option value="denso">Mais preto</option></select></div></div>
 <p class="nota" id="nestilo"></p>
 <label for="cena">Cena</label><textarea id="cena" placeholder="O que se vê neste quadro, num só momento."></textarea>
-<label for="gente">Personagens e lugar</label><textarea id="gente" placeholder="Idade, cabelo, roupa, objetos, época e lugar. Repita igual em todos os quadros."></textarea>
+<label for="addp">Personagens neste quadro</label><div id="escala"></div><div class="linha"><select id="addp"></select></div>
+<label for="cen">Cenário</label><div class="dois"><select id="cen"></select><select id="cenv" aria-label="Momento do cenário"></select></div>
+<label for="gente">Outros detalhes</label><textarea id="gente" placeholder="Objetos, figurantes, clima, luz."></textarea>
 <div class="dois"><div><label for="plano">Enquadramento</label><select id="plano"><option>plano geral, cenário dominante</option><option>plano médio</option><option>primeiro plano</option><option>close no rosto</option><option>detalhe de objeto ou gesto</option><option>visto de cima</option><option>visto de baixo</option></select></div>
 <div><label for="livre">Espaço para balão</label><select id="livre"><option value="no terço superior">Em cima</option><option value="no canto superior esquerdo">Em cima, à esquerda</option><option value="no canto superior direito">Em cima, à direita</option><option value="no terço inferior">Embaixo</option><option value="">Sem balão</option></select></div>
 <div><label for="larg">Largura do quadro (mm)</label><input id="larg" type="number" min="10" max="330" value="154"></div><div><label for="alt">Altura do quadro (mm)</label><input id="alt" type="number" min="10" max="330" value="216"></div></div>
 <p class="nota">154 × 216 mm é a página A5 inteira, já com a sangria.</p>
-<label for="refs">Referências de personagem ou lugar</label><input id="refs" type="file" accept="image/*" multiple><p class="nota" id="nrefs"></p>
+<label for="refs">Outras referências</label><input id="refs" type="file" accept="image/*" multiple><p class="nota" id="nrefs"></p>
 </section><section>
 <h2 style="margin-top:0">Prompt</h2><textarea id="prompt" aria-label="Prompt"></textarea>
 <div class="linha"><button id="montar">Montar de novo</button><button id="copiar">Copiar prompt</button><button id="mj">Copiar para o Midjourney</button></div>
@@ -68,7 +80,8 @@ const ESTILOS={pb:{
     claro:['Predomina o branco do papel: linhas limpas, poucos pretos sólidos, só no essencial, e fundo simplificado.','Linha limpa e muito papel branco: bom para conversa e luz do dia.'],
     denso:['Predominam pretos pesados: luz dura e lateral, metade do rosto em sombra, pincel seco, respingos de tinta e retícula de pontos nos meios-tons.','Sombra pesada, pincel seco e retícula: bom para tensão e close.']}}};
 const $=i=>document.getElementById(i),K='gira-hq-chave',R='gira-hq-rascunho';
-let chave='',mods=[],mexeu=false,pend=[];
+let chave='',mods=[],mexeu=false,pend=[],fichas=[],imgs={},escala=[],cenario={f:'',v:''},alvo=null,guardado=null,aberta='';
+const urls=new Map();
 const ler=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const diz=t=>$('aviso').textContent=t;
 const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
@@ -76,8 +89,12 @@ async function api(rota,op={}){const r=await fetch('/api/hq/'+rota,{...op,header
 const env=(rota,o)=>api(rota,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)});
 const med=()=>[+$('larg').value||0,+$('alt').value||0];
 const usd=n=>n==null?'custo aparece depois':'~US$ '+n.toFixed(3).replace('.',',');
+const semPonto=t=>t.trim().replace(/[.\s]+$/,'');
+const frase=(f,v)=>f.nome+(f.descricao?': '+semPonto(f.descricao):'')+'.'+(v?` Neste momento, ${v.nome}${v.descricao?': '+semPonto(v.descricao):''}.`:'');
+const acha=(id,v)=>{const f=fichas.find(x=>x.id===id);return f&&[f,f.versoes.find(x=>x.id===v)]};
+const noQuadro=()=>[...escala.map(e=>acha(e.f,e.v)),acha(cenario.f,cenario.v)].filter(Boolean);
 function montar(){const[w,h]=med(),f=w>h*1.15?'horizontal':h>w*1.15?'vertical':'quase quadrado';
-  $('prompt').value=['Ilustração de um único quadro de história em quadrinhos.','Estilo: '+ESTILOS[$('estilo').value].base+' '+ESTILOS[$('estilo').value].preto[$('preto').value][0],$('cena').value.trim()&&'Cena: '+$('cena').value.trim(),$('gente').value.trim()&&'Personagens e lugar: '+$('gente').value.trim(),'Enquadramento: '+$('plano').value+'. Formato '+f+', '+w+' × '+h+' mm.',$('livre').value&&'Deixe uma área calma, sem rostos nem detalhes importantes, '+$('livre').value+'.','A imagem ocupa a tela inteira. Sem texto, letras, balões, onomatopeias, molduras, margens de prancha, anotações, assinatura ou marca-d’água.'].filter(Boolean).join('\n\n');$('nestilo').textContent=ESTILOS[$('estilo').value].preto[$('preto').value][1];mexeu=false}
+  $('prompt').value=[alvo?'Folha de referência visual para uma história em quadrinhos.':'Ilustração de um único quadro de história em quadrinhos.','Estilo: '+ESTILOS[$('estilo').value].base+' '+ESTILOS[$('estilo').value].preto[$('preto').value][0],$('cena').value.trim()&&'Cena: '+$('cena').value.trim(),noQuadro().filter(([f])=>f.tipo==='personagem').map(([f,v])=>'Personagem: '+frase(f,v)).join('\n'),noQuadro().filter(([f])=>f.tipo==='cenario').map(([f,v])=>'Lugar: '+frase(f,v)).join(''),$('gente').value.trim()&&'Detalhes: '+$('gente').value.trim(),(alvo?'':'Enquadramento: '+$('plano').value+'. ')+'Formato '+f+', '+w+' × '+h+' mm.',$('livre').value&&'Deixe uma área calma, sem rostos nem detalhes importantes, '+$('livre').value+'.','A imagem ocupa a tela inteira. Sem texto, letras, balões, onomatopeias, molduras, margens de prancha, anotações, assinatura ou marca-d’água.'].filter(Boolean).join('\n\n');$('nestilo').textContent=ESTILOS[$('estilo').value].preto[$('preto').value][1];mexeu=false}
 function botao(){const s=mods.filter(m=>$('m-'+m.chave)?.checked),t=s.reduce((a,m)=>a+(m.custo||0),0),v=s.some(m=>m.custo==null);$('gerar').disabled=!s.length||pend.length>0;$('gerar').textContent=pend.length?'Gerando…':!s.length?'Escolha um modelo':`Gerar em ${s.length} ${s.length===1?'modelo':'modelos'} · ${usd(t||null)}${v&&t?' + GPT':''}`}
 async function modelos(){const[w,h]=med(),on=mods.length?mods.filter(m=>$('m-'+m.chave).checked).map(m=>m.chave):['flux'];const j=await api(`modelos?w=${w}&h=${h}`);mods=j.modelos;
   $('modelos').replaceChildren(...mods.map(m=>{const c=el('input',{type:'checkbox',id:'m-'+m.chave,checked:on.includes(m.chave),onchange:botao});return el('label',{className:'mod'},c,el('span',{},m.nome,el('small',{textContent:(m.saida.largura?`${m.saida.largura} × ${m.saida.altura} px`:`${m.saida.proporcao}, ${m.saida.resolucao}`)+` · até ${m.refs} referências`})),el('span',{className:'nota',textContent:usd(m.custo)}))}));
@@ -88,25 +105,79 @@ function cartao(i){const q=el('div',{className:'q',textContent:'Abrindo…'});q.
   api('img/'+i.id,{bruto:1}).then(b=>q.replaceChildren(el('img',{src:URL.createObjectURL(b),alt:i.origem==='ia'?'Imagem gerada':'Imagem anexada'}))).catch(e=>q.textContent=e.message);
   const nome=i.origem==='ia'?(mods.find(m=>m.chave===i.modelo)?.nome||i.modelo):'Anexo';
   return el('figure',{className:i.estado==='escolhida'?'sim':''},q,el('figcaption',{},el('strong',{textContent:nome}),el('small',{className:'nota',textContent:[i.px&&i.px.join(' × ')+' px',i.origem==='ia'&&(i.custo!=null?'US$ '+i.custo.toFixed(3).replace('.',','):usd(i.custo_estimado))].filter(Boolean).join(' · ')}),el('div',{className:'linha'},el('button',{textContent:i.estado==='escolhida'?'Escolhida':'Escolher',onclick:()=>env('escolher',{id:i.id}).then(lista).catch(e=>diz(e.message))}),el('button',{textContent:'Apagar',onclick:e=>{const b=e.target;if(b.dataset.c)env('apagar',{id:i.id}).then(lista).catch(x=>diz(x.message));else{b.dataset.c=1;b.textContent='Apagar mesmo?'}}}))))}
-const quadro=()=>$('quadro').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+const quadro=()=>alvo?alvo.quadro:$('quadro').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60).replace(/^f-/,'q-f-');
 async function lista(){const q=quadro();const j=q?await api('imagens?quadro='+q):{imagens:[]};$('saida').replaceChildren(...pend.map(p=>{const d=el('div',{className:'q',textContent:'Gerando…'});d.style=caixa();return el('figure',{},d,el('figcaption',{textContent:p}))}),...j.imagens.map(cartao));if(!pend.length&&!j.imagens.length)$('saida').append(el('p',{className:'nota',textContent:'Nenhuma imagem ainda.'}))}
-async function gerar(){const s=mods.filter(m=>$('m-'+m.chave).checked),q=quadro(),[largura,altura]=med(),prompt=$('prompt').value.trim(),fs=[...$('refs').files];if(!q)return diz('Dê um nome ao quadro.');if(!$('cena').value.trim()&&!mexeu)return diz('Descreva a cena antes de gerar.');
+const imgDe=(f,v)=>{const p=k=>{const l=imgs[`f-${f.id}-${k}`]||[];return l.find(i=>i.estado==='escolhida')||l[0]};return v&&p(v.id)||p('base')};
+function comRef(){return noQuadro().filter(([f])=>!(alvo&&alvo.v==='base'&&alvo.f===f.id)).map(([f,v])=>[f,v,imgDe(f,v)]).filter(x=>x[2])}
+async function referencias(){const l=await Promise.all(comRef().map(async([f,v,i])=>({arq:await api('img/'+i.id,{bruto:1}),nome:f.tipo==='cenario'?`o lugar "${f.nome}"`:f.nome})));return[...l,...[...$('refs').files].map(a=>({arq:a,nome:'uma referência extra'}))]}
+const textoRefs=(l,base)=>l.length?'\n\nImagens de referência: '+l.map((r,i)=>`a imagem ${i+base} mostra ${r.nome}`).join('; ')+'. Mantenha o mesmo rosto, corpo, roupa e lugar. Não copie a pose, o enquadramento nem a cor das referências.':'';
+async function gerar(){const s=mods.filter(m=>$('m-'+m.chave).checked),q=quadro(),[largura,altura]=med(),prompt=$('prompt').value.trim();if(!q)return diz('Dê um nome ao quadro.');if(!$('cena').value.trim()&&!mexeu)return diz('Descreva a cena antes de gerar.');
+  let rs;try{rs=await referencias()}catch(e){return diz('Não abri uma referência: '+e.message)}
   pend=s.map(m=>m.nome);botao();await lista().catch(()=>{});const erros=[];
-  await Promise.all(s.map(async m=>{try{const f=new FormData();f.append('pedido',JSON.stringify({modelo:m.chave,prompt,quadro:q,largura,altura}));for(const a of fs.slice(0,m.refs))f.append('ref',await reduz(a,m.ref_px),'ref.jpg');await api('gerar',{method:'POST',body:f})}catch(e){erros.push(m.nome+': '+e.message)}pend.splice(pend.indexOf(m.nome),1);await lista().catch(()=>{})}));
+  await Promise.all(s.map(async m=>{try{const f=new FormData();f.append('pedido',JSON.stringify({modelo:m.chave,prompt:prompt+textoRefs(rs.slice(0,m.refs),m.chave==='flux'?0:1),quadro:q,largura,altura}));for(const a of rs.slice(0,m.refs))f.append('ref',await reduz(a.arq,m.ref_px),'ref.jpg');await api('gerar',{method:'POST',body:f})}catch(e){erros.push(m.nome+': '+e.message)}pend.splice(pend.indexOf(m.nome),1);await lista().catch(()=>{})}));
   diz(erros.join(' · ')||'Pronto. Escolha a imagem do quadro.');modelos().catch(()=>{})}
-async function conecta(){try{await api('ping');$('login').hidden=true;await modelos();await lista();return true}catch(e){diz(e.message);$('login').hidden=false}}
+async function conecta(){try{await api('ping');$('login').hidden=true;await modelos();await puxa();await lista();return true}catch(e){diz(e.message);$('login').hidden=false}}
+// ---- personagens e cenários ----
+const FONTES=['Comic Neue','Comic Relief','Shantell Sans','Patrick Hand','Kalam','Walter Turncoat','Bangers','Luckiest Guy','Permanent Marker','Creepster','Share Tech Mono','Special Elite'];
+const op=(v,t,s)=>el('option',{value:v,textContent:t,selected:!!s});
+async function puxa(){const j=await api('elenco');fichas=j.fichas.sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));imgs=j.imagens;escala=escala.filter(e=>fichas.some(f=>f.id===e.f));seletores();if(!$('elenco').hidden)desenhaElenco()}
+function guardaEscala(){if(!alvo)gravar('gira-hq-escala',JSON.stringify({escala,cenario}))}
+function mudou(){guardaEscala();seletores();if(!mexeu)montar();else diz('Você editou o prompt. Toque em "Montar de novo" para atualizar as personagens.')}
+const versoesDe=(f,v)=>[op('','Só a base'),...f.versoes.map(x=>op(x.id,x.nome,x.id===v))];
+function seletores(){const P=fichas.filter(f=>f.tipo==='personagem'),C=fichas.filter(f=>f.tipo==='cenario');
+  $('escala').replaceChildren(...escala.map((e,i)=>{const f=fichas.find(x=>x.id===e.f);return el('div',{className:'esc'},el('span',{textContent:f.nome+(imgDe(f,f.versoes.find(v=>v.id===e.v))?'':' (sem imagem)')}),el('select',{ariaLabel:'Roupa ou momento de '+f.nome,onchange:x=>{e.v=x.target.value;mudou()}},...versoesDe(f,e.v)),el('button',{textContent:'×',ariaLabel:'Tirar '+f.nome,onclick:()=>{escala.splice(i,1);mudou()}}))}));
+  $('addp').replaceChildren(op('',P.length?'Adicionar personagem':'Nenhuma personagem cadastrada'),...P.filter(f=>!escala.some(e=>e.f===f.id)).map(f=>op(f.id,f.nome)));
+  $('cen').replaceChildren(op('','Sem cenário fixo'),...C.map(f=>op(f.id,f.nome,f.id===cenario.f)));const c=C.find(f=>f.id===cenario.f);if(!c)cenario={f:'',v:''};
+  $('cenv').hidden=!c;$('cenv').replaceChildren(...(c?versoesDe(c,cenario.v):[]));nota()}
+$('addp').onchange=e=>{if(e.target.value){escala.push({f:e.target.value,v:''});mudou()}};
+$('cen').onchange=e=>{cenario={f:e.target.value,v:''};mudou()};$('cenv').onchange=e=>{cenario.v=e.target.value;mudou()};
+async function pinta(q,id){try{if(!urls.has(id))urls.set(id,URL.createObjectURL(await api('img/'+id,{bruto:1})));q.replaceChildren(el('img',{src:urls.get(id),alt:''}))}catch(e){q.textContent=e.message}}
+function mostra(v){$('elenco').hidden=v!=='elenco';document.querySelector('main').hidden=v==='elenco';$('aba-elenco').setAttribute('aria-pressed',v==='elenco');$('aba-gerar').setAttribute('aria-pressed',v!=='elenco');if(v==='elenco')desenhaElenco()}
+$('aba-gerar').onclick=()=>{location.hash='';mostra('gerar')};$('aba-elenco').onclick=()=>{location.hash='elenco';if(alvo)larga();mostra('elenco')};
+let status;
+const conta=t=>{if(status)status.textContent=t};
+const faz=f=>async(...a)=>{try{await f(...a)}catch(e){conta(e.message)}};
+function desenhaElenco(){const raiz=$('elenco');status=el('p',{role:'status',className:'nota'});if(!chave){raiz.replaceChildren(el('h1',{textContent:'Personagens e cenários'}),el('p',{textContent:'Conecte com a chave de edição na aba "Gerar imagens".'}));return}
+  const f=fichas.find(x=>x.id===aberta);if(f)return desenhaFicha(raiz,f);
+  const bloco=(tipo,titulo,novo)=>{const l=fichas.filter(x=>x.tipo===tipo);return[el('h2',{textContent:titulo}),el('div',{className:'fichas'},...l.map(x=>{const q=el('div',{className:'q',textContent:'Sem imagem'}),i=imgDe(x)||x.versoes.map(v=>imgDe(x,v)).find(Boolean);if(i)pinta(q,i.id);return el('button',{className:'ficha',onclick:()=>{aberta=x.id;desenhaElenco();scrollTo(0,0)}},q,el('b',{textContent:x.nome}),el('small',{textContent:x.versoes.length?`${x.versoes.length} ${x.versoes.length===1?'versão':'versões'}`:'Só a base'}))})),el('div',{className:'linha'},el('button',{textContent:novo,onclick:faz(async()=>{const j=await env('ficha',{tipo,nome:tipo==='cenario'?'Novo cenário':'Nova personagem',versoes:[]});aberta=j.ficha.id;await puxa()})}))]};
+  const arq=el('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:faz(()=>importa(arq))});
+  raiz.replaceChildren(el('h1',{textContent:'Personagens e cenários'}),...bloco('personagem','Personagens','Nova personagem'),...bloco('cenario','Cenários','Novo cenário'),el('h2',{textContent:'Lista em arquivo'}),el('div',{className:'linha'},el('button',{textContent:'Importar lista (.json)',onclick:()=>arq.click()}),el('button',{textContent:'Baixar lista',onclick:()=>{const b=new Blob([JSON.stringify({formato:'gira-hq-elenco',versao:1,fichas:fichas.map(({id,atualizado,...f})=>({...f,versoes:f.versoes.map(({id,...v})=>v)}))},null,2)],{type:'application/json'}),a=el('a',{href:URL.createObjectURL(b),download:'elenco-hq.json'});document.body.append(a);a.click();a.remove()}}),arq),status)}
+async function importa(arq){let j;try{j=JSON.parse(await arq.files[0].text())}catch(e){throw new Error('Este arquivo não é um JSON válido.')}finally{arq.value=''}
+  if(j.formato!=='gira-hq-elenco'||!Array.isArray(j.fichas))throw new Error('Este arquivo não é uma lista de personagens e cenários.');
+  let n=0;const pulou=[];for(const f of j.fichas){if(fichas.some(x=>x.tipo===f.tipo&&x.nome===f.nome)){pulou.push(f.nome);continue}conta(`Importando ${f.nome}…`);const{id,...x}=f;await env('ficha',x);n++}
+  await puxa();conta(`${n} ${n===1?'ficha importada':'fichas importadas'}.${pulou.length?' Já existiam e ficaram como estavam: '+pulou.join(', ')+'.':''}`)}
+function tira(f,v,nomeV){const k=`f-${f.id}-${v}`,arq=el('input',{type:'file',accept:'image/*',hidden:true,onchange:faz(async()=>{conta('Subindo…');const d=new FormData();d.append('arquivo',arq.files[0]);d.append('quadro',k);const j=await api('imagem',{method:'POST',body:d});if(!(imgs[k]||[]).length)await env('escolher',{id:j.imagem.id});await puxa()})});
+  return el('div',{},el('div',{className:'tira'},...(imgs[k]||[]).map(i=>{const q=el('div',{className:'q'});pinta(q,i.id);return el('div',{className:'i'+(i.estado==='escolhida'?' sim':'')},q,el('button',{textContent:i.estado==='escolhida'?'Referência':'Usar esta',onclick:faz(async()=>{await env('escolher',{id:i.id});await puxa()})}),el('button',{textContent:'Apagar',onclick:faz(async e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Mesmo?';return}await env('apagar',{id:i.id});await puxa()})}))})),
+    el('div',{className:'linha'},el('button',{textContent:'Subir imagem',onclick:()=>arq.click()}),el('button',{textContent:'Gerar imagem',onclick:()=>mira(f,v,nomeV)}),arq))}
+function desenhaFicha(raiz,f){const pes=f.tipo==='personagem';let fila=Promise.resolve();
+  const grava=()=>fila=fila.then(faz(async()=>{conta('Salvando…');const j=await env('ficha',{...f,base:f.atualizado});f.atualizado=j.ficha.atualizado;f.versoes.forEach((v,i)=>v.id=j.ficha.versoes[i].id);conta('Salvo.');seletores();if(!mexeu)montar()}));
+  let nc=0;const campo=(o,k,t,area,ph='')=>{const id='c'+nc++;return[el('label',{htmlFor:id,textContent:t}),el(area?'textarea':'input',{id,value:o[k]||'',placeholder:ph,maxLength:area?1500:80,onchange:e=>{if(k==='nome'&&!e.target.value.trim()){e.target.value=o[k];return}o[k]=e.target.value;grava()}})]};
+  const voz=pes?[el('div',{className:'dois'},el('div',{},el('label',{htmlFor:'vcor',textContent:'Cor do balão'}),el('input',{id:'vcor',type:'color',value:f.voz.cor,onchange:e=>{f.voz.cor=e.target.value;grava()}})),el('div',{},el('label',{htmlFor:'vfon',textContent:'Fonte da voz'}),el('select',{id:'vfon',onchange:e=>{f.voz.fonte=e.target.value;grava()}},...FONTES.map(x=>op(x,x,x===f.voz.fonte)))))]:[];
+  raiz.replaceChildren(el('div',{className:'linha'},el('button',{textContent:'← Todas as fichas',onclick:()=>{aberta='';desenhaElenco()}})),el('h1',{textContent:f.nome,style:'margin-top:16px'}),status,...campo(f,'nome','Nome'),
+    ...campo(f,'descricao',pes?'O que nunca muda: idade, pele, rosto, cabelo, corpo':'O que nunca muda: arquitetura, materiais, escala, luz',true),...campo(f,'notas','Notas suas (não vão para o prompt)',true),...voz,el('h2',{textContent:'Imagens da base'}),tira(f,'base','base'),
+    el('h2',{textContent:pes?'Roupas e momentos':'Momentos do lugar',style:'margin-top:32px'}),...f.versoes.map((v,i)=>el('div',{className:'versao'},...campo(v,'nome',pes?'Nome da roupa ou do momento':'Nome do momento'),...campo(v,'descricao',pes?'Roupa, objetos e estado neste momento':'Luz, clima e o que muda no lugar',true),tira(f,v.id,v.nome),el('div',{className:'linha'},el('button',{textContent:'Apagar esta versão',onclick:e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Apagar com as imagens?';return}f.versoes.splice(i,1);grava().then(puxa)}})))),
+    el('div',{className:'linha',style:'margin-top:20px'},el('button',{className:'forte',textContent:pes?'Nova roupa ou momento':'Novo momento',onclick:()=>{f.versoes.push({nome:pes?'Novo momento':'Novo momento',descricao:''});grava().then(puxa)}}),el('button',{textContent:'Apagar ficha',onclick:faz(async e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Apagar tudo desta ficha?';return}await env('ficha/apagar',{id:f.id});aberta='';await puxa()})})))}
+// gerar a imagem de uma ficha usa a mesma aba, apontada para a ficha
+function mira(f,v,nomeV){guardado={campos:Object.fromEntries(campos.map(c=>[c,$(c).value])),escala,cenario};alvo={f:f.id,v,quadro:`f-${f.id}-${v}`};const pes=f.tipo==='personagem',e={f:f.id,v:v==='base'?'':v};escala=pes?[e]:[];cenario=pes?{f:'',v:''}:e;
+  $('quadro').value=`Ficha: ${f.nome} · ${nomeV}`.slice(0,60);$('quadro').disabled=true;$('alvo').hidden=false;
+  $('cena').value=pes?'A mesma personagem quatro vezes, lado a lado: corpo inteiro de frente, de perfil e de costas, e o rosto em close. Pose neutra, fundo branco liso.':'Vista ampla do lugar, sem pessoas, mostrando a arquitetura, os objetos principais e a profundidade.';
+  $('gente').value='';$('livre').value='';$('plano').selectedIndex=0;$('larg').value=216;$('alt').value=154;mexeu=false;seletores();montar();mostra('gerar');scrollTo(0,0);diz('');modelos().catch(e=>diz(e.message));lista().catch(e=>diz(e.message))}
+function larga(){if(!guardado)return;campos.forEach(c=>$(c).value=guardado.campos[c]);({escala,cenario}=guardado);guardado=null;alvo=null;$('quadro').disabled=false;$('alvo').hidden=true;mexeu=false;seletores();montar();modelos().catch(()=>{});lista().catch(()=>{})}
+$('volta').onclick=()=>{larga();location.hash='elenco';mostra('elenco');puxa().catch(()=>{})};
+try{const g=JSON.parse(ler('gira-hq-escala'));if(Array.isArray(g.escala)){escala=g.escala;cenario=g.cenario||cenario}}catch(e){}
 const campos=['quadro','cena','gente','larg','alt','preto','plano','livre'];
 try{const r=JSON.parse(ler(R));campos.forEach(c=>{if(r[c]!=null)$(c).value=r[c]});if(!$('preto').value)$('preto').value='equilibrado'}catch(e){}
-campos.forEach(c=>$(c).addEventListener('input',()=>{gravar(R,JSON.stringify(Object.fromEntries(campos.map(x=>[x,$(x).value]))));if(!mexeu)montar()}));
+campos.forEach(c=>$(c).addEventListener('input',()=>{if(!alvo)gravar(R,JSON.stringify(Object.fromEntries(campos.map(x=>[x,$(x).value]))));if(!mexeu)montar()}));
 $('prompt').oninput=()=>mexeu=true;$('montar').onclick=montar;
 ['larg','alt'].forEach(i=>$(i).onchange=()=>modelos().catch(e=>diz(e.message)));$('quadro').onchange=()=>lista().catch(e=>diz(e.message));
-$('refs').onchange=()=>{const n=$('refs').files.length;$('nrefs').textContent=n?`${n} ${n===1?'imagem':'imagens'}. Modelos com limite menor usam as primeiras.`:''};
+function nota(){const l=[...comRef().map(x=>x[0].nome),...[...$('refs').files].map(()=>'extra')],c=mods.filter(m=>m.refs<l.length).map(m=>`${m.nome} usa as ${m.refs} primeiras`);$('nrefs').textContent=l.length?`Vão como referência: ${l.join(', ')}.${c.length?' '+c.join('; ')+'.':''}`:'Nenhuma imagem de referência neste quadro.'}
+$('refs').onchange=nota;
 const copia=(t,m)=>navigator.clipboard.writeText(t).then(()=>diz(m),()=>diz('O navegador não deixou copiar.'));
 $('copiar').onclick=()=>copia($('prompt').value,'Prompt copiado.');
 $('mj').onclick=()=>{const[w,h]=med().map(Math.round);copia($('prompt').value.replace(/\s*\n+\s*/g,' ')+` --ar ${w}:${h}`,'Copiado. Gere no Midjourney e volte para anexar a imagem.')};
-$('gerar').onclick=gerar;$('anexar').onclick=()=>$('anexo').click();
+$('gerar').onclick=()=>gerar().then(()=>alvo&&puxa()).catch(e=>diz(e.message));$('anexar').onclick=()=>$('anexo').click();
 $('anexo').onchange=async()=>{const a=$('anexo').files[0];if(!a)return;const f=new FormData();f.append('arquivo',a);f.append('quadro',quadro());try{await api('imagem',{method:'POST',body:f});diz('Imagem anexada.');await lista()}catch(e){diz(e.message)}$('anexo').value=''};
 $('entrar').onclick=async()=>{chave=$('chave').value.trim();if(await conecta()){gravar(K,chave);$('chave').value='';diz('Conectado.')}};
-montar();chave=ler(K)||ler('gira-slides-chave');if(chave)conecta();else{$('login').hidden=false;diz('Conecte com a chave de edição para gerar.')}
+fichas=[];montar();if(location.hash==='#elenco')mostra('elenco');chave=ler(K)||ler('gira-slides-chave');if(chave)conecta();else{$('login').hidden=false;diz('Conecte com a chave de edição para gerar.')}
 }
 </script></body></html>
