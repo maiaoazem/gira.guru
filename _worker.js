@@ -1452,6 +1452,8 @@ async function osDocs(request, env, rota) {
 //   POST /api/hq/obra/apagar {id}
 //   POST /api/hq/pagina           -> cria ou grava uma página: quadros, disposição e estado
 //   POST /api/hq/pagina/apagar {id}
+//   GET  /api/hq/roteiro/<hq>     -> o roteiro ligado à HQ (ou null)
+//   POST /api/hq/roteiro          -> grava o roteiro da HQ {obra, base, titulo, autoria, blocos, saiu}
 //   GET  /api/hq/elenco           -> fichas de personagens, cenários e artefatos + as imagens de cada uma
 //   POST /api/hq/ficha            -> cria (sem id) ou grava uma ficha; base = o "atualizado" lido antes
 //   POST /api/hq/ficha/apagar {id}
@@ -1518,6 +1520,7 @@ async function hqSchema(db) {
     db.prepare('CREATE INDEX IF NOT EXISTS hq_imagens_quadro ON hq_imagens (quadro)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_obras (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_paginas (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_paginas_obra ON hq_paginas (obra)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_elenco (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
   ]);
@@ -1753,8 +1756,27 @@ async function apiHQ(request, env, url) {
         const d = JSON.parse(f.dados);
         if (d.hq === id) await db.prepare('UPDATE hq_elenco SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify({ ...d, hq: '' }), agora, f.id).run();
       }
-      await db.batch([db.prepare('DELETE FROM hq_paginas WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_obras WHERE id = ?').bind(id)]);
+      await db.batch([db.prepare('DELETE FROM hq_paginas WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_roteiros WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_obras WHERE id = ?').bind(id)]);
       return slidesJson({ ok: true });
+    }
+
+    if (request.method === 'GET' && rota.startsWith('roteiro/')) {
+      const id = rota.slice(8), r = hqIdOk(id) && await db.prepare('SELECT * FROM hq_roteiros WHERE id = ?').bind(id).first();
+      return slidesJson({ roteiro: r ? hqLinha(r) : null });
+    }
+
+    if (request.method === 'POST' && rota === 'roteiro') {
+      const c = await request.json(), t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+      if (!hqIdOk(c.obra) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(c.obra).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      const ids = new Set(), limpa = l => (Array.isArray(l) ? l : []).filter(b => b && hqIdOk(b.id) && !ids.has(b.id) && ids.add(b.id) && HQ_TRECHOS.includes(b.t) && typeof b.x === 'string' && b.x).map(b => ({ id: b.id, t: b.t, x: b.x.slice(0, 8000) }));
+      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), blocos: limpa(c.blocos), saiu: limpa(c.saiu) };
+      if (!d.blocos.length) return slidesJson({ erro: 'roteiro vazio' }, 400);
+      const texto = JSON.stringify(d);
+      if (new TextEncoder().encode(texto).length > 1800000) return slidesJson({ erro: 'roteiro grande demais; divida em partes' }, 413);
+      if (c.base) return hqGrava(db, 'hq_roteiros', { id: c.obra, base: c.base }, d, agora, 'roteiro');
+      const g = await db.prepare('INSERT INTO hq_roteiros (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(c.obra, texto, agora).run();
+      if (!g.meta.changes) return slidesJson({ erro: 'esta HQ já tem roteiro; recarregue a página' }, 409);
+      return slidesJson({ ok: true, roteiro: { ...d, id: c.obra, atualizado: agora } });
     }
 
     if (request.method === 'POST' && rota === 'pagina') {
@@ -1904,14 +1926,18 @@ function hqPagina(c) {
     if (!q || !hqIdOk(q.id) || usados.has(q.id)) return 'quadro inválido';
     usados.add(q.id);
     const lista = l => (Array.isArray(l) ? l : []).map(par).filter(Boolean).slice(0, 12);
-    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
+    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), blocos: hqIds(q.blocos, 200), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
   }
   let formas = Array.isArray(c.formas) ? c.formas : [];
   const ponto = p => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= -10 && n <= 230);
   const formaOk = f => Array.isArray(f) && (f.length === 4 && f.every(n => typeof n === 'number' && n >= -10 && n <= 230) || f.length >= 3 && f.length <= 12 && f.every(ponto));
   if (formas.length !== quadros.length || !formas.every(formaOk)) formas = [];
-  return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), quadros, formas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
+  const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id, h: t(x.h, 12) }));
+  return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), trecho, quadros, formas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
+
+const HQ_TRECHOS = ['scene', 'action', 'character', 'paren', 'dialogue', 'trans', 'shot', 'super', 'marker', 'item'];
+const hqIds = (l, n) => [...new Set((Array.isArray(l) ? l : []).filter(hqIdOk))].slice(0, n);
 
 // balões de um quadro: posição em décimos de mm, relativa ao quadro; base = medida do quadro quando foram postos
 const HQ_BALOES = ['fala', 'sussurro', 'grito', 'impacto', 'pensamento', 'maquina', 'medo', 'canto', 'especial', 'narracao'];
@@ -1920,7 +1946,7 @@ function hqBaloes(q, t, num) {
   for (const b of (Array.isArray(q.baloes) ? q.baloes : []).slice(0, 300)) {
     if (!b || !hqIdOk(b.id) || ids.has(b.id)) continue;
     ids.add(b.id);
-    l.push({ id: b.id, t: HQ_BALOES.includes(b.t) ? b.t : 'fala', q: hqIdOk(b.q) ? b.q : '', tx: t(b.tx, 1000), x: P(b.x), y: P(b.y), l: num(b.l, 40, 1300, 230), s: num(b.s, -100, 100, 0), w: num(b.w, 6, 160, 40), p: num(b.p, 0, 100, 85), k: [num(b.k?.[0], -2, 2, 0.5), num(b.k?.[1], -2, 2, 0)], pt: num(b.pt, 4, 48, 8.5), tip: [P(b.tip?.[0]), P(b.tip?.[1])], z: num(b.z, -1e6, 1e6, 0), f: t(b.f, 40), pai: hqIdOk(b.pai) ? b.pai : '', fixo: b.fixo === true });
+    l.push({ id: b.id, t: HQ_BALOES.includes(b.t) ? b.t : 'fala', q: hqIdOk(b.q) ? b.q : '', tx: t(b.tx, 1000), x: P(b.x), y: P(b.y), l: num(b.l, 40, 1300, 230), s: num(b.s, -100, 100, 0), w: num(b.w, 6, 160, 40), p: num(b.p, 0, 100, 85), k: [num(b.k?.[0], -2, 2, 0.5), num(b.k?.[1], -2, 2, 0)], pt: num(b.pt, 4, 48, 8.5), tip: [P(b.tip?.[0]), P(b.tip?.[1])], z: num(b.z, -1e6, 1e6, 0), f: t(b.f, 40), bl: hqIdOk(b.bl) ? b.bl : '', pai: hqIdOk(b.pai) ? b.pai : '', fixo: b.fixo === true });
   }
   const por = new Map(l.map(b => [b.id, b]));
   for (const b of l) { let p = b, n = 0; while (p && p.pai && n++ < 301) p = por.get(p.pai); if (!p || n > 300) b.pai = ''; }
