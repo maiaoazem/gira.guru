@@ -1733,7 +1733,7 @@ async function apiHQ(request, env, url) {
 
     if (request.method === 'POST' && rota === 'obra') {
       const c = await request.json(), t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
+      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', caixa: c.caixa !== false, modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
       if (!d.titulo) return slidesJson({ erro: 'dê um título à HQ' }, 400);
       if (c.id) return hqGrava(db, 'hq_obras', c, d, agora, 'obra');
       const id = hqSorteio(12), pid = hqSorteio(12), pag = hqPagina({ ordem: 1 });
@@ -1904,11 +1904,27 @@ function hqPagina(c) {
     if (!q || !hqIdOk(q.id) || usados.has(q.id)) return 'quadro inválido';
     usados.add(q.id);
     const lista = l => (Array.isArray(l) ? l : []).map(par).filter(Boolean).slice(0, 12);
-    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) } });
+    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
   }
   let formas = Array.isArray(c.formas) ? c.formas : [];
   const ponto = p => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= -10 && n <= 230);
   const formaOk = f => Array.isArray(f) && (f.length === 4 && f.every(n => typeof n === 'number' && n >= -10 && n <= 230) || f.length >= 3 && f.length <= 12 && f.every(ponto));
   if (formas.length !== quadros.length || !formas.every(formaOk)) formas = [];
   return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), quadros, formas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
+}
+
+// balões de um quadro: posição em décimos de mm, relativa ao quadro; base = medida do quadro quando foram postos
+const HQ_BALOES = ['fala', 'sussurro', 'grito', 'impacto', 'pensamento', 'maquina', 'medo', 'canto', 'especial', 'narracao'];
+function hqBaloes(q, t, num) {
+  const P = v => num(v, -3000, 4000, 0), ids = new Set(), l = [];
+  for (const b of (Array.isArray(q.baloes) ? q.baloes : []).slice(0, 300)) {
+    if (!b || !hqIdOk(b.id) || ids.has(b.id)) continue;
+    ids.add(b.id);
+    l.push({ id: b.id, t: HQ_BALOES.includes(b.t) ? b.t : 'fala', q: hqIdOk(b.q) ? b.q : '', tx: t(b.tx, 1000), x: P(b.x), y: P(b.y), l: num(b.l, 40, 1300, 230), s: num(b.s, -100, 100, 0), w: num(b.w, 6, 160, 40), p: num(b.p, 0, 100, 85), k: [num(b.k?.[0], -2, 2, 0.5), num(b.k?.[1], -2, 2, 0)], pt: num(b.pt, 4, 48, 8.5), tip: [P(b.tip?.[0]), P(b.tip?.[1])], z: num(b.z, -1e6, 1e6, 0), f: t(b.f, 40), pai: hqIdOk(b.pai) ? b.pai : '', fixo: b.fixo === true });
+  }
+  const por = new Map(l.map(b => [b.id, b]));
+  for (const b of l) { let p = b, n = 0; while (p && p.pai && n++ < 301) p = por.get(p.pai); if (!p || n > 300) b.pai = ''; }
+  const bocas = {};
+  for (const [k, v] of Object.entries(q.bocas && typeof q.bocas === 'object' ? q.bocas : {}).slice(0, 20)) if (hqIdOk(k) && Array.isArray(v)) bocas[k] = [P(v[0]), P(v[1])];
+  return { baloes: l, bocas, base: Array.isArray(q.base) ? [num(q.base[0], 50, 2200, 0), num(q.base[1], 50, 2200, 0)] : [0, 0] };
 }
