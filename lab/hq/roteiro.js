@@ -89,7 +89,11 @@ function sugere(us,fichas,novoQ,antes){let lugar=null;const Q=[];if(antes){const
     if(u.tipo==='fala'){const f=achaQuem(u.quem,fichas);if(!q||falas>=2)abre('',[],{plano:'primeiro plano'});q.blocos.push(...u.ids);falas++;if(f&&!u.vo&&!u.fora)poe(q.gente,f.id);return}
     if(u.tipo==='trans'||u.tipo==='marker'){if(q)q.blocos.push(...u.ids);else cab=[...(cab||[]),...u.ids];return}
     if(u.tipo==='super'){if(q)q.blocos.push(...u.ids);else cab=[...(cab||[]),...u.ids];return}
-    parte(u.tx,38).forEach((t,i)=>{abre(t,i?[]:u.ids,geral?{plano:'plano geral, cenário dominante'}:u.tipo==='item'?{plano:'detalhe de objeto ou gesto'}:{});geral=false})});
+    parte(u.tx,38).forEach((t,i)=>{abre(t,u.ids,geral?{plano:'plano geral, cenário dominante'}:u.tipo==='item'?{plano:'detalhe de objeto ou gesto'}:{});geral=false})});
   if(cab){if(q)q.blocos.push(...cab);else abre('',[],{plano:'plano geral, cenário dominante'})}return Q}
-return{ler,junta,unidades,sugere,marca,parte,jeito,lugarDe,achaLugar,achaQuem,chato,palavras};
+// o trecho inteiro num quadro só
+function umSo(us,fichas,novoQ,antes){const Q=sugere(us,fichas,novoQ,antes);if(Q.length<2)return Q;const q=Q[0],soma=k=>{Q.slice(1).forEach(z=>z[k].forEach(x=>{if(!q[k].some(y=>(y.f||y)===(x.f||x)))q[k].push(x)}))};soma('blocos');soma('gente');soma('artefatos');q.lugar=Q.map(z=>z.lugar).find(Boolean)||null;q.cena=us.filter(u=>['action','item','shot'].includes(u.tipo)).map(u=>u.tx).join(' ').slice(0,1500);return[q]}
+// reparte os quadros em páginas parecidas, de até 5
+function paginas(Q){const n=Math.ceil(Q.length/5),o=[];let i=0;for(let k=0;k<n;k++){const t=Math.ceil((Q.length-i)/(n-k));o.push(Q.slice(i,i+t));i+=t}return o}
+return{umSo,paginas,ler,junta,unidades,sugere,marca,parte,jeito,lugarDe,achaLugar,achaQuem,chato,palavras};
 })();
