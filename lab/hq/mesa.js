@@ -11,9 +11,17 @@ const altMesa=e=>Math.max(420,innerHeight-(e.getBoundingClientRect().top+scrollY
 const topoMesa=()=>el('div',{className:'mtopo'},bt('← Ver a HQ',()=>vai('#/hq/'+obra.id)),el('h1',{},obra.titulo,el('small',{textContent:nomePag(pag)})),el('div',{className:'linha',style:'margin:0;flex-wrap:nowrap'},bt('Fichas',()=>vai(`#/hq/${obra.id}/elenco`)),bt('Ajustes',ajustes)));
 // três colunas; a rolagem de cada parte (data-rol) continua onde estava entre um redesenho e outro
 function poeMesa(esq,centro,dir){const era={};document.querySelectorAll('.mesa [data-rol]').forEach(e=>era[e.dataset.rol]=e.scrollTop);
-  const m=el('div',{className:'mesa'},esq,centro,dir);tela(topoMesa(),temLetreiro(pag)?passos():null,m);app.classList.add('larga');m.style.setProperty('--alt',altMesa(m)+'px');
+  const m=el('div',{className:'mesa'},esq,el('div',{className:'mcentro'},botaoAnterior(),centro),dir);tela(topoMesa(),temLetreiro(pag)?passos():null,m);app.classList.add('larga');m.style.setProperty('--alt',altMesa(m)+'px');
   m.querySelectorAll('[data-rol]').forEach(e=>{const y=era[e.dataset.rol];if(y!=null)e.scrollTop=y;else if(e.comeca)e.comeca()});return m}
 const rola=(nome,e)=>{e.dataset.rol=nome;return e};
+// ---- espiar a página anterior sem sair da edição ----
+function botaoAnterior(){const a=paginas[paginas.indexOf(pag)-1];return a?el('button',{className:'mant',title:'Ver a página anterior: '+nomePag(a),ariaLabel:'Ver a página anterior: '+nomePag(a),onclick:()=>espia(a)},el('b',{textContent:'‹'}),el('span',{textContent:nomePag(a)})):el('span')}
+function espia(p){const d=el('dialog',{className:'espia'}),fim=()=>{d.close();d.remove()},anda=n=>{const x=paginas[paginas.indexOf(p)+n];if(x){p=x;mostra()}};
+  const mostra=()=>{const i=paginas.indexOf(p),eu=p===pag,vazia=p.especie==='html'?!(p.html||'').trim():!p.formas.length;d.setAttribute('aria-label',nomePag(p));
+    poeEm(d,el('div',{className:'mcab'},el('h2',{},nomePag(p),eu?el('small',{textContent:'em edição'}):vazia?el('small',{textContent:'em branco'}):null),eu?null:bt(p.travada?'Abrir página fechada':'Editar esta página',()=>{const id=p.id;fim();vai(`#/hq/${obra.id}/p/${id}`)},'forte'),bt('Fechar',fim)),folha(p,{limpa:true}),
+      el('div',{className:'mcab',style:'margin:10px 0 0;justify-content:space-between'},el('button',{textContent:'‹ Anterior',disabled:!i,onclick:()=>anda(-1)}),el('button',{textContent:'Próxima ›',disabled:i>paginas.length-2,onclick:()=>anda(1)})))};
+  d.onkeydown=e=>{const n={ArrowLeft:-1,ArrowRight:1}[e.key];if(n){e.preventDefault();anda(n);d.focus()}};d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)fim()}};d.oncancel=e=>{e.preventDefault();fim()};
+  d.tabIndex=-1;mostra();document.body.append(d);d.showModal();d.focus()}
 // ---- páginas da HQ, em miniatura ----
 function minis(){return rola('pags',el('div',{className:'mpags'},paginas.map(p=>el('button',{ariaPressed:String(p===pag),ariaLabel:nomePag(p),title:nomePag(p)+(p.travada?' · fechada':''),onclick:()=>vai(`#/hq/${obra.id}/p/${p.id}`)},p.especie==='html'?el('div',{className:'a5 mhtml',textContent:'Aa'}):folha(p,{mini:1}),el('small',{textContent:(conta(p)?String(contadas().indexOf(p)+1):nomePag(p).slice(0,9))+(p.travada?' ✓':'')}))),
   el('button',{className:'mnova',title:'Nova página',ariaLabel:'Nova página',textContent:'+',onclick:faz(async()=>{await fila;const p=await criaPag(depoisDe(pag));vai(`#/hq/${obra.id}/p/${p.id}`)})})))}
@@ -73,7 +81,7 @@ function telaMontar(){
   const centro=el('div',{className:'meio'}),dAc=el('div'),dQ=el('div'),dDisp=el('div',{style:'margin-top:24px'}),dFim=el('div',{className:'mtravar'}),dir=rola('dir-'+pag.id,el('div',{className:'lado'},minis(),dAc,dQ,dDisp,dFim)),palco=el('div',{id:'palco'}),s=svgEl('0 0 148 210'),bts=el('div',{className:'mbts'});
   let base,esc=1,ar=null,guias=[],arqDe=null;const pol=f=>typeof f[0]!=='number',cheio=f=>{const[x,y,w,h]=caixaDe(f);return x<=0&&y<=0&&w>=148&&h>=210},c0=()=>camadasDe(pag);
   const arq=el('input',{type:'file',accept:'image/*',multiple:true,hidden:true,id:'arqmesa',onchange:faz(async()=>{const f=[...arq.files],q=arqDe;arq.value='';await poeImagens(f,q)})}),pedeArq=q=>{arqDe=q;arq.multiple=!q;arq.click()};
-  const mede=()=>{const h=altMesa(centro),L=Math.min(centro.clientWidth,h*148/210);palco.style.width=L+'px';palco.style.height=L*210/148+'px';centro.parentNode?.style.setProperty('--alt',h+'px');return(L-2)/148||1};
+  const mede=()=>{const h=altMesa(centro),L=Math.min(centro.clientWidth,h*148/210);palco.style.width=L+'px';palco.style.height=L*210/148+'px';centro.closest('.mesa')?.style.setProperty('--alt',h+'px');return(L-2)/148||1};
   // lugar livre dentro do quadro para o botão de imagem: o ponto mais longe das bordas e do que está por cima
   function folga(i){const f=pag.formas[i],[x,y,w,h]=caixaDe(f),c=c0(),cima=c.slice(c.indexOf(i)+1).map(j=>caixaDe(pag.formas[j]));let m=[-1,x+w/2,y+h/2];for(let a=1;a<20;a++)for(let b=1;b<20;b++){const X=x+w*a/20,Y=y+h*b/20;if(!dentro(f,X,Y))continue;let d=Math.min(X-x,x+w-X,(Y-y)*1.6,(y+h-Y)*1.6);for(const[p,q,r,t]of cima)d=Math.min(d,Math.max(p-X,X-p-r,(q-Y)*1.6,(Y-q-t)*1.6));if(d>m[0]+.01)m=[d,X,Y]}return m}
   function fundo(){base?.remove();base=folha(pag,{});base.querySelectorAll('button').forEach(b=>b.tabIndex=-1);palco.prepend(base);base.style.width='100%';esc=mede();
