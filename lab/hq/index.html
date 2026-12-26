@@ -42,7 +42,9 @@ figcaption{padding:10px;font-size:14px}#aviso{min-height:22px;margin:10px 0 0}
 <h1>Imagens da HQ</h1>
 <div id="login" hidden><label for="chave">Chave de edição</label><input id="chave" type="password" autocomplete="off"><div class="linha"><button id="entrar" class="forte">Conectar</button></div></div>
 <label for="quadro">Nome do quadro</label><input id="quadro" value="teste-1" maxlength="60">
-<label for="estilo">Estilo da HQ</label><select id="estilo"><option value="Tinta preta com cor chapada: contorno firme, sombras em preto sólido, poucas cores planas por quadro, sem degradê.">Tinta e cor chapada</option><option value="Preto e branco com retícula: nanquim, contraste alto, cinzas feitos com pontos de retícula.">Preto e branco com retícula</option><option value="Cor pintada: linha fina e solta, cor em camadas de aquarela e guache, luz atmosférica.">Cor pintada</option></select>
+<div class="dois"><div><label for="estilo">Estilo da HQ</label><select id="estilo"><option value="pb">P&amp;B · nanquim</option></select></div>
+<div><label for="preto">Peso do preto</label><select id="preto"><option value="equilibrado">Equilibrado</option><option value="claro">Mais branco</option><option value="denso">Mais preto</option></select></div></div>
+<p class="nota" id="nestilo"></p>
 <label for="cena">Cena</label><textarea id="cena" placeholder="O que se vê neste quadro, num só momento."></textarea>
 <label for="gente">Personagens e lugar</label><textarea id="gente" placeholder="Idade, cabelo, roupa, objetos, época e lugar. Repita igual em todos os quadros."></textarea>
 <div class="dois"><div><label for="plano">Enquadramento</label><select id="plano"><option>plano geral, cenário dominante</option><option>plano médio</option><option>primeiro plano</option><option>close no rosto</option><option>detalhe de objeto ou gesto</option><option>visto de cima</option><option>visto de baixo</option></select></div>
@@ -60,6 +62,11 @@ figcaption{padding:10px;font-size:14px}#aviso{min-height:22px;margin:10px 0 0}
 </section></main>
 <script>
 {
+const ESTILOS={pb:{
+  base:'arte-final de quadrinhos em preto e branco puro, nanquim sobre papel branco. Contorno feito a pincel e bico de pena, com linha que engrossa na sombra e afina na luz. Sombras em preto sólido, de borda nítida. Volume e textura feitos com hachuras, traços paralelos e pincel seco, nunca com cinza liso ou degradê. Anatomia e perspectiva realistas, gestos expressivos, cenário desenhado com arquitetura e objetos reconhecíveis. Contraste alto e silhuetas fáceis de ler. Sem cor.',
+  preto:{equilibrado:['Equilíbrio entre áreas brancas abertas e manchas de preto que guiam o olhar para a figura principal.','Contorno limpo, hachuras e manchas de preto na medida.'],
+    claro:['Predomina o branco do papel: linhas limpas, poucos pretos sólidos, só no essencial, e fundo simplificado.','Linha limpa e muito papel branco: bom para conversa e luz do dia.'],
+    denso:['Predominam pretos pesados: luz dura e lateral, metade do rosto em sombra, pincel seco, respingos de tinta e retícula de pontos nos meios-tons.','Sombra pesada, pincel seco e retícula: bom para tensão e close.']}}};
 const $=i=>document.getElementById(i),K='gira-hq-chave',R='gira-hq-rascunho';
 let chave='',mods=[],mexeu=false,pend=[];
 const ler=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -70,7 +77,7 @@ const env=(rota,o)=>api(rota,{method:'POST',headers:{'content-type':'application
 const med=()=>[+$('larg').value||0,+$('alt').value||0];
 const usd=n=>n==null?'custo aparece depois':'~US$ '+n.toFixed(3).replace('.',',');
 function montar(){const[w,h]=med(),f=w>h*1.15?'horizontal':h>w*1.15?'vertical':'quase quadrado';
-  $('prompt').value=['Ilustração de um único quadro de história em quadrinhos.','Estilo: '+$('estilo').value,$('cena').value.trim()&&'Cena: '+$('cena').value.trim(),$('gente').value.trim()&&'Personagens e lugar: '+$('gente').value.trim(),'Enquadramento: '+$('plano').value+'. Formato '+f+', '+w+' × '+h+' mm.',$('livre').value&&'Deixe uma área calma, sem rostos nem detalhes importantes, '+$('livre').value+'.','Sem texto, letras, balões, molduras, assinatura ou marca-d’água.'].filter(Boolean).join('\n\n');mexeu=false}
+  $('prompt').value=['Ilustração de um único quadro de história em quadrinhos.','Estilo: '+ESTILOS[$('estilo').value].base+' '+ESTILOS[$('estilo').value].preto[$('preto').value][0],$('cena').value.trim()&&'Cena: '+$('cena').value.trim(),$('gente').value.trim()&&'Personagens e lugar: '+$('gente').value.trim(),'Enquadramento: '+$('plano').value+'. Formato '+f+', '+w+' × '+h+' mm.',$('livre').value&&'Deixe uma área calma, sem rostos nem detalhes importantes, '+$('livre').value+'.','A imagem ocupa a tela inteira. Sem texto, letras, balões, onomatopeias, molduras, margens de prancha, anotações, assinatura ou marca-d’água.'].filter(Boolean).join('\n\n');$('nestilo').textContent=ESTILOS[$('estilo').value].preto[$('preto').value][1];mexeu=false}
 function botao(){const s=mods.filter(m=>$('m-'+m.chave)?.checked),t=s.reduce((a,m)=>a+(m.custo||0),0),v=s.some(m=>m.custo==null);$('gerar').disabled=!s.length||pend.length>0;$('gerar').textContent=pend.length?'Gerando…':!s.length?'Escolha um modelo':`Gerar em ${s.length} ${s.length===1?'modelo':'modelos'} · ${usd(t||null)}${v&&t?' + GPT':''}`}
 async function modelos(){const[w,h]=med(),on=mods.length?mods.filter(m=>$('m-'+m.chave).checked).map(m=>m.chave):['flux'];const j=await api(`modelos?w=${w}&h=${h}`);mods=j.modelos;
   $('modelos').replaceChildren(...mods.map(m=>{const c=el('input',{type:'checkbox',id:'m-'+m.chave,checked:on.includes(m.chave),onchange:botao});return el('label',{className:'mod'},c,el('span',{},m.nome,el('small',{textContent:(m.saida.largura?`${m.saida.largura} × ${m.saida.altura} px`:`${m.saida.proporcao}, ${m.saida.resolucao}`)+` · até ${m.refs} referências`})),el('span',{className:'nota',textContent:usd(m.custo)}))}));
@@ -88,8 +95,8 @@ async function gerar(){const s=mods.filter(m=>$('m-'+m.chave).checked),q=quadro(
   await Promise.all(s.map(async m=>{try{const f=new FormData();f.append('pedido',JSON.stringify({modelo:m.chave,prompt,quadro:q,largura,altura}));for(const a of fs.slice(0,m.refs))f.append('ref',await reduz(a,m.ref_px),'ref.jpg');await api('gerar',{method:'POST',body:f})}catch(e){erros.push(m.nome+': '+e.message)}pend.splice(pend.indexOf(m.nome),1);await lista().catch(()=>{})}));
   diz(erros.join(' · ')||'Pronto. Escolha a imagem do quadro.');modelos().catch(()=>{})}
 async function conecta(){try{await api('ping');$('login').hidden=true;await modelos();await lista();return true}catch(e){diz(e.message);$('login').hidden=false}}
-const campos=['quadro','cena','gente','larg','alt','estilo','plano','livre'];
-try{const r=JSON.parse(ler(R));campos.forEach(c=>{if(r[c]!=null)$(c).value=r[c]})}catch(e){}
+const campos=['quadro','cena','gente','larg','alt','preto','plano','livre'];
+try{const r=JSON.parse(ler(R));campos.forEach(c=>{if(r[c]!=null)$(c).value=r[c]});if(!$('preto').value)$('preto').value='equilibrado'}catch(e){}
 campos.forEach(c=>$(c).addEventListener('input',()=>{gravar(R,JSON.stringify(Object.fromEntries(campos.map(x=>[x,$(x).value]))));if(!mexeu)montar()}));
 $('prompt').oninput=()=>mexeu=true;$('montar').onclick=montar;
 ['larg','alt'].forEach(i=>$(i).onchange=()=>modelos().catch(e=>diz(e.message)));$('quadro').onchange=()=>lista().catch(e=>diz(e.message));
