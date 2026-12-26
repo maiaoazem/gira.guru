@@ -1650,6 +1650,7 @@ async function apiHQ(request, env, url) {
       const prompt = typeof p.prompt === 'string' ? p.prompt.trim() : '';
       if (!prompt || prompt.length > 6000) return slidesJson({ erro: 'o prompt precisa ter de 1 a 6000 caracteres' }, 400);
       if (!slidesIdOk(p.quadro)) return slidesJson({ erro: 'quadro inválido' }, 400);
+      if (await hqTravado(db, p.quadro)) return slidesJson({ erro: HQ_FECHADA }, 423);
       if (!hqMm(p.largura) || !hqMm(p.altura)) return slidesJson({ erro: 'medida do quadro inválida' }, 400);
       const qualidade = ['low', 'medium', 'high'].includes(p.qualidade) ? p.qualidade : 'medium';
       const arqs = form.getAll('ref').filter(a => typeof a !== 'string');
@@ -1710,6 +1711,7 @@ async function apiHQ(request, env, url) {
       const form = await request.formData(), arq = form.get('arquivo'), q = form.get('quadro');
       if (!arq || typeof arq === 'string') return slidesJson({ erro: 'envie o arquivo' }, 400);
       if (!slidesIdOk(q)) return slidesJson({ erro: 'quadro inválido' }, 400);
+      if (await hqTravado(db, q)) return slidesJson({ erro: HQ_FECHADA }, 423);
       if (arq.size > HQ_ANEXO_MAX) return slidesJson({ erro: 'imagem acima de 15 MB' }, 413);
       const bytes = new Uint8Array(await arq.arrayBuffer()), mime = snMimeImagem(bytes);
       if (!mime) return slidesJson({ erro: 'formato aceito: JPEG, PNG, WebP ou GIF' }, 415);
@@ -1725,6 +1727,7 @@ async function apiHQ(request, env, url) {
       const { id } = await request.json();
       const r = slidesIdOk(id) && await db.prepare('SELECT * FROM hq_imagens WHERE id = ?').bind(id).first();
       if (!r) return slidesJson({ erro: 'não encontrada' }, 404);
+      if (await hqTravado(db, r.quadro)) return slidesJson({ erro: HQ_FECHADA }, 423);
       const d = JSON.parse(r.dados);
       if (rota === 'escolher') {
         if (!d.chave) return slidesJson({ erro: 'esta imagem não tem arquivo' }, 400);
@@ -1745,10 +1748,11 @@ async function apiHQ(request, env, url) {
       const pg = (await db.prepare('SELECT id, obra, dados FROM hq_paginas').all()).results;
       const im = await hqImagensDe(db, 'q-');
       return slidesJson({ obras: o.map(x => {
-        const minhas = pg.filter(p => p.obra === x.id).map(p => ({ id: p.id, ...JSON.parse(p.dados) })).sort((a, b) => a.ordem - b.ordem);
+        const minhas = pg.filter(p => p.obra === x.id).map(p => ({ id: p.id, ...JSON.parse(p.dados) }))
+          .sort((a, b) => (b.capa === 'capa') - (a.capa === 'capa') || a.ordem - b.ordem);
         let capa = null;
         for (const p of minhas) for (const q of p.quadros) capa ||= (im[`q-${x.id}-${p.id}-${q.id}`] || [])[0]?.id || null;
-        return { ...hqLinha(x), paginas: minhas.length, capa };
+        return { ...hqLinha(x), paginas: minhas.filter(p => !p.capa).length, capa };
       }) });
     }
 
@@ -1761,7 +1765,7 @@ async function apiHQ(request, env, url) {
 
     if (request.method === 'POST' && rota === 'obra') {
       const c = await request.json(), t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', caixa: c.caixa !== false, modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
+      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', caixa: c.caixa !== false, blocos: hqBlocos(c.blocos, t), modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
       if (!d.titulo) return slidesJson({ erro: 'dê um título à HQ' }, 400);
       if (c.id) return hqGrava(db, 'hq_obras', c, d, agora, 'obra');
       const id = hqSorteio(12), pid = hqSorteio(12), pag = hqPagina({ ordem: 1 });
@@ -1809,6 +1813,10 @@ async function apiHQ(request, env, url) {
       if (typeof d === 'string') return slidesJson({ erro: d }, 400);
       if (c.id) {
         const antes = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(c.id).first();
+        // página fechada: só muda de lugar ou é reaberta
+        const velha = antes && JSON.parse(antes.dados);
+        if (velha && velha.travada) return hqGrava(db, 'hq_paginas', c, { ...velha, ordem: d.ordem, bloco: d.bloco, travada: d.travada }, agora, 'pagina');
+        if (velha) d.capa = velha.capa || '';
         const resp = await hqGrava(db, 'hq_paginas', c, d, agora, 'pagina');
         if (resp.ok && antes) {
           const ficam = new Set(d.quadros.map(q => q.id));
@@ -1819,6 +1827,7 @@ async function apiHQ(request, env, url) {
       if (!hqIdOk(c.obra) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(c.obra).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
       const outras = (await db.prepare('SELECT dados FROM hq_paginas WHERE obra = ?').bind(c.obra).all()).results;
       if (outras.length >= 400) return slidesJson({ erro: 'limite de 400 páginas por HQ' }, 400);
+      if (d.capa && outras.some(p => JSON.parse(p.dados).capa === d.capa)) return slidesJson({ erro: 'esta capa já existe; recarregue a página' }, 409);
       if (typeof c.ordem !== 'number') d.ordem = 1 + Math.max(0, ...outras.map(p => JSON.parse(p.dados).ordem));
       const id = hqSorteio(12);
       await db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(id, c.obra, JSON.stringify(d), agora).run();
@@ -1828,8 +1837,9 @@ async function apiHQ(request, env, url) {
     if (request.method === 'POST' && rota === 'pagina/apagar') {
       const { id } = await request.json(), p = hqIdOk(id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(id).first();
       if (!p) return slidesJson({ erro: 'página não encontrada' }, 404);
-      const n = await db.prepare('SELECT COUNT(*) AS n FROM hq_paginas WHERE obra = ?').bind(p.obra).first();
-      if (n.n < 2) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
+      const miolo = (await db.prepare('SELECT id, dados FROM hq_paginas WHERE obra = ?').bind(p.obra).all()).results.filter(x => !JSON.parse(x.dados).capa);
+      if (JSON.parse(p.dados).travada) return slidesJson({ erro: HQ_FECHADA }, 423);
+      if (miolo.length < 2 && miolo.some(x => x.id === id)) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
       for (const q of JSON.parse(p.dados).quadros) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q.id}`);
       await db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id).run();
       return slidesJson({ ok: true });
@@ -1949,6 +1959,18 @@ async function hqImagensDe(db, prefixo) {
 }
 
 // grava só se ninguém mudou nesse meio-tempo (base = "atualizado" lido antes)
+// blocos de páginas (capítulos) da HQ, na ordem
+function hqBlocos(l, t) {
+  const v = new Set();
+  return (Array.isArray(l) ? l : []).filter(b => b && hqIdOk(b.id) && t(b.nome, 80) && !v.has(b.id) && v.add(b.id)).slice(0, 100).map(b => ({ id: b.id, nome: t(b.nome, 80) }));
+}
+const HQ_CAPAS = ['capa', 'verso-capa', 'verso-contra', 'contra'];
+const HQ_FECHADA = 'esta página está fechada; reabra para editar';
+// quadro "q-<hq>-<página>-<quadro>" de uma página fechada?
+async function hqTravado(db, quadro) {
+  const m = /^q-[a-z0-9]+-([a-z0-9]+)-/.exec(quadro), p = m && await db.prepare('SELECT dados FROM hq_paginas WHERE id = ?').bind(m[1]).first();
+  return !!p && JSON.parse(p.dados).travada === true;
+}
 async function hqGrava(db, tabela, c, dados, agora, nome) {
   const g = hqIdOk(c.id) && await db.prepare(`UPDATE ${tabela} SET dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?`).bind(JSON.stringify(dados), agora, c.id, String(c.base || '')).run();
   if (!g || !g.meta.changes) return slidesJson({ erro: 'isto mudou em outra aba ou foi apagado; recarregue a página' }, 409);
@@ -1969,7 +1991,7 @@ function hqPagina(c) {
   // página especial (índice, abertura de capítulo): HTML livre, mostrado sempre num iframe sandbox sem scripts
   if (c.especie === 'html') {
     if (typeof c.html === 'string' && c.html.length > 600000) return 'HTML acima de 600 mil caracteres; use imagens por endereço';
-    return { especie: 'html', ordem: num(c.ordem, 0, 1e6, 1), nome: t(c.nome, 80), html: typeof c.html === 'string' ? c.html : '', quadros: [], formas: [], disp: '', estado: 'aberta' };
+    return { especie: 'html', ordem: num(c.ordem, -1e6, 1e6, 1), capa: HQ_CAPAS.includes(c.capa) ? c.capa : '', bloco: hqIdOk(c.bloco) ? c.bloco : '', travada: c.travada === true, nome: t(c.nome, 80), html: typeof c.html === 'string' ? c.html : '', quadros: [], formas: [], disp: '', estado: 'aberta' };
   }
   const qs = Array.isArray(c.quadros) ? c.quadros : [];
   if (qs.length > 12) return 'limite de 12 quadros por página';
@@ -1985,7 +2007,7 @@ function hqPagina(c) {
   // camadas: ordem de desenho, do fundo para a frente (vazio = ordem de leitura)
   const camadas = hqCamadas(c.camadas, formas);
   const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id }));
-  return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
+  return { especie: 'quadros', ordem: num(c.ordem, -1e6, 1e6, 1), capa: HQ_CAPAS.includes(c.capa) ? c.capa : '', bloco: hqIdOk(c.bloco) ? c.bloco : '', travada: c.travada === true, trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
 
 const HQ_TRECHOS = ['scene', 'action', 'character', 'paren', 'dialogue', 'trans', 'shot', 'super', 'marker', 'item'];
