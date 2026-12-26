@@ -1470,7 +1470,7 @@ const hqProxima = (r, lista) => lista.map(p => { const [a, b] = p.split(':'); re
 // px(w, h): medida de saída a partir do quadro a 300 dpi · corpo(p): o que cada modelo recebe · custo: estimativa em US$ (null = só depois)
 const HQ_MODELOS = {
   flux: {
-    nome: 'FLUX.2 klein 9B', id: '@cf/black-forest-labs/flux-2-klein-9b', refs: 4, ref_px: 511,
+    nome: 'FLUX.2 klein 9B', id: '@cf/black-forest-labs/flux-2-klein-9b', refs: 4, ref_px: 511, direto: true, // direto no Workers AI: o AI Gateway não aceita o multipart em stream
     saida(w, h) {
       const e = Math.min(1, 1920 / Math.max(w, h), Math.sqrt(4e6 / (w * h)));
       const sobe = Math.max(1, 256 / (Math.min(w, h) * e));
@@ -1656,8 +1656,8 @@ async function apiHQ(request, env, url) {
           await env.IMAGENS.put('hq-ref/' + s, r.bytes, { httpMetadata: { contentType: r.mime }, customMetadata: { ate: String(Date.now() + HQ_REF_MS) } });
           urls.push(url.origin + '/api/hq/ref/' + s);
         }
-        const resp = await env.AI.run(m.id, await m.corpo({ prompt, saida, refs, urls, qualidade }), { gateway: { id: 'default', skipCache: true } });
-        const log = env.AI.aiGatewayLogId;
+        const resp = await env.AI.run(m.id, await m.corpo({ prompt, saida, refs, urls, qualidade }), ...(m.direto ? [] : [{ gateway: { id: 'default', skipCache: true } }]));
+        const log = m.direto ? null : env.AI.aiGatewayLogId;
         const bytes = await hqBytes(resp);
         if (bytes.length > HQ_IMG_MAX) throw new Error('imagem grande demais');
         const mime = snMimeImagem(bytes);
