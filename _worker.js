@@ -1765,7 +1765,7 @@ async function apiHQ(request, env, url) {
 
     if (request.method === 'POST' && rota === 'obra') {
       const c = await request.json(), t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', caixa: c.caixa !== false, blocos: hqBlocos(c.blocos, t), modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
+      const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), edicao: t(c.edicao, 20), preco: t(c.preco, 20), equipe: (Array.isArray(c.equipe) ? c.equipe : []).slice(0, 40).map(x => ({ nome: t(x?.nome, 80), cargo: t(x?.cargo, 60) })).filter(x => x.nome), preto: ['equilibrado', 'claro', 'denso'].includes(c.preto) ? c.preto : 'equilibrado', estilo: 'pb', caixa: c.caixa !== false, blocos: hqBlocos(c.blocos, t), modelos: (Array.isArray(c.modelos) ? c.modelos : ['flux']).filter(m => typeof m === 'string' && Object.hasOwn(HQ_MODELOS, m)).slice(0, 8) };
       if (!d.titulo) return slidesJson({ erro: 'dê um título à HQ' }, 400);
       if (c.id) return hqGrava(db, 'hq_obras', c, d, agora, 'obra');
       const id = hqSorteio(12), pid = hqSorteio(12), pag = hqPagina({ ordem: 1 });
@@ -1964,6 +1964,18 @@ function hqBlocos(l, t) {
   const v = new Set();
   return (Array.isArray(l) ? l : []).filter(b => b && hqIdOk(b.id) && t(b.nome, 80) && !v.has(b.id) && v.add(b.id)).slice(0, 100).map(b => ({ id: b.id, nome: t(b.nome, 80) }));
 }
+// letreiro da capa: itens sobre a imagem, medidas em mm (pos em décimos de mm)
+function hqArte(a) {
+  if (!a || !Array.isArray(a.itens)) return null;
+  const n = (v, x, y, p) => typeof v === 'number' && isFinite(v) ? Math.min(y, Math.max(x, v)) : p, s = (v, m) => typeof v === 'string' ? v.slice(0, m) : '';
+  const cor = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '', fonte = v => /^[A-Za-z0-9 ]{1,40}$/.test(v) ? v : '', v = new Set();
+  return { itens: a.itens.filter(i => i && hqIdOk(i.id) && !v.has(i.id) && v.add(i.id) && ['titulo', 'creditos', 'edicao', 'preco', 'logo', 'texto'].includes(i.t)).slice(0, 40).map(i => ({
+    id: i.id, t: i.t, on: i.on === true, canto: Math.round(n(i.canto, 0, 8, 1)), pos: Array.isArray(i.pos) && i.pos.length === 2 ? [n(i.pos[0], 0, 1480, 740), n(i.pos[1], 0, 2100, 1050)] : null,
+    fonte: fonte(i.fonte) || 'Oswald', tam: n(i.tam, 1, 90, 7), cor: cor(i.cor) || '#ffffff', alto: i.alto !== false, giro: n(i.giro, -180, 180, 0), incl: n(i.incl, -30, 30, 0),
+    cont: cor(i.cont), contw: n(i.contw, 0, 10, 1), somb: cor(i.somb), sombd: n(i.sombd, 0, 20, 2), fundo: cor(i.fundo), faixa: i.faixa === true, cargo: i.cargo === true, lado: i.lado === true, nome: i.nome === true,
+    tx: s(i.tx, 300), folga: n(i.folga, -20, 40, 3), linhas: (Array.isArray(i.linhas) ? i.linhas : []).slice(0, 20).map(l => ({ n: Math.round(n(l?.n, 1, 40, 1)), cor: cor(l?.cor), tam: n(l?.tam, 0, 120, 0), fonte: fonte(l?.fonte) })),
+  })) };
+}
 const HQ_CAPAS = ['capa', 'verso-capa', 'verso-contra', 'contra'];
 const HQ_FECHADA = 'esta página está fechada; reabra para editar';
 // quadro "q-<hq>-<página>-<quadro>" de uma página fechada?
@@ -2007,7 +2019,7 @@ function hqPagina(c) {
   // camadas: ordem de desenho, do fundo para a frente (vazio = ordem de leitura)
   const camadas = hqCamadas(c.camadas, formas);
   const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id }));
-  return { especie: 'quadros', ordem: num(c.ordem, -1e6, 1e6, 1), capa: HQ_CAPAS.includes(c.capa) ? c.capa : '', bloco: hqIdOk(c.bloco) ? c.bloco : '', travada: c.travada === true, trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
+  return { especie: 'quadros', ordem: num(c.ordem, -1e6, 1e6, 1), capa: HQ_CAPAS.includes(c.capa) ? c.capa : '', bloco: hqIdOk(c.bloco) ? c.bloco : '', travada: c.travada === true, ...(HQ_CAPAS.includes(c.capa) ? { arte: hqArte(c.arte) } : {}), trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
 
 const HQ_TRECHOS = ['scene', 'action', 'character', 'paren', 'dialogue', 'trans', 'shot', 'super', 'marker', 'item'];

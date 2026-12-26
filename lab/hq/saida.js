@@ -11,16 +11,17 @@ const sobra=f=>{const[x,y,w,h]=caixa(f);return[x<=0?SANGRIA:0,y<=0?SANGRIA:0,x+w
 const HERDA=['fill','stroke','stroke-width','stroke-linejoin','stroke-miterlimit','stroke-dasharray','font-family','font-size','font-weight','font-style'];
 function svg(c,n,pai={}){
   if(n.nodeType!==1)return;const e={...pai};for(const k of HERDA){const v=n.getAttribute(k);if(v!=null)e[k]=v}
-  c.save();for(const[,k,v]of(n.getAttribute('transform')||'').matchAll(/(translate|rotate|scale)\(([^)]*)\)/g)){const a=v.trim().split(/[\s,]+/).map(Number);if(k==='translate')c.translate(a[0],a[1]||0);else if(k==='rotate')c.rotate(a[0]*Math.PI/180);else c.scale(a[0],a[1]??a[0])}
+  c.save();for(const[,k,v]of(n.getAttribute('transform')||'').matchAll(/(translate|rotate|scale|skewX)\(([^)]*)\)/g)){const a=v.trim().split(/[\s,]+/).map(Number);if(k==='translate')c.translate(a[0],a[1]||0);else if(k==='rotate')c.rotate(a[0]*Math.PI/180);else if(k==='skewX')c.transform(1,0,Math.tan(a[0]*Math.PI/180),1,0,0);else c.scale(a[0],a[1]??a[0])}
   let p=null;const num=k=>+n.getAttribute(k)||0;
   if(n.tagName==='path')p=new Path2D(n.getAttribute('d'));
   else if(n.tagName==='ellipse'||n.tagName==='circle'){p=new Path2D();p.ellipse(num('cx'),num('cy'),num('rx')||num('r'),num('ry')||num('r'),0,0,Math.PI*2)}
-  else if(n.tagName==='text'){c.font=`${e['font-style']||'normal'} ${e['font-weight']||400} ${e['font-size']||16}px ${e['font-family']||'sans-serif'}`;c.textBaseline='alphabetic';c.fillStyle=e.fill||'#000';c.fillText(n.textContent,num('x'),num('y'))}
+  else if(n.tagName==='rect'){p=new Path2D();p.rect(num('x'),num('y'),num('width'),num('height'))}
+  else if(n.tagName==='text'){c.font=`${e['font-style']||'normal'} ${e['font-weight']||400} ${e['font-size']||16}px ${e['font-family']||'sans-serif'}`;c.textBaseline='alphabetic';if(e.stroke&&e.stroke!=='none'){c.strokeStyle=e.stroke;c.lineWidth=+e['stroke-width']||1;c.lineJoin=e['stroke-linejoin']||'miter';c.setLineDash([]);c.strokeText(n.textContent,num('x'),num('y'))}c.fillStyle=e.fill||'#000';c.fillText(n.textContent,num('x'),num('y'))}
   if(p){if((e.fill||'#000')!=='none'){c.fillStyle=e.fill||'#000';c.fill(p)}
     if(e.stroke&&e.stroke!=='none'){c.strokeStyle=e.stroke;c.lineWidth=+e['stroke-width']||1;c.lineJoin=e['stroke-linejoin']||'miter';c.miterLimit=+e['stroke-miterlimit']||4;c.setLineDash((e['stroke-dasharray']||'').split(/[\s,]+/).map(Number).filter(x=>x>0));c.stroke(p)}}
   for(const f of n.children)svg(c,f,e);c.restore()}
 // página de quadros. imgs[i] = imagem já aberta (ou null); esc = px por mm; san = sangria em mm
-function quadros(p,{imgs,camadas,baloes,esc,san}){
+function quadros(p,{imgs,camadas,baloes,letreiro,esc,san}){
   const cv=document.createElement('canvas');cv.width=Math.round((LARG+2*san)*esc);cv.height=Math.round((ALT+2*san)*esc);const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.imageSmoothingQuality='high';c.scale(esc,esc);c.translate(san,san);
   const fora=(v,m)=>v<=0?-SANGRIA:v>=m?m+SANGRIA:v;
   for(const i of camadas){const f=p.formas[i],b=caixa(f),s=sobra(f),P=pontos(f),im=imgs[i],fo=p.quadros[i].foco;
@@ -29,6 +30,7 @@ function quadros(p,{imgs,camadas,baloes,esc,san}){
     // o traço some onde o quadro encosta na borda do papel
     c.strokeStyle='#141414';c.lineWidth=1.2;c.lineCap='square';c.beginPath();P.forEach((a,k)=>{const d=P[(k+1)%P.length],borda=(j,m)=>a[j]<=0&&d[j]<=0||a[j]>=m&&d[j]>=m;if(borda(0,LARG)||borda(1,ALT))return;c.moveTo(fora(a[0],LARG),fora(a[1],ALT));c.lineTo(fora(d[0],LARG),fora(d[1],ALT))});c.stroke();c.restore()}
   if(baloes){c.save();c.scale(.1,.1);for(const g of baloes.children)svg(c,g);c.restore()}
+  if(letreiro){c.save();c.scale(.1,.1);for(const g of letreiro.children)svg(c,g);c.restore()}
   return cv}
 // ---- página especial: HTML livre, sem scripts, capturado num iframe isolado ----
 function limpa(html){const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script,iframe,object,embed,noscript,base,frame,frameset,meta[http-equiv]').forEach(n=>n.remove());
