@@ -1445,6 +1445,7 @@ async function osDocs(request, env, rota) {
 //   GET  /api/hq/img/<id>         -> o arquivo
 //   POST /api/hq/gerar            -> form: pedido (JSON) + ref (0 a N arquivos) -> gera, guarda e devolve
 //   POST /api/hq/imagem           -> form: arquivo + quadro (anexo próprio, inclusive do Midjourney)
+//   POST /api/hq/usar {id, quadro} -> põe num quadro uma imagem do banco da HQ (quadro 'b-<hq>')
 //   POST /api/hq/escolher {id}    -> marca a imagem do quadro (a escolha é sempre humana)
 //   POST /api/hq/apagar {id}
 //   GET  /api/hq/obras            -> as HQs, com número de páginas e capa
@@ -1627,9 +1628,10 @@ async function apiHQ(request, env, url) {
     if (request.method === 'GET' && rota.startsWith('img/')) {
       const id = rota.slice(4);
       const r = slidesIdOk(id) && await db.prepare('SELECT dados FROM hq_imagens WHERE id = ?').bind(id).first();
-      const d = r && JSON.parse(r.dados), obj = d && d.chave && await env.IMAGENS.get(d.chave);
+      const d = r && JSON.parse(r.dados), pequena = d && d.mini && new URL(request.url).searchParams.has('mini');
+      const obj = d && d.chave && await env.IMAGENS.get(pequena ? d.mini : d.chave);
       if (!obj) return slidesJson({ erro: 'não encontrada' }, 404);
-      return new Response(obj.body, { headers: { 'content-type': d.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+      return new Response(obj.body, { headers: { 'content-type': pequena ? 'image/jpeg' : d.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
     }
 
     if (request.method === 'POST' && rota === 'ingles') {
@@ -1718,9 +1720,39 @@ async function apiHQ(request, env, url) {
       const id = 'anexo_' + crypto.randomUUID().replace(/-/g, '');
       const chave = `hq/${id}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[mime]}`;
       await env.IMAGENS.put(chave, bytes, { httpMetadata: { contentType: mime } });
-      const med = hqMedidas(bytes), dados = { origem: 'anexo', chave, mime, criada: agora, ...(med ? { px: med } : {}) };
+      // miniatura feita no navegador, para listar muitas imagens de uma vez
+      let mini = form.get('mini'), nome = form.get('nome');
+      if (mini && typeof mini !== 'string' && mini.size <= 400000) {
+        const m = new Uint8Array(await mini.arrayBuffer());
+        if (snMimeImagem(m) === 'image/jpeg') { mini = `hq/${id}-m.jpg`; await env.IMAGENS.put(mini, m, { httpMetadata: { contentType: 'image/jpeg' } }); } else mini = null;
+      } else mini = null;
+      nome = typeof nome === 'string' ? nome.trim().slice(0, 120) : '';
+      const med = hqMedidas(bytes), dados = { origem: 'anexo', chave, mime, criada: agora, ...(mini ? { mini } : {}), ...(nome ? { nome } : {}), ...(med ? { px: med } : {}) };
       await db.prepare("INSERT INTO hq_imagens (id, quadro, estado, dados, atualizado) VALUES (?, ?, 'pronta', ?, ?)").bind(id, q, JSON.stringify(dados), agora).run();
       return slidesJson({ ok: true, imagem: { ...dados, id, quadro: q, estado: 'pronta' } });
+    }
+
+    // imagem do banco da HQ ("b-<hq>") num quadro: entra como cópia, então apagar uma não afeta a outra
+    if (request.method === 'POST' && rota === 'usar') {
+      const { id, quadro } = await request.json();
+      const r = slidesIdOk(id) && await db.prepare("SELECT * FROM hq_imagens WHERE id = ? AND estado = 'pronta'").bind(id).first();
+      const alvo = slidesIdOk(quadro) && /^q-([a-z0-9]+)-[a-z0-9]+-[a-z0-9]+$/.exec(quadro);
+      if (!r || !alvo || r.quadro !== `b-${alvo[1]}`) return slidesJson({ erro: 'imagem não encontrada no banco desta HQ' }, 404);
+      if (await hqTravado(db, quadro)) return slidesJson({ erro: HQ_FECHADA }, 423);
+      const d = JSON.parse(r.dados), ja = await db.prepare("SELECT id FROM hq_imagens WHERE quadro = ? AND estado IN ('pronta', 'escolhida') AND json_extract(dados, '$.de') = ?").bind(quadro, id).first();
+      const novo = ja ? ja.id : 'anexo_' + crypto.randomUUID().replace(/-/g, '');
+      if (!ja) {
+        const arq = await env.IMAGENS.get(d.chave);
+        if (!arq) return slidesJson({ erro: 'o arquivo desta imagem não existe mais' }, 404);
+        const chave = `hq/${novo}.${d.chave.split('.').pop()}`;
+        await env.IMAGENS.put(chave, await arq.arrayBuffer(), { httpMetadata: { contentType: d.mime } });
+        await db.prepare("INSERT INTO hq_imagens (id, quadro, estado, dados, atualizado) VALUES (?, ?, 'pronta', ?, ?)").bind(novo, quadro, JSON.stringify({ ...d, chave, mini: undefined, criada: agora, de: id }), agora).run();
+      }
+      await db.batch([
+        db.prepare("UPDATE hq_imagens SET estado = 'pronta' WHERE quadro = ? AND estado = 'escolhida'").bind(quadro),
+        db.prepare("UPDATE hq_imagens SET estado = 'escolhida' WHERE id = ?").bind(novo),
+      ]);
+      return slidesJson({ ok: true, imagem: { id: novo, quadro, estado: 'escolhida', de: id } });
     }
 
     if (request.method === 'POST' && (rota === 'escolher' || rota === 'apagar')) {
@@ -1737,8 +1769,9 @@ async function apiHQ(request, env, url) {
         ]);
       } else {
         // a linha fica (sem arquivo) para continuar contando no limite de 24 h
-        await db.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined }), id).run();
+        await db.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined, mini: undefined }), id).run();
         if (d.chave) await env.IMAGENS.delete(d.chave);
+        if (d.mini) await env.IMAGENS.delete(d.mini);
       }
       return slidesJson({ ok: true });
     }
@@ -1760,7 +1793,7 @@ async function apiHQ(request, env, url) {
       const id = rota.slice(5), o = hqIdOk(id) && await db.prepare('SELECT * FROM hq_obras WHERE id = ?').bind(id).first();
       if (!o) return slidesJson({ erro: 'HQ não encontrada' }, 404);
       const pg = (await db.prepare('SELECT * FROM hq_paginas WHERE obra = ?').bind(id).all()).results;
-      return slidesJson({ obra: hqLinha(o), paginas: pg.map(hqLinha).sort((a, b) => a.ordem - b.ordem), imagens: await hqImagensDe(db, `q-${id}-`) });
+      return slidesJson({ obra: hqLinha(o), paginas: pg.map(hqLinha).sort((a, b) => a.ordem - b.ordem), imagens: { ...await hqImagensDe(db, `q-${id}-`), ...await hqImagensDe(db, `b-${id}`) } });
     }
 
     if (request.method === 'POST' && rota === 'obra') {
@@ -1779,7 +1812,7 @@ async function apiHQ(request, env, url) {
     if (request.method === 'POST' && rota === 'obra/apagar') {
       const { id } = await request.json();
       if (!hqIdOk(id) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(id).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
-      for (const q of Object.keys(await hqImagensDe(db, `q-${id}-`))) await hqLimpaQuadro(env, q);
+      for (const q of [...Object.keys(await hqImagensDe(db, `q-${id}-`)), `b-${id}`]) await hqLimpaQuadro(env, q);
       // as fichas não se perdem: as que eram só desta HQ passam a valer para todas
       for (const f of (await db.prepare('SELECT id, dados FROM hq_elenco').all()).results) {
         const d = JSON.parse(f.dados);
@@ -1817,11 +1850,16 @@ async function apiHQ(request, env, url) {
         const velha = antes && JSON.parse(antes.dados);
         if (velha && velha.travada) return hqGrava(db, 'hq_paginas', c, { ...velha, ordem: d.ordem, bloco: d.bloco, travada: d.travada }, agora, 'pagina');
         if (velha) d.capa = velha.capa || '';
-        const resp = await hqGrava(db, 'hq_paginas', c, d, agora, 'pagina');
-        if (resp.ok && antes) {
-          const ficam = new Set(d.quadros.map(q => q.id));
-          for (const q of JSON.parse(antes.dados).quadros) if (!ficam.has(q.id)) await hqLimpaQuadro(env, `q-${antes.obra}-${c.id}-${q.id}`);
+        // quadro tirado: as imagens ficam 24 horas, para "Desfazer" trazer tudo de volta
+        const vencidos = [];
+        if (velha) {
+          const ficam = new Set(d.quadros.map(q => q.id)), fora = {};
+          for (const q of velha.quadros) if (!ficam.has(q.id)) fora[q.id] = agora;
+          for (const [q, quando] of Object.entries(velha.fora || {})) if (!ficam.has(q)) { if (Date.now() - Date.parse(quando) > 864e5) vencidos.push(q); else fora[q] = quando; }
+          if (Object.keys(fora).length) d.fora = fora;
         }
+        const resp = await hqGrava(db, 'hq_paginas', c, d, agora, 'pagina');
+        if (resp.ok) for (const q of vencidos) await hqLimpaQuadro(env, `q-${antes.obra}-${c.id}-${q}`);
         return resp;
       }
       if (!hqIdOk(c.obra) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(c.obra).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
@@ -1840,7 +1878,8 @@ async function apiHQ(request, env, url) {
       const miolo = (await db.prepare('SELECT id, dados FROM hq_paginas WHERE obra = ?').bind(p.obra).all()).results.filter(x => !JSON.parse(x.dados).capa);
       if (JSON.parse(p.dados).travada) return slidesJson({ erro: HQ_FECHADA }, 423);
       if (miolo.length < 2 && miolo.some(x => x.id === id)) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
-      for (const q of JSON.parse(p.dados).quadros) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q.id}`);
+      const dp = JSON.parse(p.dados);
+      for (const q of [...dp.quadros.map(x => x.id), ...Object.keys(dp.fora || {})]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
       await db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id).run();
       return slidesJson({ ok: true });
     }
@@ -1943,8 +1982,9 @@ async function hqLimpaQuadro(env, quadro) {
   const { results } = await env.DB.prepare('SELECT id, dados FROM hq_imagens WHERE quadro = ?').bind(quadro).all();
   for (const r of results) {
     const d = JSON.parse(r.dados);
-    await env.DB.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined }), r.id).run();
+    await env.DB.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined, mini: undefined }), r.id).run();
     if (d.chave) await env.IMAGENS.delete(d.chave);
+    if (d.mini) await env.IMAGENS.delete(d.mini);
   }
 }
 
@@ -1952,9 +1992,9 @@ const hqLinha = x => ({ ...JSON.parse(x.dados), id: x.id, atualizado: x.atualiza
 
 // imagens prontas por quadro, a escolhida primeiro; o prefixo só vem de ids já conferidos
 async function hqImagensDe(db, prefixo) {
-  const { results } = await db.prepare("SELECT id, quadro, estado FROM hq_imagens WHERE substr(quadro, 1, ?) = ? AND estado IN ('pronta', 'escolhida') ORDER BY estado, atualizado DESC").bind(prefixo.length, prefixo).all();
+  const { results } = await db.prepare("SELECT id, quadro, estado, json_extract(dados, '$.de') AS de, json_extract(dados, '$.nome') AS nome FROM hq_imagens WHERE substr(quadro, 1, ?) = ? AND estado IN ('pronta', 'escolhida') ORDER BY estado, atualizado DESC").bind(prefixo.length, prefixo).all();
   const m = {};
-  for (const i of results) (m[i.quadro] ||= []).push({ id: i.id, estado: i.estado });
+  for (const i of results) (m[i.quadro] ||= []).push({ id: i.id, estado: i.estado, ...(i.de ? { de: i.de } : {}), ...(i.nome && i.quadro.startsWith('b-') ? { nome: i.nome } : {}) });
   return m;
 }
 
