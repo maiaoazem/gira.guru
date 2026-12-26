@@ -1926,18 +1926,21 @@ function hqPagina(c) {
     if (!q || !hqIdOk(q.id) || usados.has(q.id)) return 'quadro inválido';
     usados.add(q.id);
     const lista = l => (Array.isArray(l) ? l : []).map(par).filter(Boolean).slice(0, 12);
-    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), blocos: hqIds(q.blocos, 200), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
+    quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), tamanho: ['p', 'm', 'g', 't'].includes(q.tamanho) ? q.tamanho : '', falas: hqFalas(q.falas, t), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
   }
   let formas = Array.isArray(c.formas) ? c.formas : [];
   const ponto = p => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= -10 && n <= 230);
   const formaOk = f => Array.isArray(f) && (f.length === 4 && f.every(n => typeof n === 'number' && n >= -10 && n <= 230) || f.length >= 3 && f.length <= 12 && f.every(ponto));
   if (formas.length !== quadros.length || !formas.every(formaOk)) formas = [];
-  const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id, h: t(x.h, 12) }));
+  const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id }));
   return { especie: 'quadros', ordem: num(c.ordem, 0, 1e6, 1), trecho, quadros, formas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
 
 const HQ_TRECHOS = ['scene', 'action', 'character', 'paren', 'dialogue', 'trans', 'shot', 'super', 'marker', 'item'];
-const hqIds = (l, n) => [...new Set((Array.isArray(l) ? l : []).filter(hqIdOk))].slice(0, n);
+function hqFalas(l, t) {
+  const v = new Set();
+  return (Array.isArray(l) ? l : []).filter(f => f && hqIdOk(f.id) && !v.has(f.id) && v.add(f.id)).slice(0, 60).map(f => ({ id: f.id, q: hqIdOk(f.q) ? f.q : '', t: HQ_BALOES.includes(f.t) ? f.t : 'fala', tx: t(f.tx, 1000) }));
+}
 
 // balões de um quadro: posição em décimos de mm, relativa ao quadro; base = medida do quadro quando foram postos
 const HQ_BALOES = ['fala', 'sussurro', 'grito', 'impacto', 'pensamento', 'maquina', 'medo', 'canto', 'especial', 'narracao'];

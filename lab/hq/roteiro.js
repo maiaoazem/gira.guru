@@ -1,5 +1,5 @@
-// Roteiro da HQ: lê o JSON gira-roteiro (ou Fountain), junta versões e sugere quadros.
-// Nada aqui muda o texto do roteiro: tudo entra na HQ do jeito que foi escrito.
+// Roteiro da HQ: lê o JSON gira-roteiro (ou Fountain) e junta versões.
+// O roteiro é só referência: não cria quadros, não muda páginas e não gera avisos.
 window.Roteiro=(()=>{
 const RXsceneA=/^(int|ext|est|int\.?\/ext|ext\.?\/int|i\/e)\.\s?/i, RXsceneB=/^(INT|EXT|EST|INT\/EXT|EXT\/INT|I\/E) /;
 const isScene=s=>RXsceneA.test(s)||RXsceneB.test(s);
@@ -46,7 +46,6 @@ function deJSON(j){if(Array.isArray(j))j={elementos:j};if(j.doc&&Array.isArray(j
 const okId=s=>typeof s==='string'&&/^[a-z0-9]{4,20}$/.test(s);
 function arruma(r,arquivo){const v=new Set(),blocos=[];r.blocos.forEach(b=>{const x=String(b.x||'').replace(/\s*\n\s*/g,' ').trim();if(!x)return;const id=okId(b.id)&&!v.has(b.id)?b.id:uid();v.add(id);blocos.push({id,t:TIPOS.includes(b.t)?b.t:'action',x})});
   if(!blocos.length)throw new Error('Não achei nenhum texto de roteiro neste arquivo.');return{titulo:String(r.titulo||(arquivo||'').replace(/\.[^.]+$/,'')).slice(0,120),autoria:String(r.autoria||'').replace(/\s*\n\s*/g,' ').slice(0,160),blocos}}
-const marca=x=>{let h=5381;for(let i=0;i<x.length;i++)h=(h*33^x.charCodeAt(i))>>>0;return h.toString(36)};
 const chato=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const parecido=(a,b)=>{const A=new Set(chato(a).split(' ')),B=new Set(chato(b).split(' '));let n=0;A.forEach(w=>B.has(w)&&n++);return n/Math.max(A.size,B.size,1)};
 // casa os trechos da versão nova com os da antiga, para páginas prontas continuarem ligadas ao roteiro
@@ -75,25 +74,11 @@ function unidades(blocos){const u=[];for(let i=0;i<blocos.length;i++){const b=bl
   else u.push({tipo:b.t==='dialogue'?'fala':b.t,ids:[b.id],chave:b.id,tx:b.x,...(b.t==='dialogue'?{quem:'',nome:'',par:''}:{})})}return u}
 const palavras=t=>t.split(/\s+/).filter(Boolean).length;
 function parte(t,max){if(palavras(t)<=max)return[t];const fr=t.match(/[^.!?…]+[.!?…]+["”’)]*\s*|[^.!?…]+$/g)||[t],o=[];fr.forEach(f=>{const u=o[o.length-1];if(u&&palavras(u+f)<=max)o[o.length-1]=u+f;else o.push(f)});return o.map(x=>x.trim()).filter(Boolean)}
-const jeito=f=>{const p=chato(f.par||'');return f.vo?'narracao':/sussur|cochich|whisper|baixinho|murmur/.test(p)?'sussurro':/grit|berr|shout|yell|scream/.test(p)?'grito':/pens|thinking|to (him|her)self/.test(p)?'pensamento':/cant|sing/.test(p)?'canto':/trem|medo|afraid|scared|nervos/.test(p)?'medo':'fala'};
 // acha fichas citadas: por nome inteiro ou pelo começo da palavra (Aerocar ~ Aerocarro)
 const VAZIAS=new Set(['de','da','do','das','dos','the','of','e','o','a','no','na','em','um','uma','sala','casa','livro','predio','topo','lugares','familia']);
 function cita(nome,txt){const T=' '+chato(txt)+' ',n=chato(nome);if(!n)return false;if(T.includes(' '+n+' '))return true;const p=n.split(' ').filter(w=>w.length>4&&!VAZIAS.has(w))[0];return!!p&&n.split(' ').length===1&&T.split(' ').some(w=>w.length>4&&(w===p||w.length>6&&p.length>6&&w.slice(0,7)===p.slice(0,7)))}
 const lugarDe=x=>x.replace(/^\s*(INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\/E|INT|EXT)\.?\s*/i,'').split(/\s+[-–—]\s+/)[0].replace(/\s*#[^#]*#\s*$/,'').trim();
 function achaLugar(x,fichas){const l=lugarDe(x),C=fichas.filter(f=>f.tipo==='cenario');return C.find(f=>chato(f.nome)===chato(l))||C.find(f=>cita(f.nome,l))||C.map(f=>[parecido(f.nome,l),f]).filter(p=>p[0]>=.5).sort((a,b)=>b[0]-a[0])[0]?.[1]||null}
 const achaQuem=(n,fichas)=>{const k=chato(n);return k&&(fichas.find(f=>f.tipo==='personagem'&&chato(f.nome)===k)||fichas.find(f=>f.tipo==='personagem'&&(' '+k+' ').includes(' '+chato(f.nome)+' '))||fichas.find(f=>f.tipo==='personagem'&&k.length>3&&(' '+chato(f.nome)+' ').includes(' '+k+' ')))||null};
-// sugestão por regras, sem IA: a decisão fica com quem edita
-function sugere(us,fichas,novoQ,antes){let lugar=null;const Q=[];if(antes){const l=achaLugar(antes,fichas);if(l)lugar={f:l.id,v:''}}
-  let q=null,falas=0,cab=null;const abre=(cena,ids,ex={})=>{q=novoQ({cena:cena.slice(0,1500),blocos:[...(cab||[]),...ids],lugar:lugar&&{...lugar},...ex});cab=null;falas=0;Q.push(q);fichas.forEach(f=>{if(f.tipo==='personagem'&&cita(f.nome,cena))poe(q.gente,f.id);if(f.tipo==='artefato'&&cita(f.nome,cena))poe(q.artefatos,f.id)})},poe=(l,f)=>{if(!l.some(x=>x.f===f))l.push({f,v:''})};
-  let geral=false;us.forEach(u=>{if(u.tipo==='scene'){const l=achaLugar(u.tx,fichas);lugar=l?{f:l.id,v:''}:null;cab=[...(cab||[]),...u.ids];geral=true;q=null;return}
-    if(u.tipo==='fala'){const f=achaQuem(u.quem,fichas);if(!q||falas>=2)abre('',[],{plano:'primeiro plano'});q.blocos.push(...u.ids);falas++;if(f&&!u.vo&&!u.fora)poe(q.gente,f.id);return}
-    if(u.tipo==='trans'||u.tipo==='marker'){if(q)q.blocos.push(...u.ids);else cab=[...(cab||[]),...u.ids];return}
-    if(u.tipo==='super'){if(q)q.blocos.push(...u.ids);else cab=[...(cab||[]),...u.ids];return}
-    parte(u.tx,38).forEach((t,i)=>{abre(t,u.ids,geral?{plano:'plano geral, cenário dominante'}:u.tipo==='item'?{plano:'detalhe de objeto ou gesto'}:{});geral=false})});
-  if(cab){if(q)q.blocos.push(...cab);else abre('',[],{plano:'plano geral, cenário dominante'})}return Q}
-// o trecho inteiro num quadro só
-function umSo(us,fichas,novoQ,antes){const Q=sugere(us,fichas,novoQ,antes);if(Q.length<2)return Q;const q=Q[0],soma=k=>{Q.slice(1).forEach(z=>z[k].forEach(x=>{if(!q[k].some(y=>(y.f||y)===(x.f||x)))q[k].push(x)}))};soma('blocos');soma('gente');soma('artefatos');q.lugar=Q.map(z=>z.lugar).find(Boolean)||null;q.cena=us.filter(u=>['action','item','shot'].includes(u.tipo)).map(u=>u.tx).join(' ').slice(0,1500);return[q]}
-// reparte os quadros em páginas parecidas, de até 5
-function paginas(Q){const n=Math.ceil(Q.length/5),o=[];let i=0;for(let k=0;k<n;k++){const t=Math.ceil((Q.length-i)/(n-k));o.push(Q.slice(i,i+t));i+=t}return o}
-return{umSo,paginas,ler,junta,unidades,sugere,marca,parte,jeito,lugarDe,achaLugar,achaQuem,chato,palavras};
+return{ler,junta,unidades,parte,lugarDe,achaLugar,achaQuem,chato,palavras};
 })();
