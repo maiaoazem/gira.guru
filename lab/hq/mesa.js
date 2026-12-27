@@ -2,6 +2,7 @@
 // Montar (quadros, disposição e imagens) → travar → balões na página inteira.
 // Usa as funções da página principal (mesmo escopo global). No celular nada daqui é chamado.
 const noPC=()=>innerWidth>=960;
+let rotSemUsados=false;try{rotSemUsados=!!localStorage.getItem('gira-hq-rot-usados')}catch(e){}
 let dsel='',msel='',mcorte=false,mtexto=false,mmedidas=false,mjausadas=false,mima=true,mesaMarca=null,mesaTecla=null,mesaCola=null;
 const mdesfaz=new Map();
 const escrevendo=e=>/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&!/^(range|checkbox)$/.test(e.target.type),comDialogo=()=>!!document.querySelector('dialog[open]');
@@ -39,12 +40,16 @@ function minis(){return rola('pags',el('div',{className:'mpags'},paginas.map(p=>
 function ladoRoteiro(){const cab=(...f)=>el('div',{className:'mcab'},el('h2',{textContent:'Roteiro'}),...f);
   if(!rot)return el('section',{className:'mparte'},cab(),el('p',{className:'nota',textContent:'Insira o roteiro para consultar enquanto monta as páginas.'}),bt('Inserir roteiro',()=>vai(`#/hq/${obra.id}/roteiro`)));
   const us=Roteiro.unidades(rot.blocos),uso=usadosNoRoteiro(),meu=new Set((pag.trecho||[]).map(x=>x.id)),els=us.map(u=>{const d=el('div',{className:`u ${u.tipo}`},el('small'),u.tipo==='fala'&&u.nome?[el('b',{textContent:u.nome+(u.par||'')}),u.tx]:u.tx),marca=()=>{const on=u.ids.some(i=>meu.has(i)),pg=[...new Set(u.ids.flatMap(i=>uso.has(i)?String(uso.get(i)).split(', '):[]))];d.classList.toggle('sel',on);d.classList.toggle('foi',!on&&pg.length>0);d.firstChild.textContent=pg.length?'p. '+pg.join(', '):''};marca();
-    d.onclick=()=>{if(String(getSelection()))return;const on=u.ids.some(i=>meu.has(i));u.ids.forEach(i=>on?meu.delete(i):meu.add(i));pag.trecho=[...meu].map(id=>({id}));grava('pagina',pag);const n=usadosNoRoteiro();u.ids.forEach(i=>n.has(i)?uso.set(i,n.get(i)):uso.delete(i));marca()};return d});
-  const cx=rola('rot-'+pag.id,el('div',{className:'rot mrola'},els)),ate=e=>{if(e)cx.scrollTop+=e.getBoundingClientRect().top-cx.getBoundingClientRect().top-8};
+    d.onclick=()=>{if(String(getSelection()))return;const on=u.ids.some(i=>meu.has(i));u.ids.forEach(i=>on?meu.delete(i):meu.add(i));pag.trecho=[...meu].map(id=>({id}));grava('pagina',pag);const n=usadosNoRoteiro();u.ids.forEach(i=>n.has(i)?uso.set(i,n.get(i)):uso.delete(i));marca();esconde()};return d});
+  const cx=rola('rot-'+pag.id,el('div',{className:'rot mrola'},els)),ate=e=>{const i=els.indexOf(e);e=els.find((x,k)=>k>=i&&!x.hidden)||els.findLast(x=>!x.hidden);if(e)cx.scrollTop+=e.getBoundingClientRect().top-cx.getBoundingClientRect().top-8};
+  // sem os já usados: some o que está em outras páginas; o desta página fica, para poder desmarcar. O cabeçalho fica enquanto sobrar algo da cena
+  const tudoUsado=el('p',{className:'nota',style:'padding:0 10px',textContent:'Todo o roteiro já foi usado.',hidden:true}),bUsado=el('button',{textContent:'Esconder usados',onclick:()=>{const y=cx.getBoundingClientRect().top,topo=els.find(e=>!e.hidden&&e.getBoundingClientRect().bottom>y+4);rotSemUsados=!rotSemUsados;gravar('gira-hq-rot-usados',rotSemUsados?'1':'');esconde();if(topo)ate(topo)}});cx.append(tudoUsado);
+  function esconde(){const some=us.map(u=>rotSemUsados&&!u.ids.some(i=>meu.has(i))&&u.ids.some(i=>uso.has(i)));us.forEach((u,i)=>{if(!rotSemUsados||u.tipo!=='scene')return;let k=i+1,n=0,vivo=false;for(;k<us.length&&us[k].tipo!=='scene';k++){n++;vivo||=!some[k]}if(n)some[i]=!vivo&&!u.ids.some(x=>meu.has(x))});els.forEach((e,i)=>e.hidden=some[i]);tudoUsado.hidden=!some.length||some.includes(false);bUsado.setAttribute('aria-pressed',String(rotSemUsados))}
+  esconde();
   // abre no trecho desta página ou logo depois do último usado nas anteriores
   cx.comeca=()=>{let i=us.findIndex(u=>u.ids.some(k=>meu.has(k)));if(i<0){const a=new Set(paginas.slice(0,paginas.indexOf(pag)).flatMap(p=>(p.trecho||[]).map(x=>x.id)));i=us.reduce((m,u,k)=>u.ids.some(x=>a.has(x))?k+1:m,0)}if(i>0)ate(els[Math.min(i,els.length-1)])};
   const cenas=us.map((u,i)=>[u,i]).filter(x=>x[0].tipo==='scene');
-  return el('section',{className:'mparte'},cab(cenas.length>1&&el('select',{ariaLabel:'Ir para a cena',onchange:e=>{ate(els[+e.target.value]);ate(els[+e.target.value]);e.target.value=''}},opc('','Ir para a cena…',true),cenas.map(([u,i])=>opc(i,u.tx.slice(0,60))))),cx)}
+  return el('section',{className:'mparte'},cab(cenas.length>1&&el('select',{ariaLabel:'Ir para a cena',onchange:e=>{ate(els[+e.target.value]);ate(els[+e.target.value]);e.target.value=''}},opc('','Ir para a cena…',true),cenas.map(([u,i])=>opc(i,u.tx.slice(0,60)))),bUsado),cx)}
 // ---- banco de imagens da HQ: sobem de uma vez e somem da lista quando entram numa página ----
 const chaveBanco=()=>'b-'+obra.id,doBanco=()=>(imgs[chaveBanco()]||=[]);
 const usadasDoBanco=()=>{const m=new Map(),usada=(d,p)=>d&&m.set(d,[...new Set([...(m.get(d)||[]),nomePag(p)])]);for(const p of paginas){for(const q of p.quadros||[])usada(temImagem(q,p)?.de,p);for(const d of p.destaques||[])usada((imgs[chaveImg(d,p)]||[]).find(x=>x.id===(d.o||d.im))?.de,p)}return m};
