@@ -1537,6 +1537,8 @@ async function hqSchema(db) {
     db.prepare('CREATE INDEX IF NOT EXISTS hq_imagens_quadro ON hq_imagens (quadro)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_obras (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_paginas (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_versoes (id TEXT PRIMARY KEY, pagina TEXT NOT NULL, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS hq_versoes_pagina ON hq_versoes (pagina, atualizado)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_disposicoes (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_paginas_obra ON hq_paginas (obra)'),
@@ -1739,6 +1741,8 @@ async function apiHQ(request, env, url) {
       const alvo = slidesIdOk(quadro) && /^q-([a-z0-9]+)-[a-z0-9]+-[a-z0-9]+$/.exec(quadro);
       if (!r || !alvo || r.quadro !== `b-${alvo[1]}`) return slidesJson({ erro: 'imagem não encontrada no banco desta HQ' }, 404);
       if (await hqTravado(db, quadro)) return slidesJson({ erro: HQ_FECHADA }, 423);
+      const pg = await hqPaginaDe(db, quadro);
+      if (pg) await hqVersao(db, pg, 'auto');
       const d = JSON.parse(r.dados), ja = await db.prepare("SELECT id FROM hq_imagens WHERE quadro = ? AND estado IN ('pronta', 'escolhida') AND json_extract(dados, '$.de') = ?").bind(quadro, id).first();
       const novo = ja ? ja.id : 'anexo_' + crypto.randomUUID().replace(/-/g, '');
       if (!ja) {
@@ -1760,13 +1764,17 @@ async function apiHQ(request, env, url) {
       const r = slidesIdOk(id) && await db.prepare('SELECT * FROM hq_imagens WHERE id = ?').bind(id).first();
       if (!r) return slidesJson({ erro: 'não encontrada' }, 404);
       if (await hqTravado(db, r.quadro)) return slidesJson({ erro: HQ_FECHADA }, 423);
-      const d = JSON.parse(r.dados);
+      const d = JSON.parse(r.dados), pg = await hqPaginaDe(db, r.quadro);
+      if (pg) await hqVersao(db, pg, 'auto');
       if (rota === 'escolher') {
         if (!d.chave) return slidesJson({ erro: 'esta imagem não tem arquivo' }, 400);
         await db.batch([
           db.prepare("UPDATE hq_imagens SET estado = 'pronta' WHERE quadro = ? AND estado = 'escolhida'").bind(r.quadro),
           db.prepare("UPDATE hq_imagens SET estado = 'escolhida' WHERE id = ?").bind(id),
         ]);
+      } else if (pg && (await hqNasVersoes(db, pg.id)).imagens.has(id)) {
+        // uma versão guardada ainda usa esta imagem: some das listas, mas o arquivo fica
+        await db.prepare("UPDATE hq_imagens SET estado = 'guardada' WHERE id = ?").bind(id).run();
       } else {
         // a linha fica (sem arquivo) para continuar contando no limite de 24 h
         await db.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined, mini: undefined }), id).run();
@@ -1812,13 +1820,14 @@ async function apiHQ(request, env, url) {
     if (request.method === 'POST' && rota === 'obra/apagar') {
       const { id } = await request.json();
       if (!hqIdOk(id) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(id).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
-      for (const q of [...Object.keys(await hqImagensDe(db, `q-${id}-`)), `b-${id}`]) await hqLimpaQuadro(env, q);
+      const guardadas = (await db.prepare("SELECT DISTINCT quadro FROM hq_imagens WHERE substr(quadro, 1, ?) = ? AND estado = 'guardada'").bind(`q-${id}-`.length, `q-${id}-`).all()).results.map(x => x.quadro);
+      for (const q of [...Object.keys(await hqImagensDe(db, `q-${id}-`)), ...guardadas, `b-${id}`]) await hqLimpaQuadro(env, q);
       // as fichas não se perdem: as que eram só desta HQ passam a valer para todas
       for (const f of (await db.prepare('SELECT id, dados FROM hq_elenco').all()).results) {
         const d = JSON.parse(f.dados);
         if (d.hq === id) await db.prepare('UPDATE hq_elenco SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify({ ...d, hq: '' }), agora, f.id).run();
       }
-      await db.batch([db.prepare('DELETE FROM hq_paginas WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_roteiros WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_obras WHERE id = ?').bind(id)]);
+      await db.batch([db.prepare('DELETE FROM hq_versoes WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_roteiros WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_obras WHERE id = ?').bind(id)]);
       return slidesJson({ ok: true });
     }
 
@@ -1848,19 +1857,28 @@ async function apiHQ(request, env, url) {
         const antes = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(c.id).first();
         // página fechada: só muda de lugar ou é reaberta
         const velha = antes && JSON.parse(antes.dados);
+        if (velha && velha.travada && !d.travada) await hqVersao(db, antes, 'fechada');
         if (velha && velha.travada) return hqGrava(db, 'hq_paginas', c, { ...velha, ordem: d.ordem, bloco: d.bloco, travada: d.travada }, agora, 'pagina');
         if (velha) d.capa = velha.capa || '';
+        // mudou em outra aba e a dona escolheu ficar com esta: a outra fica nas versões
+        let guardada = '';
+        if (velha && c.porCima === true) { guardada = await hqVersao(db, antes, 'outra'); c.base = antes.atualizado; }
+        else if (velha && String(c.base || '') === antes.atualizado) await hqVersao(db, antes, velha.estado === 'fechada' && d.estado === 'aberta' && !velha.capa ? 'travada' : 'auto');
         // quadro tirado: as imagens ficam 24 horas, para "Desfazer" trazer tudo de volta
         const vencidos = [];
         if (velha) {
           const ids = p => [...p.quadros, ...(p.destaques || [])].map(q => q.id), ficam = new Set(ids(d)), fora = {};
           for (const q of ids(velha)) if (!ficam.has(q)) fora[q] = agora;
-          for (const [q, quando] of Object.entries(velha.fora || {})) if (!ficam.has(q)) { if (Date.now() - Date.parse(quando) > 864e5) vencidos.push(q); else fora[q] = quando; }
+          // passadas as 24 horas, só se apaga o que nenhuma versão guardada usa
+          const velhos = Object.entries(velha.fora || {}).filter(([q]) => !ficam.has(q)), passou = quando => Date.now() - Date.parse(quando) > 864e5, usa = velhos.some(x => passou(x[1])) ? (await hqNasVersoes(db, c.id)).quadros : null;
+          for (const [q, quando] of velhos) if (passou(quando) && !usa.has(q)) vencidos.push(q); else fora[q] = quando;
           if (Object.keys(fora).length) d.fora = fora;
         }
         const resp = await hqGrava(db, 'hq_paginas', c, d, agora, 'pagina');
-        if (resp.ok) for (const q of vencidos) await hqLimpaQuadro(env, `q-${antes.obra}-${c.id}-${q}`);
-        return resp;
+        if (!resp.ok) return resp;
+        if (d.travada || (d.estado === 'fechada' && velha.estado === 'aberta')) await hqVersao(db, { ...antes, dados: JSON.stringify(d) }, d.travada ? 'fechada' : 'travada');
+        for (const q of vencidos) await hqLimpaQuadro(env, `q-${antes.obra}-${c.id}-${q}`);
+        return guardada ? slidesJson({ ...(await resp.json()), guardada }) : resp;
       }
       if (!hqIdOk(c.obra) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(c.obra).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
       const outras = (await db.prepare('SELECT dados FROM hq_paginas WHERE obra = ?').bind(c.obra).all()).results;
@@ -1872,6 +1890,35 @@ async function apiHQ(request, env, url) {
       return slidesJson({ ok: true, pagina: { ...d, id, atualizado: agora } });
     }
 
+    if (request.method === 'GET' && rota.startsWith('versoes/')) {
+      const id = rota.slice(8);
+      if (!hqIdOk(id)) return slidesJson({ erro: 'página inválida' }, 400);
+      const l = (await db.prepare('SELECT * FROM hq_versoes WHERE pagina = ? ORDER BY atualizado DESC, rowid DESC').bind(id).all()).results;
+      return slidesJson({ versoes: l.map(x => ({ id: x.id, quando: x.atualizado, ...JSON.parse(x.dados) })) });
+    }
+
+    // a página volta a ser como na versão; o que estava nela agora vira uma versão também
+    if (request.method === 'POST' && rota === 'versao/retomar') {
+      const c = await request.json(), x = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_versoes WHERE id = ?').bind(c.id).first();
+      const linha = x && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(x.pagina).first();
+      if (!linha) return slidesJson({ erro: 'versão não encontrada' }, 404);
+      const era = JSON.parse(linha.dados), v = JSON.parse(x.dados);
+      if (era.travada) return slidesJson({ erro: HQ_FECHADA }, 423);
+      if (String(c.base || '') !== linha.atualizado) return slidesJson({ erro: 'isto mudou em outra aba; recarregue a página' }, 409);
+      await hqVersao(db, linha, 'antes');
+      const ids = p => [...p.quadros, ...(p.destaques || [])].map(q => q.id), ficam = new Set(ids(v.pagina)), fora = {};
+      for (const q of ids(era)) if (!ficam.has(q)) fora[q] = agora;
+      for (const [q, quando] of Object.entries(era.fora || {})) if (!ficam.has(q)) fora[q] = quando;
+      const d = { ...v.pagina, ordem: era.ordem, bloco: era.bloco, capa: era.capa, trecho: era.trecho, travada: false, ...(Object.keys(fora).length ? { fora } : {}) }, pre = `q-${linha.obra}-${linha.id}-`;
+      const resp = await hqGrava(db, 'hq_paginas', { id: linha.id, base: c.base }, d, agora, 'pagina');
+      if (!resp.ok) return resp;
+      for (const [q, im] of Object.entries(v.im)) {
+        const i = await db.prepare('SELECT * FROM hq_imagens WHERE id = ? AND quadro = ?').bind(im, pre + q).first();
+        if (i && JSON.parse(i.dados).chave) await db.batch([db.prepare("UPDATE hq_imagens SET estado = 'pronta' WHERE quadro = ? AND estado = 'escolhida'").bind(pre + q), db.prepare("UPDATE hq_imagens SET estado = 'escolhida' WHERE id = ?").bind(im)]);
+      }
+      return slidesJson({ ...(await resp.json()), imagens: await hqImagensDe(db, pre) });
+    }
+
     if (request.method === 'POST' && rota === 'pagina/apagar') {
       const { id } = await request.json(), p = hqIdOk(id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(id).first();
       if (!p) return slidesJson({ erro: 'página não encontrada' }, 404);
@@ -1879,8 +1926,8 @@ async function apiHQ(request, env, url) {
       if (JSON.parse(p.dados).travada) return slidesJson({ erro: HQ_FECHADA }, 423);
       if (miolo.length < 2 && miolo.some(x => x.id === id)) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
       const dp = JSON.parse(p.dados);
-      for (const q of [...dp.quadros.map(x => x.id), ...(dp.destaques || []).map(x => x.id), ...Object.keys(dp.fora || {})]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
-      await db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id).run();
+      for (const q of [...dp.quadros.map(x => x.id), ...(dp.destaques || []).map(x => x.id), ...Object.keys(dp.fora || {}), ...(await hqNasVersoes(db, id)).quadros]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
+      await db.batch([db.prepare('DELETE FROM hq_versoes WHERE pagina = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id)]);
       return slidesJson({ ok: true });
     }
 
@@ -2022,6 +2069,49 @@ const HQ_FECHADA = 'esta página está fechada; reabra para editar';
 async function hqTravado(db, quadro) {
   const m = /^q-[a-z0-9]+-([a-z0-9]+)-/.exec(quadro), p = m && await db.prepare('SELECT dados FROM hq_paginas WHERE id = ?').bind(m[1]).first();
   return !!p && JSON.parse(p.dados).travada === true;
+}
+// ---- versões da página: { motivo, pagina, im: { quadro: imagem escolhida } } ----
+// 'travada' (quadros travados ou destravados), 'fechada' (página fechada), 'auto' (a cada 10 min de edição), 'antes' (de retomar outra), 'outra' (de outra aba)
+const HQ_AUTO = 15, HQ_TRAVADAS = 40, HQ_ESPERA = 6e5;
+const hqConteudo = v => JSON.stringify([v.pagina.quadros, v.pagina.formas, v.pagina.camadas, v.pagina.destaques || [], v.pagina.arte || 0, v.pagina.html || '', v.pagina.nome || '', v.im]);
+async function hqVersao(db, linha, motivo) {
+  const p = JSON.parse(linha.dados);
+  if (!p.quadros.length && !(p.html || '').trim()) return '';
+  const { results: todas } = await db.prepare('SELECT * FROM hq_versoes WHERE pagina = ? ORDER BY atualizado DESC, rowid DESC').bind(linha.id).all(), u = todas[0];
+  if (motivo === 'auto' && u && Date.now() - Date.parse(u.atualizado) < HQ_ESPERA) return '';
+  const im = {}, pre = `q-${linha.obra}-${linha.id}-`;
+  const l = await hqImagensDe(db, pre);
+  for (const q of p.quadros) if (l[pre + q.id]) im[q.id] = l[pre + q.id][0].id;
+  const v = { motivo, pagina: { ...p, fora: undefined }, im }, agora = new Date().toISOString();
+  if (u) {
+    const du = JSON.parse(u.dados);
+    // nada mudou desde a última: não repete, só passa a valer como travada
+    if (hqConteudo(du) === hqConteudo(v)) {
+      if (motivo === 'travada' || motivo === 'fechada') await db.prepare('UPDATE hq_versoes SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(v), agora, u.id).run();
+      return u.id;
+    }
+  }
+  const id = hqSorteio(12);
+  await db.prepare('INSERT INTO hq_versoes (id, pagina, obra, dados, atualizado) VALUES (?, ?, ?, ?, ?)').bind(id, linha.id, linha.obra, JSON.stringify(v), agora).run();
+  const auto = x => !['travada', 'fechada'].includes(JSON.parse(x.dados).motivo), eAuto = !['travada', 'fechada'].includes(motivo);
+  for (const x of todas.filter(x => auto(x) === eAuto).slice((eAuto ? HQ_AUTO : HQ_TRAVADAS) - 1)) await db.prepare('DELETE FROM hq_versoes WHERE id = ?').bind(x.id).run();
+  return id;
+}
+// página de um quadro "q-<hq>-<página>-<quadro>"
+async function hqPaginaDe(db, quadro) {
+  const m = /^q-[a-z0-9]+-([a-z0-9]+)-/.exec(quadro);
+  return m ? db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(m[1]).first() : null;
+}
+// o que as versões guardadas ainda usam: quadros, destaques e imagens
+async function hqNasVersoes(db, pagina) {
+  const quadros = new Set(), imagens = new Set();
+  for (const x of (await db.prepare('SELECT dados FROM hq_versoes WHERE pagina = ?').bind(pagina).all()).results) {
+    const v = JSON.parse(x.dados);
+    for (const q of v.pagina.quadros) quadros.add(q.id);
+    for (const d of v.pagina.destaques || []) { quadros.add(d.id); imagens.add(d.im); if (d.o) imagens.add(d.o); }
+    for (const i of Object.values(v.im)) imagens.add(i);
+  }
+  return { quadros, imagens };
 }
 async function hqGrava(db, tabela, c, dados, agora, nome) {
   const g = hqIdOk(c.id) && await db.prepare(`UPDATE ${tabela} SET dados = ?, atualizado = ? WHERE id = ? AND atualizado = ?`).bind(JSON.stringify(dados), agora, c.id, String(c.base || '')).run();
