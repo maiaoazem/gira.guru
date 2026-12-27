@@ -1446,6 +1446,7 @@ async function osDocs(request, env, rota) {
 //   POST /api/hq/gerar            -> form: pedido (JSON) + ref (0 a N arquivos) -> gera, guarda e devolve
 //   POST /api/hq/imagem           -> form: arquivo + quadro (anexo próprio, inclusive do Midjourney)
 //   POST /api/hq/usar {id, quadro} -> põe num quadro uma imagem do banco da HQ (quadro 'b-<hq>')
+//   POST /api/hq/obra/duplicar {id, titulo, edicao, tudo, continua} -> cópia inteira ou só capas e informações
 //   POST /api/hq/escolher {id}    -> marca a imagem do quadro (a escolha é sempre humana)
 //   POST /api/hq/apagar {id}
 //   GET  /api/hq/obras            -> as HQs, com número de páginas e capa
@@ -1778,8 +1779,7 @@ async function apiHQ(request, env, url) {
       } else {
         // a linha fica (sem arquivo) para continuar contando no limite de 24 h
         await db.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined, mini: undefined }), id).run();
-        if (d.chave) await env.IMAGENS.delete(d.chave);
-        if (d.mini) await env.IMAGENS.delete(d.mini);
+        await hqSoltaArquivos(env, d);
       }
       return slidesJson({ ok: true });
     }
@@ -1817,6 +1817,70 @@ async function apiHQ(request, env, url) {
       return slidesJson({ ok: true, obra: { ...d, id, atualizado: agora } });
     }
 
+    // cópia de uma HQ: inteira, ou só capas e informações. Imagens viram linhas novas com o mesmo arquivo; fichas só desta HQ são copiadas; o roteiro vai junto
+    if (request.method === 'POST' && rota === 'obra/duplicar') {
+      const c = await request.json(), o = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_obras WHERE id = ?').bind(c.id).first();
+      if (!o) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      const t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', tudo = c.tudo === true, id = hqSorteio(12), d = JSON.parse(o.dados);
+      d.titulo = t(c.titulo, 120) || d.titulo;
+      if (typeof c.edicao === 'string') d.edicao = t(c.edicao, 20);
+      if (!tudo) d.blocos = [];
+      const novas = [], anexo = () => 'anexo_' + crypto.randomUUID().replace(/-/g, '');
+      const imagensDe = async pre => (await db.prepare("SELECT * FROM hq_imagens WHERE substr(quadro, 1, ?) = ? AND estado IN ('pronta', 'escolhida', 'guardada')").bind(pre.length, pre).all()).results.map(x => ({ ...x, d: JSON.parse(x.dados) })).filter(x => x.d.chave);
+      const poeImagem = (x, novo, quadro, estado) => novas.push(db.prepare('INSERT INTO hq_imagens (id, quadro, estado, dados, atualizado) VALUES (?, ?, ?, ?, ?)').bind(novo, quadro, estado, JSON.stringify(x.d), x.atualizado));
+      // fichas
+      const fichas = new Map(), elenco = (await db.prepare('SELECT * FROM hq_elenco').all()).results, minhas = elenco.filter(f => JSON.parse(f.dados).hq === o.id);
+      if (elenco.length + minhas.length > 400) return slidesJson({ erro: 'limite de 400 fichas' }, 400);
+      for (const f of minhas) {
+        const nf = hqSorteio(12);
+        fichas.set(f.id, nf);
+        novas.push(db.prepare('INSERT INTO hq_elenco (id, tipo, dados, atualizado) VALUES (?, ?, ?, ?)').bind(nf, f.tipo, JSON.stringify({ ...JSON.parse(f.dados), hq: id }), agora));
+        const pre = `f-${f.id}-`;
+        for (const x of await imagensDe(pre)) if (x.estado !== 'guardada') poeImagem(x, anexo(), `f-${nf}-` + x.quadro.slice(pre.length), x.estado);
+      }
+      // banco de imagens: só na cópia inteira, para "Já usadas" continuar valendo
+      const banco = new Map();
+      if (tudo) for (const x of await imagensDe(`b-${o.id}`)) if (x.quadro === `b-${o.id}`) { const n = anexo(); banco.set(x.id, n); poeImagem(x, n, `b-${id}`, x.estado); }
+      // páginas
+      const paginas = (await db.prepare('SELECT * FROM hq_paginas WHERE obra = ?').bind(o.id).all()).results.map(p => ({ id: p.id, d: JSON.parse(p.dados) })).filter(p => tudo || p.d.capa);
+      const fic = f => fichas.get(f) || f, par = v => v && { ...v, f: fic(v.f) }, daHQ = await imagensDe(`q-${o.id}-`);
+      for (const p of paginas) {
+        const np = hqSorteio(12), pre = `q-${o.id}-${p.id}-`, vivos = new Set([...p.d.quadros, ...(p.d.destaques || [])].map(q => q.id)), soltas = new Set((p.d.destaques || []).flatMap(x => [x.im, x.o]).filter(Boolean)), im = new Map();
+        for (const x of daHQ) {
+          const q = x.quadro.startsWith(pre) ? x.quadro.slice(pre.length) : '';
+          if (!vivos.has(q) || (x.estado === 'guardada' && !soltas.has(x.id))) continue;
+          if (x.d.de) { if (banco.has(x.d.de)) x.d.de = banco.get(x.d.de); else delete x.d.de; }
+          const n = anexo();
+          im.set(x.id, n);
+          poeImagem(x, n, `q-${id}-${np}-${q}`, x.estado);
+        }
+        for (const q of p.d.quadros) {
+          q.gente = (q.gente || []).map(par); q.artefatos = (q.artefatos || []).map(par); q.lugar = par(q.lugar) || null;
+          for (const b of [...(q.baloes || []), ...(q.falas || [])]) if (b.q) b.q = fic(b.q);
+          if (q.bocas) q.bocas = Object.fromEntries(Object.entries(q.bocas).map(([k, v]) => [fic(k), v]));
+        }
+        if (p.d.destaques) p.d.destaques = p.d.destaques.filter(x => im.has(x.im)).map(({ o: orig, fd, ...x }) => ({ ...x, im: im.get(x.im), ...(orig && im.has(orig) ? { o: im.get(orig), fd } : {}) }));
+        delete p.d.fora;
+        if (!tudo) { p.d.travada = false; p.d.bloco = ''; p.d.trecho = []; }
+        novas.push(db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(np, id, JSON.stringify(p.d), agora));
+      }
+      if (!paginas.some(p => !p.d.capa)) novas.push(db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(hqSorteio(12), id, JSON.stringify(hqPagina({ ordem: 1 })), agora));
+      const r = await db.prepare('SELECT * FROM hq_roteiros WHERE id = ?').bind(o.id).first();
+      if (r) {
+        // antes: trechos usados em edições anteriores, [{ e: rótulo, ids }]
+        const dr = JSON.parse(r.dados);
+        if (!tudo) {
+          const ids = [...new Set((await db.prepare('SELECT dados FROM hq_paginas WHERE obra = ?').bind(o.id).all()).results.flatMap(p => (JSON.parse(p.dados).trecho || []).map(x => x.id)))], era = JSON.parse(o.dados).edicao;
+          dr.antes = c.continua === true ? [...(dr.antes || []), ...(ids.length ? [{ e: era ? 'ed. ' + era.replace(/,/g, ' ') : 'antes', ids }] : [])].slice(-50) : [];
+        }
+        novas.push(db.prepare('INSERT INTO hq_roteiros (id, dados, atualizado) VALUES (?, ?, ?)').bind(id, JSON.stringify(dr), agora));
+      }
+      // a HQ entra por último: se algo falhar no meio, não aparece uma cópia pela metade
+      novas.push(db.prepare('INSERT INTO hq_obras (id, dados, atualizado) VALUES (?, ?, ?)').bind(id, JSON.stringify(d), agora));
+      for (let i = 0; i < novas.length; i += 50) await db.batch(novas.slice(i, i + 50));
+      return slidesJson({ ok: true, obra: { ...d, id, atualizado: agora } });
+    }
+
     if (request.method === 'POST' && rota === 'obra/apagar') {
       const { id } = await request.json();
       if (!hqIdOk(id) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(id).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
@@ -1842,6 +1906,8 @@ async function apiHQ(request, env, url) {
       const ids = new Set(), limpa = l => (Array.isArray(l) ? l : []).filter(b => b && hqIdOk(b.id) && !ids.has(b.id) && ids.add(b.id) && HQ_TRECHOS.includes(b.t) && typeof b.x === 'string' && b.x).map(b => ({ id: b.id, t: b.t, x: b.x.slice(0, 8000) }));
       const d = { titulo: t(c.titulo, 120), autoria: t(c.autoria, 160), blocos: limpa(c.blocos), saiu: limpa(c.saiu) };
       if (!d.blocos.length) return slidesJson({ erro: 'roteiro vazio' }, 400);
+      const era = c.base && await db.prepare('SELECT dados FROM hq_roteiros WHERE id = ?').bind(c.obra).first(), usado = era && JSON.parse(era.dados).antes;
+      if (usado) d.antes = usado;
       const texto = JSON.stringify(d);
       if (new TextEncoder().encode(texto).length > 1800000) return slidesJson({ erro: 'roteiro grande demais; divida em partes' }, 413);
       if (c.base) return hqGrava(db, 'hq_roteiros', { id: c.obra, base: c.base }, d, agora, 'roteiro');
@@ -2030,8 +2096,15 @@ async function hqLimpaQuadro(env, quadro) {
   for (const r of results) {
     const d = JSON.parse(r.dados);
     await env.DB.prepare("UPDATE hq_imagens SET estado = 'apagada', dados = ? WHERE id = ?").bind(JSON.stringify({ ...d, chave: undefined, mini: undefined }), r.id).run();
-    if (d.chave) await env.IMAGENS.delete(d.chave);
-    if (d.mini) await env.IMAGENS.delete(d.mini);
+    await hqSoltaArquivos(env, d);
+  }
+}
+// HQs duplicadas dividem o mesmo arquivo: ele só sai quando nenhuma imagem o usa mais (chamar depois de tirar a chave da linha apagada)
+async function hqSoltaArquivos(env, d) {
+  for (const k of [d.chave, d.mini]) {
+    if (!k) continue;
+    const uso = await env.DB.prepare("SELECT id FROM hq_imagens WHERE estado != 'apagada' AND (json_extract(dados, '$.chave') = ? OR json_extract(dados, '$.mini') = ?) LIMIT 1").bind(k, k).first();
+    if (!uso) await env.IMAGENS.delete(k);
   }
 }
 
