@@ -1853,8 +1853,8 @@ async function apiHQ(request, env, url) {
         // quadro tirado: as imagens ficam 24 horas, para "Desfazer" trazer tudo de volta
         const vencidos = [];
         if (velha) {
-          const ficam = new Set(d.quadros.map(q => q.id)), fora = {};
-          for (const q of velha.quadros) if (!ficam.has(q.id)) fora[q.id] = agora;
+          const ids = p => [...p.quadros, ...(p.destaques || [])].map(q => q.id), ficam = new Set(ids(d)), fora = {};
+          for (const q of ids(velha)) if (!ficam.has(q)) fora[q] = agora;
           for (const [q, quando] of Object.entries(velha.fora || {})) if (!ficam.has(q)) { if (Date.now() - Date.parse(quando) > 864e5) vencidos.push(q); else fora[q] = quando; }
           if (Object.keys(fora).length) d.fora = fora;
         }
@@ -1879,7 +1879,7 @@ async function apiHQ(request, env, url) {
       if (JSON.parse(p.dados).travada) return slidesJson({ erro: HQ_FECHADA }, 423);
       if (miolo.length < 2 && miolo.some(x => x.id === id)) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
       const dp = JSON.parse(p.dados);
-      for (const q of [...dp.quadros.map(x => x.id), ...Object.keys(dp.fora || {})]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
+      for (const q of [...dp.quadros.map(x => x.id), ...(dp.destaques || []).map(x => x.id), ...Object.keys(dp.fora || {})]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
       await db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id).run();
       return slidesJson({ ok: true });
     }
@@ -2054,12 +2054,19 @@ function hqPagina(c) {
     const lista = l => (Array.isArray(l) ? l : []).map(par).filter(Boolean).slice(0, 12);
     quadros.push({ id: q.id, cena: t(q.cena, 1500), detalhes: t(q.detalhes, 800), gente: lista(q.gente), lugar: par(q.lugar), artefatos: lista(q.artefatos), tamanho: ['p', 'm', 'g', 't'].includes(q.tamanho) ? q.tamanho : '', falas: hqFalas(q.falas, t), plano: t(q.plano, 60), livre: t(q.livre, 60), foco: { x: num(q.foco?.x, 0, 100, 50), y: num(q.foco?.y, 0, 100, 50), z: num(q.foco?.z, 1, 3, 1) }, ...hqBaloes(q, t, num) });
   }
+  // destaques: imagens soltas na página, em mm; as imagens ficam em hq_imagens como as de um quadro (q-<hq>-<página>-<destaque>)
+  const destaques = [];
+  for (const d of (Array.isArray(c.destaques) ? c.destaques : []).slice(0, 12)) {
+    if (!d || !hqIdOk(d.id) || usados.has(d.id) || !slidesIdOk(d.im)) return 'destaque inválido';
+    usados.add(d.id);
+    destaques.push({ id: d.id, im: d.im, x: num(d.x, -400, 400, 0), y: num(d.y, -400, 400, 0), l: num(d.l, 4, 400, 60), a: num(d.a, 1, 1600, 60), ...(num(d.g, -180, 180, 0) ? { g: num(d.g, -180, 180, 0) } : {}), ...(d.e === true ? { e: true } : {}), ...(typeof d.n === 'number' ? { n: Math.round(num(d.n, 0, 12, 0)) } : {}), ...(slidesIdOk(d.o) ? { o: d.o, fd: Math.round(num(d.fd, 1, 3, 1)) } : {}) });
+  }
   let formas = Array.isArray(c.formas) ? c.formas : [];
   if (formas.length !== quadros.length || !formas.every(hqFormaOk)) formas = [];
   // camadas: ordem de desenho, do fundo para a frente (vazio = ordem de leitura)
   const camadas = hqCamadas(c.camadas, formas);
   const vistos = new Set(), trecho = (Array.isArray(c.trecho) ? c.trecho : []).filter(x => x && hqIdOk(x.id) && !vistos.has(x.id) && vistos.add(x.id)).slice(0, 600).map(x => ({ id: x.id }));
-  return { especie: 'quadros', ordem: num(c.ordem, -1e6, 1e6, 1), capa: HQ_CAPAS.includes(c.capa) ? c.capa : '', bloco: hqIdOk(c.bloco) ? c.bloco : '', travada: c.travada === true, ...(HQ_CAPAS.includes(c.capa) ? { arte: hqArte(c.arte) } : {}), trecho, quadros, formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
+  return { especie: 'quadros', ordem: num(c.ordem, -1e6, 1e6, 1), capa: HQ_CAPAS.includes(c.capa) ? c.capa : '', bloco: hqIdOk(c.bloco) ? c.bloco : '', travada: c.travada === true, ...(HQ_CAPAS.includes(c.capa) ? { arte: hqArte(c.arte) } : {}), trecho, quadros, ...(destaques.length ? { destaques } : {}), formas, camadas, disp: formas.length ? t(c.disp, 8) : '', estado: c.estado === 'fechada' && formas.length ? 'fechada' : 'aberta' };
 }
 
 const HQ_TRECHOS = ['scene', 'action', 'character', 'paren', 'dialogue', 'trans', 'shot', 'super', 'marker', 'item'];

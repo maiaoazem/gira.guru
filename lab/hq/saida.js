@@ -21,14 +21,15 @@ function svg(c,n,pai={}){
     if(e.stroke&&e.stroke!=='none'){c.strokeStyle=e.stroke;c.lineWidth=+e['stroke-width']||1;c.lineJoin=e['stroke-linejoin']||'miter';c.miterLimit=+e['stroke-miterlimit']||4;c.setLineDash((e['stroke-dasharray']||'').split(/[\s,]+/).map(Number).filter(x=>x>0));c.stroke(p)}}
   for(const f of n.children)svg(c,f,e);c.restore()}
 // página de quadros. imgs[i] = imagem já aberta (ou null); esc = px por mm; san = sangria em mm
-function quadros(p,{imgs,camadas,baloes,letreiro,esc,san}){
+function quadros(p,{destaques=[],imgs,camadas,baloes,letreiro,esc,san}){
   const cv=document.createElement('canvas');cv.width=Math.round((LARG+2*san)*esc);cv.height=Math.round((ALT+2*san)*esc);const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.imageSmoothingQuality='high';c.scale(esc,esc);c.translate(san,san);
   const fora=(v,m)=>v<=0?-SANGRIA:v>=m?m+SANGRIA:v;
+  const soltas=k=>{for(const[d,n,im]of destaques)if(n===k){c.save();c.translate(d.x+d.l/2,d.y+d.a/2);c.rotate((d.g||0)*Math.PI/180);if(d.e)c.scale(-1,1);c.drawImage(im,-d.l/2,-d.a/2,d.l,d.a);c.restore()}};soltas(0);let ordem=0;
   for(const i of camadas){const f=p.formas[i],b=caixa(f),s=sobra(f),P=pontos(f),im=imgs[i],fo=p.quadros[i].foco;
     c.save();const cam=new Path2D();P.forEach(([x,y],k)=>cam[k?'lineTo':'moveTo'](fora(x,LARG),fora(y,ALT)));cam.closePath();c.clip(cam);c.fillStyle='#fff';c.fill(cam);
     if(im){const X=b[0]-s[0],Y=b[1]-s[1],W=b[2]+s[0]+s[2],H=b[3]+s[1]+s[3],e=Math.max(W/im.width,H/im.height)*fo.z,w=im.width*e,h=im.height*e;c.drawImage(im,X+(W-w)*fo.x/100,Y+(H-h)*fo.y/100,w,h)}
     // o traço some onde o quadro encosta na borda do papel
-    c.strokeStyle='#141414';c.lineWidth=1.2;c.lineCap='square';c.beginPath();P.forEach((a,k)=>{const d=P[(k+1)%P.length],borda=(j,m)=>a[j]<=0&&d[j]<=0||a[j]>=m&&d[j]>=m;if(borda(0,LARG)||borda(1,ALT))return;c.moveTo(fora(a[0],LARG),fora(a[1],ALT));c.lineTo(fora(d[0],LARG),fora(d[1],ALT))});c.stroke();c.restore()}
+    c.strokeStyle='#141414';c.lineWidth=1.2;c.lineCap='square';c.beginPath();P.forEach((a,k)=>{const d=P[(k+1)%P.length],borda=(j,m)=>a[j]<=0&&d[j]<=0||a[j]>=m&&d[j]>=m;if(borda(0,LARG)||borda(1,ALT))return;c.moveTo(fora(a[0],LARG),fora(a[1],ALT));c.lineTo(fora(d[0],LARG),fora(d[1],ALT))});c.stroke();c.restore();soltas(++ordem)}
   if(baloes){c.save();c.scale(.1,.1);for(const g of baloes.children)svg(c,g);c.restore()}
   if(letreiro){c.save();c.scale(.1,.1);for(const g of letreiro.children)svg(c,g);c.restore()}
   return cv}
