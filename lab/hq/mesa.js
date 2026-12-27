@@ -67,7 +67,13 @@ function telaMesa(){const bal=temLetreiro(pag)?passo==='baloes':pag.estado==='fe
 function ajeita(){const n=pag.quadros.length,era=pag.disp;if(!n){pag.formas=[];pag.camadas=[];pag.disp='';return}refaz();if(pag.formas.length)return;const l=banco(n),x=era==='s'?l.at(-1):l[0];pag.disp=x[0];pag.formas=structuredClone(x[2]);pag.camadas=[...Array(n).keys()]}
 const fotoMesa=()=>JSON.stringify([pag.quadros,pag.formas,camadasDe(pag),pag.disp]);
 function guardaMesa(j=fotoMesa()){const l=mdesfaz.get(pag.id)||[];if(l.at(-1)!==j)l.push(j);mdesfaz.set(pag.id,l.slice(-60))}
-function maisQuadros(k=1){for(let i=0;i<k&&pag.quadros.length<12;i++){const q=novoQuadro({lugar:pag.quadros.at(-1)?.lugar||null}),n=pag.quadros.length;pag.quadros.push(q);msel=q.id;if(pag.disp==='livre'){pag.camadas=[...camadasDe(pag),n];pag.formas.push([42+(n%5)*4,80+(n%5)*5,48,36])}}if(pag.disp!=='livre')ajeita()}
+// página já começada: quadro novo não mexe nos que existem. Página em branco: entra a grade da quantidade pedida
+function maisQuadros(k=1){const solta=pag.quadros.length>0&&pag.formas.length===pag.quadros.length;if(solta){pag.camadas=[...camadasDe(pag)];pag.disp='livre'}
+  for(let i=0;i<k&&pag.quadros.length<12;i++){const q=novoQuadro({lugar:pag.quadros.at(-1)?.lugar||null}),n=pag.quadros.length;if(solta){const f=lugarVago(n);pag.camadas.push(n);pag.formas.push(f)}pag.quadros.push(q);msel=q.id}
+  if(!solta)ajeita()}
+// maior espaço vazio da página (margem de 10 mm, 4 mm entre quadros); sem espaço, um quadro pequeno por cima
+function lugarVago(n){const cx=pag.formas.map(caixaDe);for(const[w,h]of[[128,92],[128,60],[62,92],[62,60],[48,36]])for(let y=10;y<=200-h;y+=2)for(let x=10;x<=138-w;x+=2)if(cx.every(c=>x>=c[0]+c[2]+3.9||x+w<=c[0]-3.9||y>=c[1]+c[3]+3.9||y+h<=c[1]-3.9))return[x,y,w,h];
+  return[42+(n%5)*4,80+(n%5)*5,48,36]}
 function tiraQuadro(i){if(pag.disp==='livre'&&pag.quadros.length>1){pag.camadas=camadasDe(pag).filter(j=>j!==i).map(j=>j>i?j-1:j);pag.formas.splice(i,1);pag.quadros.splice(i,1)}else{pag.quadros.splice(i,1);if(pag.disp==='livre')pag.disp='';ajeita()}msel='';mcorte=false}
 
 // imagens: a primeira vai no quadro apontado, as outras nos vazios; se faltar quadro, cria
@@ -130,7 +136,7 @@ function telaMontar(){
   function volta(){const l=mdesfaz.get(pag.id)||[];let j;do j=l.pop();while(l.length&&j===fotoMesa());if(!j)return;[pag.quadros,pag.formas,pag.camadas,pag.disp]=JSON.parse(j);if(ix()<0){msel='';mcorte=false}salva();fundo();lateral();tudo();bancoMostra()}
   // ---- direita: quadros e disposições ----
   function lateral(){const n=pag.quadros.length;poeEm(dAc,!n?[el('h2',{textContent:'Quantos quadros?'}),el('div',{className:'mnum'},[...Array(12)].map((_,i)=>bt(String(i+1),()=>muda(()=>{maisQuadros(i+1);msel=pag.quadros[0].id})))),el('p',{className:'nota',textContent:'Dá para pôr e tirar quadros depois. Clicar numa imagem do banco também cria um.'})]
-      :el('div',{className:'linha',style:'margin:0 0 14px'},el('button',{textContent:'+ Quadro',className:'forte',disabled:n>11,onclick:()=>muda(()=>maisQuadros())}),el('button',{textContent:'Desfazer',disabled:!(mdesfaz.get(pag.id)||[]).length,title:'Ctrl + Z',onclick:volta})));
+      :el('div',{className:'linha',style:'margin:0 0 14px'},el('button',{textContent:'+ Quadro',className:'forte',disabled:n>11,title:'Entra sem mexer nos quadros que já estão na página',onclick:()=>muda(()=>maisQuadros())}),el('button',{textContent:'Desfazer',disabled:!(mdesfaz.get(pag.id)||[]).length,title:'Ctrl + Z',onclick:volta})));
     poeEm(dDisp,n>0&&disposicao(true),el('details',{},el('summary',{textContent:'Esta página'}),rodape(),el('div',{className:'linha'},bt('+ Página especial',faz(()=>criaEspecial(depoisDe(pag)))))));
     poeEm(dFim,n>0&&bt(temLetreiro(pag)?'Pôr balões':'Travar quadros e pôr balões',()=>{pag.estado='fechada';passo='baloes';mcorte=false;bq=sel()||pag.quadros[0];bsel='';hist=[];salva();telaPagina()},'forte'));dFim.hidden=!n}
   // ---- direita: o quadro escolhido ----
