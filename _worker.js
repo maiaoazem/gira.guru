@@ -2075,7 +2075,10 @@ function hqBaloes(q, t, num) {
   for (const b of (Array.isArray(q.baloes) ? q.baloes : []).slice(0, 300)) {
     if (!b || !hqIdOk(b.id) || ids.has(b.id)) continue;
     ids.add(b.id);
-    l.push({ id: b.id, t: HQ_BALOES.includes(b.t) ? b.t : 'fala', q: hqIdOk(b.q) ? b.q : '', tx: t(b.tx, 1000), x: P(b.x), y: P(b.y), l: num(b.l, 40, 1300, 230), s: num(b.s, -100, 100, 0), w: num(b.w, 6, 160, 40), p: num(b.p, 0, 100, 85), k: [num(b.k?.[0], -2, 2, 0.5), num(b.k?.[1], -2, 2, 0)], pt: num(b.pt, 4, 48, 8.5), tip: [P(b.tip?.[0]), P(b.tip?.[1])], z: num(b.z, -1e6, 1e6, 0), f: t(b.f, 40), bl: hqIdOk(b.bl) ? b.bl : '', pai: hqIdOk(b.pai) ? b.pai : '', fixo: b.fixo === true });
+    l.push({ id: b.id, t: HQ_BALOES.includes(b.t) ? b.t : 'fala', q: hqIdOk(b.q) ? b.q : '', tx: t(b.tx, 1000), x: P(b.x), y: P(b.y), l: num(b.l, 40, 1300, 230), s: num(b.s, -100, 100, 0), w: num(b.w, 6, 160, 40), p: num(b.p, 0, 100, 85), k: [num(b.k?.[0], -2, 2, 0.5), num(b.k?.[1], -2, 2, 0)], pt: num(b.pt, 4, 48, 8.5), tip: [P(b.tip?.[0]), P(b.tip?.[1])], z: num(b.z, -1e6, 1e6, 0), f: t(b.f, 40), bl: hqIdOk(b.bl) ? b.bl : '', pai: hqIdOk(b.pai) ? b.pai : '', fixo: b.fixo === true,
+      // braço livre (com ou sem, dobras, quina, de onde sai) e letra do balão todo; só quando mudados
+      ...(['sem', 'com'].includes(b.br) ? { br: b.br } : {}), ...(Array.isArray(b.dob) ? { dob: b.dob.slice(0, 6).map(p => [num(p?.[0], -6, 6, 0.5), num(p?.[1], -6, 6, 0)]) } : {}),
+      ...(b.quina === true ? { quina: true } : {}), ...(typeof b.sai === 'number' ? { sai: num(b.sai, -180, 180, 0) } : {}), ...(b.ng === true ? { ng: true } : {}), ...(b.it === true ? { it: true } : {}) });
   }
   const por = new Map(l.map(b => [b.id, b]));
   for (const b of l) { let p = b, n = 0; while (p && p.pai && n++ < 301) p = por.get(p.pai); if (!p || n > 300) b.pai = ''; }
