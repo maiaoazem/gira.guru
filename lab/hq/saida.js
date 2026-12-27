@@ -53,5 +53,5 @@ async function pdf(paginas,{san,titulo,autoria,passo}){await lib('jspdf.umd.min.
   for(let i=0;i<paginas.length;i++){passo(i);await new Promise(r=>setTimeout(r));if(i)doc.addPage([W,H],'portrait');const cv=await paginas[i](),b=await jpeg(cv);cv.width=cv.height=0;doc.addImage(b,'JPEG',0,0,W,H,'p'+i,'NONE');
     if(san)doc.getPageInfo(i+1).pageContext.trimBox={bottomLeftX:san*K,bottomLeftY:san*K,topRightX:(W-san)*K,topRightY:(H-san)*K}}
   return doc.output('blob')}
-return{SANGRIA,sobra,quadros,especial,pdf};
+return{svg,SANGRIA,sobra,quadros,especial,pdf};
 })();

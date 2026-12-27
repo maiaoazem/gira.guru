@@ -1538,6 +1538,7 @@ async function hqSchema(db) {
     db.prepare('CREATE INDEX IF NOT EXISTS hq_imagens_quadro ON hq_imagens (quadro)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_obras (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_paginas (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_animacoes (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_versoes (id TEXT PRIMARY KEY, pagina TEXT NOT NULL, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_versoes_pagina ON hq_versoes (pagina, atualizado)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
@@ -1863,6 +1864,13 @@ async function apiHQ(request, env, url) {
         delete p.d.fora;
         if (!tudo) { p.d.travada = false; p.d.bloco = ''; p.d.trecho = []; }
         novas.push(db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(np, id, JSON.stringify(p.d), agora));
+        // a animação vai junto; o arquivo de áudio é dividido, como o das imagens
+        const an = tudo && p.d.travada && await db.prepare('SELECT dados FROM hq_animacoes WHERE id = ?').bind(p.id).first();
+        if (an) {
+          const a = JSON.parse(an.dados);
+          a.fonte = { pagina: { quadros: p.d.quadros, formas: p.d.formas, camadas: p.d.camadas, ...(p.d.destaques ? { destaques: p.d.destaques } : {}) }, im: Object.fromEntries(Object.entries(a.fonte.im).filter(([, i]) => im.has(i)).map(([q, i]) => [q, im.get(i)])) };
+          novas.push(db.prepare('INSERT INTO hq_animacoes (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(np, id, JSON.stringify(a), agora));
+        }
       }
       if (!paginas.some(p => !p.d.capa)) novas.push(db.prepare('INSERT INTO hq_paginas (id, obra, dados, atualizado) VALUES (?, ?, ?, ?)').bind(hqSorteio(12), id, JSON.stringify(hqPagina({ ordem: 1 })), agora));
       const r = await db.prepare('SELECT * FROM hq_roteiros WHERE id = ?').bind(o.id).first();
@@ -1891,6 +1899,9 @@ async function apiHQ(request, env, url) {
         const d = JSON.parse(f.dados);
         if (d.hq === id) await db.prepare('UPDATE hq_elenco SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify({ ...d, hq: '' }), agora, f.id).run();
       }
+      const sons = (await db.prepare("SELECT id, json_extract(dados, '$.audio.chave') AS k FROM hq_animacoes WHERE obra = ?").bind(id).all()).results;
+      await db.prepare('DELETE FROM hq_animacoes WHERE obra = ?').bind(id).run();
+      for (const s of sons) await hqTiraAudio(env, s.id, s.k);
       await db.batch([db.prepare('DELETE FROM hq_versoes WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE obra = ?').bind(id), db.prepare('DELETE FROM hq_roteiros WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_obras WHERE id = ?').bind(id)]);
       return slidesJson({ ok: true });
     }
@@ -1956,6 +1967,64 @@ async function apiHQ(request, env, url) {
       return slidesJson({ ok: true, pagina: { ...d, id, atualizado: agora } });
     }
 
+    if (request.method === 'GET' && rota.startsWith('animacoes/')) {
+      const id = rota.slice(10), l = hqIdOk(id) ? (await db.prepare('SELECT * FROM hq_animacoes WHERE obra = ?').bind(id).all()).results : [];
+      return slidesJson({ animacoes: l.map(hqAnimaSai) });
+    }
+
+    // cria a animação da página fechada, ou traz para ela a página como está agora (os passos quem ajusta é a tela)
+    if (request.method === 'POST' && rota === 'animacao/fonte') {
+      const c = await request.json(), p = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_paginas WHERE id = ?').bind(c.id).first(), d = p && JSON.parse(p.dados);
+      if (!p || d.especie === 'html') return slidesJson({ erro: 'página não encontrada' }, 404);
+      if (!d.travada) return slidesJson({ erro: 'feche a página antes de animar' }, 400);
+      const a = await db.prepare('SELECT * FROM hq_animacoes WHERE id = ?').bind(c.id).first(), n = { ...(a ? JSON.parse(a.dados) : hqAnimacao({})), fonte: await hqFonte(db, p) };
+      await db.prepare('INSERT INTO hq_animacoes (id, obra, dados, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado').bind(c.id, p.obra, JSON.stringify(n), agora).run();
+      return slidesJson({ ok: true, animacao: hqAnimaSai({ id: c.id, dados: JSON.stringify(n), atualizado: agora }) });
+    }
+
+    if (request.method === 'POST' && rota === 'animacao') {
+      const c = await request.json(), a = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_animacoes WHERE id = ?').bind(c.id).first(), n = a && hqAnimacao(c);
+      if (!a) return slidesJson({ erro: 'animação não encontrada' }, 404);
+      if (!n) return slidesJson({ erro: 'animação inválida' }, 400);
+      const era = JSON.parse(a.dados), d = { ...n, fonte: era.fonte, ...(era.audio ? { audio: era.audio } : {}) }, r = await hqGrava(db, 'hq_animacoes', c, d, agora, 'animacao');
+      return r.ok ? slidesJson({ ok: true, animacao: { id: c.id, atualizado: agora } }) : r;
+    }
+
+    if (request.method === 'POST' && rota === 'animacao/apagar') {
+      const { id } = await request.json(), a = hqIdOk(id) && await db.prepare('SELECT * FROM hq_animacoes WHERE id = ?').bind(id).first();
+      if (!a) return slidesJson({ erro: 'animação não encontrada' }, 404);
+      await db.prepare('DELETE FROM hq_animacoes WHERE id = ?').bind(id).run();
+      await hqTiraAudio(env, id, JSON.parse(a.dados).audio?.chave);
+      return slidesJson({ ok: true });
+    }
+
+    // áudio da página: um por animação. Sem arquivo = tirar
+    if (request.method === 'POST' && rota === 'animacao/audio') {
+      const f = await request.formData(), id = f.get('id'), arq = f.get('arquivo'), a = hqIdOk(id) && await db.prepare('SELECT * FROM hq_animacoes WHERE id = ?').bind(id).first();
+      if (!a) return slidesJson({ erro: 'animação não encontrada' }, 404);
+      const d = JSON.parse(a.dados), velho = d.audio?.chave;
+      delete d.audio;
+      if (arq && typeof arq !== 'string') {
+        if (arq.size > 25000000) return slidesJson({ erro: 'áudio acima de 25 MB' }, 413);
+        const b = new Uint8Array(await arq.arrayBuffer()), s = (i, n) => String.fromCharCode(...b.subarray(i, i + n));
+        const tipo = s(0, 3) === 'ID3' || (b[0] === 255 && (b[1] & 224) === 224 && (b[1] & 6) !== 0) ? ['mp3', 'audio/mpeg'] : s(0, 4) === 'RIFF' && s(8, 4) === 'WAVE' ? ['wav', 'audio/wav'] : s(4, 4) === 'ftyp' ? ['m4a', 'audio/mp4'] : s(0, 4) === 'OggS' ? ['ogg', 'audio/ogg'] : b[0] === 0x1a && b[1] === 0x45 ? ['webm', 'audio/webm'] : b[0] === 255 && (b[1] & 246) === 240 ? ['aac', 'audio/aac'] : null;
+        const dur = Number(f.get('dur'));
+        if (!tipo || !(dur > 0 && dur <= 600)) return slidesJson({ erro: 'use um áudio MP3, WAV, M4A, OGG ou WebM de até 10 minutos' }, 400);
+        const chave = `hq/som_${crypto.randomUUID().replace(/-/g, '')}.${tipo[0]}`;
+        await env.IMAGENS.put(chave, b, { httpMetadata: { contentType: tipo[1] } });
+        d.audio = { chave, mime: tipo[1], nome: String(f.get('nome') || 'áudio').slice(0, 120), dur: Math.round(dur * 1000) / 1000 };
+      }
+      await db.prepare('UPDATE hq_animacoes SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(d), agora, id).run();
+      if (velho) await hqTiraAudio(env, id, velho);
+      return slidesJson({ ok: true, animacao: { atualizado: agora, audio: hqAnimaSai({ id, dados: JSON.stringify(d), atualizado: agora }).audio } });
+    }
+
+    if (request.method === 'GET' && rota.startsWith('som/')) {
+      const id = rota.slice(4), a = hqIdOk(id) && await db.prepare('SELECT dados FROM hq_animacoes WHERE id = ?').bind(id).first(), s = a && JSON.parse(a.dados).audio, o = s && await env.IMAGENS.get(s.chave);
+      if (!o) return slidesJson({ erro: 'não encontrado' }, 404);
+      return new Response(o.body, { headers: { 'content-type': s.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+    }
+
     if (request.method === 'GET' && rota.startsWith('versoes/')) {
       const id = rota.slice(8);
       if (!hqIdOk(id)) return slidesJson({ erro: 'página inválida' }, 400);
@@ -1993,7 +2062,9 @@ async function apiHQ(request, env, url) {
       if (miolo.length < 2 && miolo.some(x => x.id === id)) return slidesJson({ erro: 'a HQ precisa de pelo menos uma página' }, 400);
       const dp = JSON.parse(p.dados);
       for (const q of [...dp.quadros.map(x => x.id), ...(dp.destaques || []).map(x => x.id), ...Object.keys(dp.fora || {}), ...(await hqNasVersoes(db, id)).quadros]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
-      await db.batch([db.prepare('DELETE FROM hq_versoes WHERE pagina = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id)]);
+      const som = await db.prepare("SELECT json_extract(dados, '$.audio.chave') AS k FROM hq_animacoes WHERE id = ?").bind(id).first();
+      if (som) await hqTiraAudio(env, id, som.k);
+      await db.batch([db.prepare('DELETE FROM hq_animacoes WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_versoes WHERE pagina = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id)]);
       return slidesJson({ ok: true });
     }
 
@@ -2147,6 +2218,33 @@ async function hqTravado(db, quadro) {
 // 'travada' (quadros travados ou destravados), 'fechada' (página fechada), 'auto' (a cada 10 min de edição), 'antes' (de retomar outra), 'outra' (de outra aba)
 const HQ_AUTO = 15, HQ_TRAVADAS = 40, HQ_ESPERA = 6e5;
 const hqConteudo = v => JSON.stringify([v.pagina.quadros, v.pagina.formas, v.pagina.camadas, v.pagina.destaques || [], v.pagina.arte || 0, v.pagina.html || '', v.pagina.nome || '', v.im]);
+// ---- animações: uma por página (id = id da página). fonte = cópia da página fechada + imagem de cada quadro ----
+async function hqFonte(db, linha) {
+  const p = JSON.parse(linha.dados), pre = `q-${linha.obra}-${linha.id}-`, l = await hqImagensDe(db, pre), im = {};
+  for (const q of p.quadros) if (l[pre + q.id]) im[q.id] = l[pre + q.id][0].id;
+  return { pagina: { quadros: p.quadros, formas: p.formas, camadas: p.camadas, ...(p.destaques ? { destaques: p.destaques } : {}) }, im };
+}
+// só campos conhecidos, números dentro do limite
+function hqAnimacao(c) {
+  const num = (v, a, z, p) => typeof v === 'number' && isFinite(v) ? Math.min(z, Math.max(a, v)) : p, pal = v => typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) ? v : '';
+  const ef = e => ({ e: pal(e?.e), ...(typeof e?.t === 'number' ? { t: num(e.t, 0, 10, 0.5) } : {}), ...(typeof e?.f === 'number' ? { f: num(e.f, 0, 3, 1) } : {}), ...(pal(e?.d) ? { d: pal(e.d) } : {}) });
+  const ids = (l, n) => (Array.isArray(l) ? l : []).filter(hqIdOk).slice(0, n), pos = v => ({ x: num(v?.x, -2, 2, 0), y: num(v?.y, -2, 2, 0), z: num(v?.z, 0.2, 4, 1) });
+  const vistos = new Set(), passos = [];
+  for (const p of (Array.isArray(c.passos) ? c.passos : []).slice(0, 80)) {
+    if (!p || !hqIdOk(p.id) || vistos.has(p.id)) return null;
+    vistos.add(p.id);
+    passos.push({ id: p.id, qs: ids(p.qs, 12), bs: ids(p.bs, 300), ds: ids(p.ds, 12), on: p.on !== false, ...(typeof p.dur === 'number' ? { dur: num(p.dur, 0.2, 120, 2) } : {}), ...(typeof p.ini === 'number' ? { ini: num(p.ini, 0, 3600, 0) } : {}), ...(Array.isArray(p.bt) ? { bt: p.bt.slice(0, 300).map(x => num(x, 0, 3600, 0)) } : {}),
+      ...Object.fromEntries(['ent', 'mov', 'sai', 'bal', 'tra'].filter(k => p[k]).map(k => [k, ef(p[k])])), ...(p.h ? { h: pos(p.h) } : {}), ...(p.v ? { v: pos(p.v) } : {}) });
+  }
+  return { montagem: pal(c.montagem), chao: pal(c.chao), fundo: hqIdOk(c.fundo) ? c.fundo : '', tempo: { modo: ['auto', 'fixo', 'audio'].includes(c.tempo?.modo) ? c.tempo.modo : 'auto', total: num(c.tempo?.total, 1, 600, 15) }, ...Object.fromEntries(['fun', 'ent', 'mov', 'sai', 'bal', 'tra'].map(k => [k, ef(c[k])])), letra: num(c.letra, 0.5, 3, 1), balaoSo: c.balaoSo === true, solta: c.solta === true, clima: pal(c.clima), passos };
+}
+async function hqTiraAudio(env, id, chave) {
+  if (!chave) return;
+  const uso = await env.DB.prepare("SELECT id FROM hq_animacoes WHERE id != ? AND json_extract(dados, '$.audio.chave') = ? LIMIT 1").bind(id, chave).first();
+  if (!uso) await env.IMAGENS.delete(chave);
+}
+const hqAnimaSai = x => { const d = JSON.parse(x.dados); return { ...d, id: x.id, atualizado: x.atualizado, audio: d.audio ? { nome: d.audio.nome, dur: d.audio.dur, id: d.audio.chave.split('/').pop() } : null }; };
+
 async function hqVersao(db, linha, motivo) {
   const p = JSON.parse(linha.dados);
   if (!p.quadros.length && !(p.html || '').trim()) return '';
@@ -2178,7 +2276,8 @@ async function hqPaginaDe(db, quadro) {
 // o que as versões guardadas ainda usam: quadros, destaques e imagens
 async function hqNasVersoes(db, pagina) {
   const quadros = new Set(), imagens = new Set();
-  for (const x of (await db.prepare('SELECT dados FROM hq_versoes WHERE pagina = ?').bind(pagina).all()).results) {
+  const anima = await db.prepare("SELECT json_extract(dados, '$.fonte') AS dados FROM hq_animacoes WHERE id = ?").bind(pagina).first();
+  for (const x of [...(await db.prepare('SELECT dados FROM hq_versoes WHERE pagina = ?').bind(pagina).all()).results, ...(anima ? [anima] : [])]) {
     const v = JSON.parse(x.dados);
     for (const q of v.pagina.quadros) quadros.add(q.id);
     for (const d of v.pagina.destaques || []) { quadros.add(d.id); imagens.add(d.im); if (d.o) imagens.add(d.o); }
