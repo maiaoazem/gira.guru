@@ -49,8 +49,8 @@ async function especial(html,{esc,san}){if(!html.trim()){const v=document.create
   }finally{f.remove()}}
 const jpeg=cv=>new Promise((ok,erro)=>cv.toBlob(async b=>b?ok(new Uint8Array(await b.arrayBuffer())):erro(new Error('Faltou memória para montar esta página.')),'image/jpeg',.93));
 // paginas = funções que devolvem o canvas de cada página, uma por vez, para não encher a memória
-async function pdf(paginas,{san,titulo,autoria,passo}){await lib('jspdf.umd.min.js');const W=LARG+2*san,H=ALT+2*san,K=72/25.4,doc=new window.jspdf.jsPDF({unit:'mm',format:[W,H],orientation:'portrait'});doc.setProperties({title:titulo,author:autoria||'',creator:'Criador de HQ · gira.guru'});
-  for(let i=0;i<paginas.length;i++){passo(i);await new Promise(r=>setTimeout(r));if(i)doc.addPage([W,H],'portrait');const cv=await paginas[i](),b=await jpeg(cv);cv.width=cv.height=0;doc.addImage(b,'JPEG',0,0,W,H,'p'+i,'NONE');
+async function pdf(paginas,{san,titulo,autoria,passo,guarda}){await lib('jspdf.umd.min.js');const W=LARG+2*san,H=ALT+2*san,K=72/25.4,doc=new window.jspdf.jsPDF({unit:'mm',format:[W,H],orientation:'portrait'});doc.setProperties({title:titulo,author:autoria||'',creator:'Criador de HQ · gira.guru'});
+  for(let i=0;i<paginas.length;i++){passo(i);await new Promise(r=>setTimeout(r));if(i)doc.addPage([W,H],'portrait');const cv=await paginas[i](),b=await jpeg(cv);if(guarda)await guarda(i,cv,b.slice());cv.width=cv.height=0;doc.addImage(b,'JPEG',0,0,W,H,'p'+i,'NONE');
     if(san)doc.getPageInfo(i+1).pageContext.trimBox={bottomLeftX:san*K,bottomLeftY:san*K,topRightX:(W-san)*K,topRightY:(H-san)*K}}
   return doc.output('blob')}
 return{svg,SANGRIA,sobra,quadros,especial,pdf};

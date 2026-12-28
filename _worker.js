@@ -1438,6 +1438,10 @@ async function osDocs(request, env, rota) {
 // Criador de HQ (/lab/hq/): gera e guarda as imagens dos quadros, com seletor de modelos.
 // Tudo pede a chave de edição. A única exceção é ref/<senha>: o provedor de imagem precisa baixar a referência,
 // então ela ganha um endereço sorteado que só existe durante a geração.
+//   GET  /api/hq/livros           -> ABERTA: as HQs para leitura (com a chave, também as versões guardadas)
+//   GET  /api/hq/livro/<hq>/<versão>/<n>.jpg | m<n>.jpg | hq.pdf -> ABERTA só para a versão que está para leitura
+//   POST /api/hq/livro/comecar | arquivo | pronto | publicar | voltar | retirar | apagar
+//   GET  /api/hq/notas[/<hq>] · POST nota | nota/apagar | marca -> revisão e páginas amadas ou marcadas
 //   GET  /api/hq/ping             -> confere a chave
 //   GET  /api/hq/modelos          -> modelos do seletor e seus limites
 //   POST /api/hq/ingles {textos}  -> os mesmos textos em inglês, para o prompt
@@ -1541,6 +1545,8 @@ async function hqSchema(db) {
     db.prepare('CREATE TABLE IF NOT EXISTS hq_animacoes (id TEXT PRIMARY KEY, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_versoes (id TEXT PRIMARY KEY, pagina TEXT NOT NULL, obra TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_versoes_pagina ON hq_versoes (pagina, atualizado)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_livros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS hq_notas (id TEXT PRIMARY KEY, obra TEXT NOT NULL, pagina TEXT NOT NULL, tipo TEXT NOT NULL, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_roteiros (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS hq_disposicoes (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS hq_paginas_obra ON hq_paginas (obra)'),
@@ -1605,12 +1611,140 @@ async function apiHQ(request, env, url) {
       return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
     }
 
+    // ---- biblioteca: aberta, só com as HQs que a dona pôs para leitura. Com a chave, vem também o que ainda não está ----
+    if (request.method === 'GET' && rota === 'livros') {
+      await hqSchema(db);
+      const dona = await slidesChaveOk(request, env);
+      const l = (await db.prepare('SELECT * FROM hq_livros ORDER BY atualizado DESC').all()).results.map(x => [x, JSON.parse(x.dados)]).filter(([, d]) => d.ar || dona && (d.nova || (d.antes || []).length));
+      return slidesJson({ dona, livros: l.map(([x, d]) => ({ id: x.id, ar: d.ar || null, ...(dona ? { nova: d.nova || null, antes: d.antes || [] } : {}) })) });
+    }
+    // livro/<hq>/<versão>/<n>.jpg · m<n>.jpg (pequena) · hq.pdf
+    if (request.method === 'GET' && rota.startsWith('livro/')) {
+      const m = /^livro\/([a-z0-9]{4,20})\/([a-z0-9]{4,20})\/(m?\d{1,3}\.jpg|hq\.pdf)$/.exec(rota);
+      if (!m) return slidesJson({ erro: 'não encontrado' }, 404);
+      await hqSchema(db);
+      const r = await db.prepare('SELECT dados FROM hq_livros WHERE id = ?').bind(m[1]).first(), d = r && JSON.parse(r.dados), aberto = !!d && !!d.ar && d.ar.v === m[2];
+      if (!d || !aberto && !(await slidesChaveOk(request, env))) return slidesJson({ erro: 'não encontrado' }, 404);
+      const o = await env.IMAGENS.get(`hq/livro/${m[1]}/${m[2]}/${m[3]}`), pdf = m[3] === 'hq.pdf';
+      if (!o) return slidesJson({ erro: 'não encontrado' }, 404);
+      const v = [d.ar, d.nova, ...(d.antes || [])].find(x => x && x.v === m[2]), nome = ((v ? v.titulo + (v.edicao ? ' ' + v.edicao : '') : 'hq').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'hq') + '.pdf';
+      return new Response(o.body, { headers: { 'content-type': pdf ? 'application/pdf' : 'image/jpeg', 'cache-control': aberto ? 'private, max-age=86400' : 'private, no-store', 'x-content-type-options': 'nosniff', ...(pdf ? { 'content-disposition': `inline; filename="${nome}"` } : {}) } });
+    }
+
     // ---- daqui em diante, só com a chave ----
     if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
     if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
     await hqSchema(db);
     const agora = new Date().toISOString();
     const publica = r => ({ ...JSON.parse(r.dados), id: r.id, quadro: r.quadro, estado: r.estado });
+
+    // ---- biblioteca: guardar uma versão, pôr para leitura, sobrescrever, tirar ----
+    if (request.method === 'POST' && /^livro\/(comecar|arquivo|pronto|publicar|voltar|retirar|apagar)$/.test(rota)) {
+      const acao = rota.slice(6), f = acao === 'arquivo' ? await request.formData() : null, c = f ? { id: f.get('id'), v: f.get('v') } : await request.json();
+      const o = hqIdOk(c.id) && await db.prepare('SELECT * FROM hq_obras WHERE id = ?').bind(c.id).first();
+      if (!o) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      const r = await db.prepare('SELECT dados FROM hq_livros WHERE id = ?').bind(c.id).first(), d = r ? JSON.parse(r.dados) : { antes: [] }, sobra = [];
+      d.antes ||= [];
+      const grava = async (extra = {}) => {
+        await db.prepare('INSERT INTO hq_livros (id, dados, atualizado) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado').bind(c.id, JSON.stringify(d), agora).run();
+        for (const v of sobra) if (v) await hqLimpaLivro(env, c.id, v.v);
+        return slidesJson({ ok: true, livro: { id: c.id, ar: d.ar || null, nova: d.nova || null, antes: d.antes }, ...extra });
+      };
+      const guarda = v => { if (!v) return; d.antes.unshift(v); sobra.push(...d.antes.splice(2)); };
+      if (acao === 'comecar') {
+        const t = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', w = JSON.parse(o.dados);
+        const pg = (Array.isArray(c.paginas) ? c.paginas : []).map(p => ({ p: hqIdOk(p && p.p) ? p.p : '', nm: t(p && p.nm, 80), tx: t(p && p.tx, 800), ...(p && p.c ? { c: 1 } : {}) }));
+        if (!pg.length || pg.length > 300) return slidesJson({ erro: 'a biblioteca aceita de 1 a 300 páginas' }, 400);
+        sobra.push(d.subindo);
+        d.subindo = { v: hqSorteio(12), titulo: w.titulo, edicao: w.edicao || '', subtitulo: w.subtitulo || '', autoria: w.autoria || '', cor: /^#[0-9a-f]{6}$/.test(c.cor) ? c.cor : '', paginas: pg, criada: agora };
+        return grava({ v: d.subindo.v });
+      }
+      if (acao === 'arquivo') {
+        const a = f.get('arquivo'), mi = f.get('mini'), n = String(f.get('n') || ''), s = d.subindo;
+        if (!s || s.v !== c.v || !a || typeof a === 'string') return slidesJson({ erro: 'envio inválido. Tente salvar de novo.' }, 400);
+        const b = new Uint8Array(await a.arrayBuffer()), pasta = `hq/livro/${c.id}/${s.v}/`;
+        if (n === 'pdf') {
+          if (b.length > 95e6) return slidesJson({ erro: 'PDF acima de 95 MB' }, 413);
+          if (String.fromCharCode(...b.subarray(0, 5)) !== '%PDF-') return slidesJson({ erro: 'PDF inválido' }, 400);
+          await env.IMAGENS.put(pasta + 'hq.pdf', b, { httpMetadata: { contentType: 'application/pdf' } });
+          return slidesJson({ ok: true });
+        }
+        const m = mi && typeof mi !== 'string' && new Uint8Array(await mi.arrayBuffer());
+        if (!/^\d{1,3}$/.test(n) || +n >= s.paginas.length || b.length > 15e6 || snMimeImagem(b) !== 'image/jpeg' || !m || m.length > 1e6 || snMimeImagem(m) !== 'image/jpeg') return slidesJson({ erro: 'página inválida' }, 400);
+        await env.IMAGENS.put(pasta + +n + '.jpg', b, { httpMetadata: { contentType: 'image/jpeg' } });
+        await env.IMAGENS.put(pasta + 'm' + +n + '.jpg', m, { httpMetadata: { contentType: 'image/jpeg' } });
+        return slidesJson({ ok: true });
+      }
+      if (acao === 'pronto') {
+        const s = d.subindo;
+        if (!s || s.v !== c.v) return slidesJson({ erro: 'envio inválido. Tente salvar de novo.' }, 400);
+        const tem = await hqArquivosLivro(env, c.id, s.v), pdf = tem.get('hq.pdf');
+        if (!pdf || s.paginas.some((_, i) => !tem.has(i + '.jpg') || !tem.has('m' + i + '.jpg'))) return slidesJson({ erro: 'faltou enviar uma parte. Tente salvar de novo.' }, 400);
+        sobra.push(d.nova);
+        d.nova = { ...s, pdf };
+        delete d.subindo;
+        return grava();
+      }
+      if (acao === 'publicar') {
+        if (!d.nova || d.nova.v !== c.v) return slidesJson({ erro: 'esta versão não está mais aqui. Recarregue a página.' }, 409);
+        guarda(d.ar);
+        d.ar = { ...d.nova, desde: agora };
+        delete d.nova;
+        return grava();
+      }
+      if (acao === 'voltar') {
+        const i = d.antes.findIndex(x => x.v === c.v);
+        if (i < 0) return slidesJson({ erro: 'esta versão não está mais aqui. Recarregue a página.' }, 409);
+        const [v] = d.antes.splice(i, 1);
+        guarda(d.ar);
+        d.ar = { ...v, desde: agora };
+        return grava();
+      }
+      if (acao === 'retirar') {
+        if (d.ar) { guarda(d.ar); delete d.ar; }
+        return grava();
+      }
+      // apagar: só o que não está para leitura
+      if (d.nova && d.nova.v === c.v) { sobra.push(d.nova); delete d.nova; }
+      else { const i = d.antes.findIndex(x => x.v === c.v); if (i < 0) return slidesJson({ erro: 'só dá para apagar uma versão que não está para leitura' }, 400); sobra.push(...d.antes.splice(i, 1)); }
+      return grava();
+    }
+
+    // ---- notas de revisão e páginas amadas ou marcadas, sempre ligadas à página do criador ----
+    if (request.method === 'GET' && (rota === 'notas' || rota.startsWith('notas/'))) {
+      const id = rota.slice(6);
+      if (id && !hqIdOk(id)) return slidesJson({ erro: 'HQ inválida' }, 400);
+      const l = (await (id ? db.prepare('SELECT * FROM hq_notas WHERE obra = ? ORDER BY atualizado').bind(id) : db.prepare('SELECT * FROM hq_notas ORDER BY atualizado')).all()).results;
+      return slidesJson({ notas: l.map(x => ({ ...JSON.parse(x.dados), id: x.id, obra: x.obra, pagina: x.pagina, tipo: x.tipo, atualizado: x.atualizado })) });
+    }
+    if (request.method === 'POST' && (rota === 'nota' || rota === 'marca')) {
+      const c = await request.json(), era = rota === 'nota' && c.id && slidesIdOk(c.id) && await db.prepare("SELECT * FROM hq_notas WHERE id = ? AND tipo = 'nota'").bind(c.id).first();
+      const tx = typeof c.tx === 'string' ? c.tx.trim().slice(0, 1500) : null, pc = n => typeof n === 'number' && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null;
+      if (rota === 'nota' && c.id) {
+        if (!era) return slidesJson({ erro: 'nota não encontrada' }, 404);
+        const d = { ...JSON.parse(era.dados), ...(tx ? { tx } : {}), ...(typeof c.feita === 'boolean' ? { feita: c.feita } : {}) };
+        await db.prepare('UPDATE hq_notas SET dados = ?, atualizado = ? WHERE id = ?').bind(JSON.stringify(d), agora, c.id).run();
+        return slidesJson({ ok: true, nota: { ...d, id: era.id, obra: era.obra, pagina: era.pagina, tipo: 'nota', atualizado: agora } });
+      }
+      if (!hqIdOk(c.pagina) || !hqIdOk(c.obra) || !(await db.prepare('SELECT id FROM hq_paginas WHERE id = ? AND obra = ?').bind(c.pagina, c.obra).first())) return slidesJson({ erro: 'esta página não existe mais no criador' }, 404);
+      if (rota === 'marca') {
+        if (c.tipo !== 'am' && c.tipo !== 'mk') return slidesJson({ erro: 'marca inválida' }, 400);
+        const id = c.tipo + '-' + c.pagina;
+        if (c.sim) await db.prepare('INSERT INTO hq_notas (id, obra, pagina, tipo, dados, atualizado) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(id, c.obra, c.pagina, c.tipo, '{}', agora).run();
+        else await db.prepare('DELETE FROM hq_notas WHERE id = ?').bind(id).run();
+        return slidesJson({ ok: true });
+      }
+      if (!tx) return slidesJson({ erro: 'escreva a nota' }, 400);
+      const id = 'n' + hqSorteio(12), x = pc(c.x), y = pc(c.y), d = { tx, ...(x != null && y != null ? { x, y } : {}), feita: false, criada: agora };
+      await db.prepare("INSERT INTO hq_notas (id, obra, pagina, tipo, dados, atualizado) VALUES (?, ?, ?, 'nota', ?, ?)").bind(id, c.obra, c.pagina, JSON.stringify(d), agora).run();
+      return slidesJson({ ok: true, nota: { ...d, id, obra: c.obra, pagina: c.pagina, tipo: 'nota', atualizado: agora } });
+    }
+    if (request.method === 'POST' && rota === 'nota/apagar') {
+      const { id } = await request.json();
+      if (!slidesIdOk(id)) return slidesJson({ erro: 'nota inválida' }, 400);
+      await db.prepare("DELETE FROM hq_notas WHERE id = ? AND tipo = 'nota'").bind(id).run();
+      return slidesJson({ ok: true });
+    }
 
     if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true, ia: !!env.AI });
 
@@ -1892,6 +2026,10 @@ async function apiHQ(request, env, url) {
     if (request.method === 'POST' && rota === 'obra/apagar') {
       const { id } = await request.json();
       if (!hqIdOk(id) || !(await db.prepare('SELECT id FROM hq_obras WHERE id = ?').bind(id).first())) return slidesJson({ erro: 'HQ não encontrada' }, 404);
+      const lv = await db.prepare('SELECT dados FROM hq_livros WHERE id = ?').bind(id).first(), dl = lv && JSON.parse(lv.dados);
+      if (dl && dl.ar) return slidesJson({ erro: 'Esta HQ está para leitura na biblioteca. Tire da leitura antes de apagar.' }, 409);
+      if (dl) { await db.prepare('DELETE FROM hq_livros WHERE id = ?').bind(id).run(); for (const v of [dl.nova, dl.subindo, ...(dl.antes || [])]) if (v) await hqLimpaLivro(env, id, v.v); }
+      await db.prepare('DELETE FROM hq_notas WHERE obra = ?').bind(id).run();
       const guardadas = (await db.prepare("SELECT DISTINCT quadro FROM hq_imagens WHERE substr(quadro, 1, ?) = ? AND estado = 'guardada'").bind(`q-${id}-`.length, `q-${id}-`).all()).results.map(x => x.quadro);
       for (const q of [...Object.keys(await hqImagensDe(db, `q-${id}-`)), ...guardadas, `b-${id}`]) await hqLimpaQuadro(env, q);
       // as fichas não se perdem: as que eram só desta HQ passam a valer para todas
@@ -2064,7 +2202,7 @@ async function apiHQ(request, env, url) {
       for (const q of [...dp.quadros.map(x => x.id), ...(dp.destaques || []).map(x => x.id), ...Object.keys(dp.fora || {}), ...(await hqNasVersoes(db, id)).quadros]) await hqLimpaQuadro(env, `q-${p.obra}-${id}-${q}`);
       const som = await db.prepare("SELECT json_extract(dados, '$.audio.chave') AS k FROM hq_animacoes WHERE id = ?").bind(id).first();
       if (som) await hqTiraAudio(env, id, som.k);
-      await db.batch([db.prepare('DELETE FROM hq_animacoes WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_versoes WHERE pagina = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id)]);
+      await db.batch([db.prepare('DELETE FROM hq_notas WHERE pagina = ?').bind(id), db.prepare('DELETE FROM hq_animacoes WHERE id = ?').bind(id), db.prepare('DELETE FROM hq_versoes WHERE pagina = ?').bind(id), db.prepare('DELETE FROM hq_paginas WHERE id = ?').bind(id)]);
       return slidesJson({ ok: true });
     }
 
@@ -2179,6 +2317,17 @@ async function hqSoltaArquivos(env, d) {
   }
 }
 
+// arquivos de uma versão na biblioteca: nome -> tamanho
+async function hqArquivosLivro(env, id, v) {
+  const pre = `hq/livro/${id}/${v}/`, tem = new Map();
+  let cursor;
+  do { const l = await env.IMAGENS.list({ prefix: pre, cursor }); l.objects.forEach(o => tem.set(o.key.slice(pre.length), o.size)); cursor = l.truncated ? l.cursor : null; } while (cursor);
+  return tem;
+}
+async function hqLimpaLivro(env, id, v) {
+  const l = [...(await hqArquivosLivro(env, id, v)).keys()].map(k => `hq/livro/${id}/${v}/${k}`);
+  for (let i = 0; i < l.length; i += 900) await env.IMAGENS.delete(l.slice(i, i + 900));
+}
 const hqLinha = x => ({ ...JSON.parse(x.dados), id: x.id, atualizado: x.atualizado });
 
 // imagens prontas por quadro, a escolhida primeiro; o prefixo só vem de ids já conferidos
