@@ -2236,7 +2236,9 @@ function hqAnimacao(c) {
     passos.push({ id: p.id, qs: ids(p.qs, 12), bs: ids(p.bs, 300), ds: ids(p.ds, 12), on: p.on !== false, ...(typeof p.dur === 'number' ? { dur: num(p.dur, 0.2, 120, 2) } : {}), ...(typeof p.ini === 'number' ? { ini: num(p.ini, 0, 3600, 0) } : {}), ...(Array.isArray(p.bt) ? { bt: p.bt.slice(0, 300).map(x => num(x, 0, 3600, 0)) } : {}),
       ...Object.fromEntries(['ent', 'mov', 'sai', 'bal', 'tra'].filter(k => p[k]).map(k => [k, ef(p[k])])), ...(p.h ? { h: pos(p.h) } : {}), ...(p.v ? { v: pos(p.v) } : {}) });
   }
-  return { montagem: pal(c.montagem), chao: pal(c.chao), fundo: hqIdOk(c.fundo) ? c.fundo : '', tempo: { modo: ['auto', 'fixo', 'audio'].includes(c.tempo?.modo) ? c.tempo.modo : 'auto', total: num(c.tempo?.total, 1, 600, 15) }, ...Object.fromEntries(['fun', 'ent', 'mov', 'sai', 'bal', 'tra'].map(k => [k, ef(c[k])])), letra: num(c.letra, 0.5, 3, 1), balaoSo: c.balaoSo === true, solta: c.solta === true, clima: pal(c.clima), passos };
+  return { montagem: pal(c.montagem), chao: pal(c.chao), fundo: hqIdOk(c.fundo) ? c.fundo : '', tempo: { modo: ['auto', 'fixo', 'audio'].includes(c.tempo?.modo) ? c.tempo.modo : 'auto', total: num(c.tempo?.total, 1, 600, 15) }, ...Object.fromEntries(['fun', 'ent', 'mov', 'sai', 'bal', 'tra'].map(k => [k, ef(c[k])])), letra: num(c.letra, 0.5, 3, 1), balaoSo: c.balaoSo === true, solta: c.solta === true, clima: pal(c.clima), passos,
+    // lugar dos balões arrastados na prévia, por formato, em fração da tela
+    pos: Object.fromEntries(Object.entries(c.pos && typeof c.pos === 'object' ? c.pos : {}).filter(([k, v]) => hqIdOk(k) && v).slice(0, 300).map(([k, v]) => [k, Object.fromEntries(['h', 'v'].filter(f => Array.isArray(v[f])).map(f => [f, [num(v[f][0], -2, 2, 0), num(v[f][1], -2, 2, 0)]]))])) };
 }
 async function hqTiraAudio(env, id, chave) {
   if (!chave) return;
