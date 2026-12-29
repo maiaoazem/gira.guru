@@ -661,7 +661,13 @@ function mount(host) {
      corredor, +2 se são de corredores diferentes. Das 10 tags mais fortes, uma começa; cada passo
      escolhe, ao acaso entre as 5 mais fortes possíveis, uma conexão sempre mais fraca que a anterior,
      até 5 camadas. O nome (#7542) são as forças das linhas, de 1 a 9. */
-  let pairScore = null, top10 = [], maxPair = 1, trail = null, trailPlayed = false;
+  let pairScore = null, top10 = [], maxPair = 1;
+  // duas trilhas: a da estante (sorteada entre as 10 tags mais fortes) e a do livro aberto (começa na tag
+  // mais própria do livro: a que menos livros têm, mas que liga a pelo menos outro livro)
+  const TRILHAS = {
+    home: { box: "trilha", fig: "trilha-figura", view: "shelf", t: null, played: false },
+    book: { box: "trilha-livro", fig: "trilha-livro-figura", view: "detail", t: null, played: false },
+  };
   function buildTrailGraph() {
     const tags = allTags(), byTag = new Map(tags.map(t => [t, books.filter(b => b.tags.includes(t))]));
     pairScore = new Map(); const power = new Map(tags.map(t => [t, 0]));
@@ -672,22 +678,28 @@ function mount(host) {
     }
     top10 = tags.sort((a, b) => power.get(b) - power.get(a)).slice(0, 10);
   }
-  function newTrail() {
+  function makeTrail(start) {
     if (!pairScore) buildTrailGraph();
     const tags = allTags();
     for (let tries = 0; tries < 30; tries++) {
-      const path = [top10[Math.floor(Math.random() * top10.length)]], lines = []; let prev = Infinity;
+      const path = [start || top10[Math.floor(Math.random() * top10.length)]], lines = []; let prev = Infinity;
       while (path.length < 5) {
         const cur = path[path.length - 1];
         const cand = tags.filter(t => !path.includes(t)).map(t => [t, pairScore.get(cur + "|" + t)]).filter(([, v]) => v > 0 && v < prev).sort((a, b) => b[1] - a[1]).slice(0, 5);
         if (!cand.length) break;
         const [t, v] = cand[Math.floor(Math.random() * cand.length)]; path.push(t); lines.push(v); prev = v;
       }
-      if (path.length >= 3 || tries === 29) { trailPlayed = false; trail = { path, lines, name: "#" + lines.map(v => Math.max(1, Math.ceil(9 * v / maxPair))).join("") }; return; }
+      if (path.length >= 3 || tries === 29) return { path, lines, name: "#" + lines.map(v => Math.max(1, Math.ceil(9 * v / maxPair))).join("") };
     }
   }
-  function drawTrail() {
-    const box = $("trilha"); if (!trail) return;
+  function newTrail(k = "home", start) { const T = TRILHAS[k]; T.t = makeTrail(start); T.played = false; }
+  function bookStartTag(b) {
+    const n = t => books.filter(x => x.tags.includes(t)).length;
+    const ok = b.tags.filter(t => n(t) >= 2);
+    return (ok.length ? ok : b.tags).slice().sort((x, y) => n(x) - n(y))[0];
+  }
+  function drawTrail(k = "home") {
+    const TR = TRILHAS[k], trail = TR.t, box = $(TR.box); if (!trail || !box) return;
     const vertical = innerWidth <= 650, W = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2, n = trail.path.length;
     const Rmax = vertical ? W / 2 - 4 : Math.min(clamp(W * .25, 200, 340), (W - 100) / 2);
     const radii = trail.path.map((_, i) => Rmax * (.24 + .76 * (n > 1 ? i / (n - 1) : 1)));
@@ -714,15 +726,17 @@ function mount(host) {
       // no computador os nomes alternam acima e abaixo da seta, para caberem; no celular ficam sobre ela
       const pos = vertical ? "vertical" : i % 2 ? "abaixo" : "acima", top = vertical ? y : i % 2 ? y + 12 : y - 12;
       return `<button class="trilha-tag ${pos} tg" data-trail-tag="${esc(t)}" style="--t:${T(i)};left:${x}px;top:${top}px;max-width:${Math.max(110, band * (vertical ? 3.2 : 1.9))}px"><span class="mono">0${i + 1}</span>${esc(t)}</button>`; }).join("");
-    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new>${ICON.again} Another connection</button></div><div class="trilha-figura${trailPlayed ? " pronta" : ""}" id="trilha-figura">${svg}${labels}</div>`;
-    if (!trailPlayed) playTrailIfVisible();
+    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new="${k}">${ICON.again} Another connection</button></div><div class="trilha-figura${TR.played ? " pronta" : ""}" id="${TR.fig}">${svg}${labels}</div>`;
+    if (!TR.played) playTrailIfVisible();
   }
   // toca a animação só quando a trilha entra na tela (uma vez por trilha sorteada)
   function playTrailIfVisible() {
-    const f = $("trilha-figura"); if (!f || trailPlayed) return;
-    const r = f.getBoundingClientRect();
-    const seen = (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, innerHeight));
-    if (seen > .45 && currentView === "shelf") { trailPlayed = true; f.classList.add("ativa"); }
+    for (const TR of Object.values(TRILHAS)) {
+      const f = $(TR.fig); if (!f || TR.played || currentView !== TR.view) continue;
+      const r = f.getBoundingClientRect();
+      const seen = (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, innerHeight));
+      if (seen > .45) { TR.played = true; f.classList.add("ativa"); }
+    }
   }
   const trailIO = new IntersectionObserver(() => playTrailIfVisible(), { threshold: [0, .2, .4, .5, .6, .8, 1] });
   /* ---------- oráculo: um livro por dia, como carta de tarô ----------
@@ -945,8 +959,10 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
 <div><div class="section-label"><span class="versal">03 / Tags</span></div><div class="marquee" tabindex="0" aria-label="Book tags; drag to browse"><div class="marquee-track"></div></div></div>
 <div class="facts">${facts.map(([k, v]) => `<div class="fact"><span class="versal">${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
 <div class="leitura" id="leitura" hidden></div>
-</div></div>`;
+</div></div>
+<div class="trilha trilha-livro" id="trilha-livro" aria-label="Connections from this book's tags"></div>`;
     show("detail", scroll); initMarquee($("detail-view").querySelector(".marquee"), b.tags); drawLeitura(b);
+    if (b.tags.length) { newTrail("book", bookStartTag(b)); drawTrail("book"); trailIO.observe($("trilha-livro")); }
     updateHash(encodeURIComponent(b.id)); announce(`${b.title}, ${b.author}`);
   }
   function initMarquee(el, tags) {
@@ -1119,7 +1135,7 @@ ${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input t
     else if (d.searchTag) { const t = d.searchTag; search.tags.has(t) ? search.tags.delete(t) : search.tags.add(t); refreshSearch(); $("tag-options").scrollTo({ left: 0 }); }
     else if (el.hasAttribute("data-clear")) { search.q = ""; search.tags.clear(); search.pick = false; $("q").value = ""; refreshSearch(); }
     else if (d.trailTag) openSearch({ tag: d.trailTag });
-    else if (el.hasAttribute("data-trail-new")) { newTrail(); drawTrail(); }
+    else if (el.hasAttribute("data-trail-new")) { const k = el.dataset.trailNew || "home"; newTrail(k, k === "book" && currentBook ? bookStartTag(currentBook) : undefined); drawTrail(k); }
     else if (el.hasAttribute("data-open-oracle")) openOracle();
     else if (d.wtag !== undefined && d.wheel) pickTag(d.wheel, d.wtag);
     else if (d.card !== undefined) pickCard(Number(d.card));
@@ -1150,6 +1166,7 @@ ${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input t
   const onHash = () => { if (books.length) readHash(); };
   const ro = new ResizeObserver(() => {
     if (currentView === "shelf" && books.length && Math.abs(scroller.clientWidth - lastWidth) > 25) { makeShelf(false); drawTrail(); }
+    if (currentView === "detail" && TRILHAS.book.t) drawTrail("book");
     if (currentView === "oracle" && $("oraculo")) { const c = $("oraculo").className; $("roda-a").className = "roda-tags " + wheelGeo("a").cls; $("roda-b").className = "roda-tags " + wheelGeo("b").cls; placeWheel("a"); placeWheel("b"); }
   });
 
