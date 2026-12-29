@@ -59,7 +59,16 @@ button.forte:hover{background:var(--papel);color:var(--tinta)}
 #ia-msg{margin-top:8px;line-height:1.6}
 #ia-msg a{color:inherit}
 .alerta{background:var(--rosa);padding:0 4px}
-#leitura-op button.on{background:var(--tinta);color:var(--papel)}
+#leitura-op button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;font-size:14px}
+#leitura-op button .en{opacity:.6}
+#leitura-op button.on{outline:2px solid var(--tinta);outline-offset:2px}
+#leitura-op button.on.st-nao-lido{background:var(--tinta);color:var(--papel)}
+#leitura-op button.on.st-para-ler{background:var(--rosa)}
+#leitura-op button.on.st-em-leitura{background:var(--ouro)}
+#leitura-op button.on.st-lido{background:var(--turquesa)}
+.ico{width:1.05em;height:1.05em;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:square}
+.isbn-barra{margin:18px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.isbn-barra button{padding:6px 12px;font-size:13px}
 .ano-lido{display:block;margin-top:8px;font-size:14px}
 .ano-lido input{border:1px solid var(--linha);padding:6px 8px}
 .pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
@@ -146,7 +155,7 @@ async function buscar() {
   const bruto = $("isbn").value.trim(); if (!bruto) return;
   $("estado").textContent = "buscando nas bases (CBL, Mercado Editorial, Google Books, Open Library, Martins Fontes Paulista)…"; $("resultado").innerHTML = "";
   $("bt-buscar").disabled = true;
-  try { const d = await api("isbn/" + encodeURIComponent(bruto)); await googleNoNavegador(d); mostrar(d, bruto); }
+  try { const d = await api("isbn/" + encodeURIComponent(bruto)); await googleNoNavegador(d); mostrar(d, bruto); copiarIsbn(d.isbn, true); }
   catch (e) { if (e.status === 401) return telaEntrar("A chave mudou ou expirou."); $("estado").textContent = ""; $("resultado").innerHTML = `<p class="aviso erro">${esc(e.message)}</p>`; }
   finally { $("bt-buscar").disabled = false; }
 }
@@ -217,6 +226,7 @@ document.addEventListener("click", e => {
     atualizar(); return;
   }
   if (e.target.closest("#bt-salvar")) salvar();
+  const ci = e.target.closest("[data-copiar-isbn]"); if (ci) copiarIsbn(ci.dataset.copiarIsbn);
   const lb = e.target.closest("[data-leitura]");
   if (lb) { document.querySelectorAll("[data-leitura]").forEach(x => x.classList.toggle("on", x === lb)); $("ano-lido").hidden = lb.dataset.leitura !== "lido"; }
   const tg = e.target.closest("[data-tag]"); if (tg) addTag(tg.dataset.tag);
@@ -351,6 +361,19 @@ function aplicarIA() {
   atualizar();
 }
 
+// mesmos ícones da estante (biblioteca.js)
+const ICONES_LEITURA = {
+  "nao-lido": '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>',
+  "para-ler": '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2h7v12L8 11l-3.5 3Z"/></svg>',
+  "em-leitura": '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.5 3.3 4.2 3 2 3.3v9c2.2-.3 4.5 0 6 1.2 1.5-1.2 3.8-1.5 6-1.2v-9c-2.2-.3-4.5 0-6 1.2Zm0 0v9"/></svg>',
+  "lido": '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></svg>',
+};
+// copia só o ISBN, para colar na LLM (skill biblioteca-catalogar)
+async function copiarIsbn(isbn, auto) {
+  const m = $("isbn-copiado"); if (!isbn) return;
+  try { await navigator.clipboard.writeText(isbn); if (m) m.textContent = `ISBN ${isbn} copiado · cole na LLM`; }
+  catch { if (m) m.textContent = auto ? "clique para copiar o ISBN" : "não consegui copiar; selecione o ISBN no campo"; }
+}
 function leituraEscolhida() {
   const st = (document.querySelector("[data-leitura].on") || {}).dataset?.leitura || "nao-lido";
   const ano = parseInt(($("f-ano-lido") || {}).value, 10);
@@ -392,13 +415,13 @@ function mostrar(d, digitado) {
       : c.k === "tipo" ? `<div class="outras">${["Paperback", "Hardcover", "Magazine"].map(m => `<button type="button" data-tipo="${m}">${m}</button>`).join("")}</div>` : "";
     return `<div class="campo${vazio ? " vazio" : ""}${c.imp ? " imp" : ""}" data-campo="${c.k}"><label for="f-${c.k}">${esc(c.rotulo)} ${selo}</label><input id="f-${c.k}" value="${esc(f ? f.v : "")}" placeholder="${esc(c.dica || "")}"${c.modo ? ` inputmode="${c.modo}"` : ""}${c.lista ? ` list="${c.lista}"` : ""}>${outras}${atalhos}</div>`;
   }).join("");
-  $("resultado").innerHTML = `${dup}${nada}
+  $("resultado").innerHTML = `<p class="isbn-barra"><button type="button" data-copiar-isbn="${esc(d.isbn)}">Copiar ISBN ${esc(d.isbn)}</button> <span class="mono" id="isbn-copiado"></span></p>${dup}${nada}
 <datalist id="idiomas"><option>Portuguese</option><option>English</option><option>Spanish</option><option>French</option><option>Italian</option><option>German</option></datalist>
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label>
 <div class="campo" data-campo="leitura"><label>Leitura · Reading <span class="fonte manual">só você vê · only you</span></label>
-<div class="outras" id="leitura-op">${[["nao-lido", "não lido · unread"], ["para-ler", "para ler · to read"], ["em-leitura", "em leitura · reading"], ["lido", "lido · read"]].map(([v, t]) => `<button type="button" data-leitura="${v}" class="${v === "nao-lido" ? "on" : ""}">${t}</button>`).join("")}</div>
+<div class="outras" id="leitura-op">${[["nao-lido", "não lido", "unread"], ["para-ler", "para ler", "to read"], ["em-leitura", "em leitura", "reading"], ["lido", "lido", "read"]].map(([v, t, en]) => `<button type="button" data-leitura="${v}" class="st-${v}${v === "nao-lido" ? " on" : ""}">${ICONES_LEITURA[v]}<span>${t} <span class="en">· ${en}</span></span></button>`).join("")}</div>
 <label class="ano-lido" id="ano-lido" hidden>Lido em · Read in <input id="f-ano-lido" type="number" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}" style="width:90px"> <span class="mono">(deixe vazio se não lembrar)</span></label></div>
 <h2 class="sec">Na biblioteca</h2>
 <div class="ia">
