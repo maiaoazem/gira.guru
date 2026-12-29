@@ -1030,65 +1030,114 @@ function bibIsbn13(bruto) {
 async function bibBuscar(u, ms = 7000) {
   try {
     const r = await fetch(u, { signal: AbortSignal.timeout(ms), headers: { 'accept': 'application/json', 'user-agent': 'gira.guru biblioteca' }, cf: { cacheTtl: 86400, cacheEverything: true } });
-    if (!r.ok) return null;
-    return await r.json();
-  } catch (e) { return null; }
+    if (!r.ok) return { estado: r.status === 404 ? 'não encontrou' : 'erro ' + r.status, dados: null };
+    return { estado: 'ok', dados: await r.json() };
+  } catch (e) { return { estado: e && e.name === 'TimeoutError' ? 'demorou demais' : 'sem resposta', dados: null }; }
 }
 const BIB_IDIOMAS = { pt: 'Portuguese', por: 'Portuguese', en: 'English', eng: 'English', es: 'Spanish', spa: 'Spanish', fr: 'French', fre: 'French', fra: 'French', it: 'Italian', ita: 'Italian', de: 'German', ger: 'German', deu: 'German' };
+// grupo do ISBN -> idioma mais provável (só sugestão, a Maia confere)
+const BIB_GRUPOS = [['97885', 'Portuguese'], ['97865', 'Portuguese'], ['978972', 'Portuguese'], ['978989', 'Portuguese'], ['97884', 'Spanish'], ['978950', 'Spanish'], ['978987', 'Spanish'], ['978956', 'Spanish'], ['978958', 'Spanish'], ['978968', 'Spanish'], ['978970', 'Spanish'], ['978607', 'Spanish'], ['978612', 'Spanish'], ['97888', 'Italian'], ['9782', 'French'], ['9783', 'German'], ['9780', 'English'], ['9781', 'English']];
 const bibLimpa = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 const bibAno = s => (String(s || '').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1] || '';
-async function bibConsultaIsbn(isbn) {
-  const [ba, gb, ol] = await Promise.all([
+const bibNum = s => { const n = parseFloat(String(s || '').replace(',', '.')); return n > 0 && n < 100 ? Math.round(n * 10) / 10 : 0; };
+function bibTipo(s) {
+  s = String(s || '').toLowerCase();
+  if (/hard|capa dura|cartonad|encadern/.test(s)) return 'Hardcover';
+  if (/paper|brochura|soft|capa comum|mass market/.test(s)) return 'Paperback';
+  if (/magazine|revista|periódic/.test(s)) return 'Magazine';
+  return '';
+}
+// medidas em cm, sempre largura × altura (a menor primeiro)
+function bibMedida(a, b, un) {
+  let x = bibNum(a), y = bibNum(b); if (!x || !y) return '';
+  un = String(un || '').toLowerCase();
+  if (/in/.test(un)) { x = Math.round(x * 25.4) / 10; y = Math.round(y * 25.4) / 10; }
+  else if (/mm/.test(un)) { x = x / 10; y = y / 10; }
+  const [w, h] = x <= y ? [x, y] : [y, x];
+  return `${w} × ${h} cm`;
+}
+async function bibConsultaIsbn(isbn, env) {
+  const chaveGB = env && env.GOOGLE_BOOKS_CHAVE ? 'key=' + encodeURIComponent(env.GOOGLE_BOOKS_CHAVE) : '';
+  const [ba, gb, ol, oe] = await Promise.all([
     bibBuscar('https://brasilapi.com.br/api/isbn/v1/' + isbn),
-    bibBuscar('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn),
+    bibBuscar('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + (chaveGB ? '&' + chaveGB : '')),
     bibBuscar('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data'),
+    bibBuscar('https://openlibrary.org/isbn/' + isbn + '.json'),
   ]);
-  const fontes = [], cand = {}; // campo -> [{v, fonte}] em ordem de prioridade
+  const fontes = [], cand = {};
   const poe = (campo, v, fonte) => { v = bibLimpa(v); if (v) (cand[campo] ||= []).push({ v, fonte }); };
   let sinopse = '', assuntos = [], capa = '';
-  if (ba && ba.title) {
-    const f = ({ cbl: 'CBL', 'mercado-editorial': 'Mercado Editorial', 'open-library': 'Open Library', 'google-books': 'Google Books' })[ba.provider] || 'BrasilAPI';
+  const consultas = [
+    { base: 'BrasilAPI (CBL, Mercado Editorial)', estado: ba.estado },
+    { base: 'Google Books', estado: gb.estado },
+    { base: 'Open Library', estado: ol.estado === 'ok' || oe.estado === 'ok' ? 'ok' : (oe.estado !== 'não encontrou' ? oe.estado : ol.estado) },
+  ];
+  const b = ba.dados;
+  if (b && b.title) {
+    const f = ({ cbl: 'CBL', 'mercado-editorial': 'Mercado Editorial', 'open-library': 'Open Library', 'google-books': 'Google Books' })[b.provider] || 'BrasilAPI';
     fontes.push(f);
-    poe('title', ba.subtitle ? ba.title + ': ' + ba.subtitle : ba.title, f);
-    poe('author', (ba.authors || []).join(', '), f);
-    poe('publisher', ba.publisher, f);
-    poe('year', bibAno(ba.year), f);
-    poe('pages', ba.page_count > 0 ? String(ba.page_count) : '', f);
-    const d = ba.dimensions, un = d && (d.unit === 'CENTIMETER' ? 'cm' : d.unit === 'INCH' ? 'in' : (d.unit || '').toLowerCase());
-    const medida = d && d.width && d.height ? `${d.width} × ${d.height} ${un || 'cm'}` : '';
-    const fmt = ba.format === 'PHYSICAL' ? '' : bibLimpa(ba.format);
-    poe('format', [fmt, medida].filter(Boolean).join(', '), f);
-    sinopse ||= bibLimpa(ba.synopsis); if (Array.isArray(ba.subjects)) assuntos.push(...ba.subjects); capa ||= ba.cover_url || '';
-  }
-  const g = gb && gb.items && gb.items[0] && gb.items[0].volumeInfo;
+    poe('title', b.subtitle ? b.title + ': ' + b.subtitle : b.title, f);
+    poe('author', (b.authors || []).join(', '), f);
+    poe('publisher', b.publisher, f);
+    poe('year', bibAno(b.year), f);
+    poe('pages', b.page_count > 0 ? String(b.page_count) : '', f);
+    const d = b.dimensions; if (d) poe('medida', bibMedida(d.width, d.height, d.unit === 'INCH' ? 'in' : 'cm'), f);
+    poe('tipo', bibTipo(b.format), f);
+    sinopse ||= bibLimpa(b.synopsis); if (Array.isArray(b.subjects)) assuntos.push(...b.subjects); capa ||= b.cover_url || '';
+  } else if (ba.estado === 'ok') consultas[0].estado = 'não encontrou';
+  let g = gb.dados && gb.dados.items && gb.dados.items[0];
   if (g) {
+    // o volume completo traz medidas e tipo, que a busca não traz
+    if (g.selfLink && /^https:\/\/www\.googleapis\.com\/books\/v1\/volumes\/[\w-]+$/.test(g.selfLink)) {
+      const full = await bibBuscar(g.selfLink + (chaveGB ? '?' + chaveGB : ''), 5000);
+      if (full.dados && full.dados.volumeInfo) g = full.dados;
+    }
+    const v = g.volumeInfo || {};
     fontes.push('Google Books');
-    poe('title', g.subtitle ? g.title + ': ' + g.subtitle : g.title, 'Google Books');
-    poe('author', (g.authors || []).join(', '), 'Google Books');
-    poe('publisher', g.publisher, 'Google Books');
-    poe('year', bibAno(g.publishedDate), 'Google Books');
-    poe('pages', g.pageCount > 0 ? String(g.pageCount) : '', 'Google Books');
-    poe('language', BIB_IDIOMAS[(g.language || '').toLowerCase()] || '', 'Google Books');
-    if (g.dimensions && g.dimensions.height) poe('format', [g.dimensions.width, g.dimensions.height].filter(Boolean).join(' × '), 'Google Books');
-    sinopse ||= bibLimpa(String(g.description || '').replace(/<[^>]+>/g, ' ')); if (Array.isArray(g.categories)) assuntos.push(...g.categories);
-    capa ||= (g.imageLinks && (g.imageLinks.thumbnail || g.imageLinks.smallThumbnail)) || '';
-  }
-  const o = ol && ol['ISBN:' + isbn];
-  if (o) {
+    poe('title', v.subtitle ? v.title + ': ' + v.subtitle : v.title, 'Google Books');
+    poe('author', (v.authors || []).join(', '), 'Google Books');
+    poe('publisher', v.publisher, 'Google Books');
+    poe('year', bibAno(v.publishedDate), 'Google Books');
+    poe('pages', v.printedPageCount > 0 ? String(v.printedPageCount) : (v.pageCount > 0 ? String(v.pageCount) : ''), 'Google Books');
+    poe('language', BIB_IDIOMAS[(v.language || '').toLowerCase()] || '', 'Google Books');
+    if (v.dimensions) poe('medida', bibMedida(v.dimensions.width, v.dimensions.height, String(v.dimensions.height || '').replace(/[\d.,\s]/g, '')), 'Google Books');
+    if (v.printType === 'MAGAZINE') poe('tipo', 'Magazine', 'Google Books');
+    sinopse ||= bibLimpa(String(v.description || '').replace(/<[^>]+>/g, ' ')); if (Array.isArray(v.categories)) assuntos.push(...v.categories);
+    capa ||= (v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) || '';
+  } else if (gb.estado === 'ok') consultas[1].estado = 'não encontrou';
+  const o = ol.dados && ol.dados['ISBN:' + isbn], e = oe.dados;
+  if (o || (e && e.title)) {
     fontes.push('Open Library');
-    poe('title', o.subtitle ? o.title + ': ' + o.subtitle : o.title, 'Open Library');
-    poe('author', (o.authors || []).map(a => a.name).join(', '), 'Open Library');
-    poe('publisher', (o.publishers || []).map(p => p.name).join(', '), 'Open Library');
-    poe('year', bibAno(o.publish_date), 'Open Library');
-    poe('pages', o.number_of_pages > 0 ? String(o.number_of_pages) : '', 'Open Library');
-    if (Array.isArray(o.subjects)) assuntos.push(...o.subjects.map(s => s.name || s));
-    capa ||= (o.cover && (o.cover.medium || o.cover.large)) || '';
+    if (o) {
+      poe('title', o.subtitle ? o.title + ': ' + o.subtitle : o.title, 'Open Library');
+      poe('author', (o.authors || []).map(a => a.name).join(', '), 'Open Library');
+      poe('publisher', (o.publishers || []).map(p => p.name).join(', '), 'Open Library');
+      poe('year', bibAno(o.publish_date), 'Open Library');
+      poe('pages', o.number_of_pages > 0 ? String(o.number_of_pages) : '', 'Open Library');
+      if (Array.isArray(o.subjects)) assuntos.push(...o.subjects.map(s => s.name || s));
+      capa ||= (o.cover && (o.cover.medium || o.cover.large)) || '';
+    }
+    if (e && e.title) {
+      poe('title', e.subtitle ? e.title + ': ' + e.subtitle : e.title, 'Open Library');
+      poe('publisher', (e.publishers || []).join(', '), 'Open Library');
+      poe('year', bibAno(e.publish_date), 'Open Library');
+      poe('pages', e.number_of_pages > 0 ? String(e.number_of_pages) : '', 'Open Library');
+      poe('language', (e.languages || []).map(l => BIB_IDIOMAS[String(l.key || '').split('/').pop()] || '').filter(Boolean).join(', '), 'Open Library');
+      poe('tipo', bibTipo(e.physical_format), 'Open Library');
+      const m = String(e.physical_dimensions || '').match(/([\d.,]+)\s*x\s*([\d.,]+)(?:\s*x\s*([\d.,]+))?\s*([a-z]+)/i);
+      if (m) {
+        const ns = [m[1], m[2], m[3]].filter(Boolean).map(bibNum).filter(Boolean).sort((p, q) => q - p);
+        if (ns.length >= 2) poe('medida', bibMedida(ns[0], ns[1], m[4]), 'Open Library');
+      }
+      if (!o && Array.isArray(e.subjects)) assuntos.push(...e.subjects);
+    }
   }
+  if (!cand.language) { const gr = BIB_GRUPOS.find(([p]) => isbn.startsWith(p)); if (gr) poe('language', gr[1], 'prefixo do ISBN'); }
   const campos = {};
-  for (const [k, lista] of Object.entries(cand)) campos[k] = { v: lista[0].v, fonte: lista[0].fonte, outras: lista.slice(1).filter(x => x.v !== lista[0].v) };
+  for (const [k, lista] of Object.entries(cand)) campos[k] = { v: lista[0].v, fonte: lista[0].fonte, outras: lista.slice(1).filter((x, i, a) => x.v !== lista[0].v && a.findIndex(y => y.v === x.v) === i) };
   assuntos = [...new Set(assuntos.map(bibLimpa).filter(Boolean))].slice(0, 20);
-  if (capa && !/^https:\/\//.test(capa)) capa = capa.replace(/^http:\/\//, 'https://');
-  return { campos, fontes: [...new Set(fontes)], sinopse: sinopse.slice(0, 4000), assuntos, capa: /^https:\/\//.test(capa) ? capa : '' };
+  if (capa) capa = capa.replace(/^http:\/\//, 'https://');
+  return { campos, fontes: [...new Set(fontes)], consultas, sinopse: sinopse.slice(0, 4000), assuntos, capa: /^https:\/\//.test(capa) ? capa : '' };
 }
 async function bibDuplicado(env, url, isbn) {
   try {
@@ -1109,7 +1158,7 @@ async function apiBiblioteca(request, env, url) {
     if (request.method === 'GET' && rota.startsWith('isbn/')) {
       const isbn = bibIsbn13(decodeURIComponent(rota.slice(5)));
       if (!isbn) return slidesJson({ erro: 'ISBN inválido (confira os dígitos)' }, 400);
-      const [dados, duplicado] = await Promise.all([bibConsultaIsbn(isbn), bibDuplicado(env, url, isbn)]);
+      const [dados, duplicado] = await Promise.all([bibConsultaIsbn(isbn, env), bibDuplicado(env, url, isbn)]);
       return slidesJson({ isbn, duplicado, ...dados });
     }
     return slidesJson({ erro: 'rota desconhecida' }, 404);

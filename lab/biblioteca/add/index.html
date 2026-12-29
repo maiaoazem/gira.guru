@@ -39,6 +39,10 @@ main{max-width:1080px;margin:0 auto;padding:28px var(--g) 80px}
 .fonte.manual{background:var(--violeta)}
 .outras{display:flex;flex-wrap:wrap;gap:6px}
 .outras button{padding:3px 8px;font-size:12px;border-color:var(--linha)}
+.campo.imp.vazio input{background:#ffe2ef;border-color:var(--tinta)}
+.campo.imp.vazio .fonte.nada{background:var(--rosa)}
+.estado b{font-weight:500;color:var(--tinta)}
+.previa{margin-bottom:8px}
 .pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
 .pick input{width:20px;height:20px;accent-color:var(--tinta)}
 aside .bloco{border:1px solid var(--tinta);padding:16px;margin-bottom:16px;background:#fff}
@@ -84,20 +88,23 @@ aside img{display:block;max-width:140px;border:1px solid var(--linha);margin-bot
 const LS_CHAVE = "gira-biblioteca-chave";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-// colunas do books.csv, na ordem; "rara" = quase nunca vem das bases e precisa da Maia
+// colunas do books.csv, na ordem. imp = monta o livro na estante (importante, mas nunca trava); rara = quase nunca vem das bases
+// "Format & Dimensions" é montado de dois campos: tipo + medida ("Paperback, 14 × 21 cm")
 const CAMPOS = [
   { k: "isbn", rotulo: "ISBN / ISSN" },
-  { k: "title", rotulo: "Title" },
+  { k: "title", rotulo: "Title", obrig: true },
   { k: "author", rotulo: "Author" },
   { k: "translator", rotulo: "Translator", rara: true },
   { k: "extra", rotulo: "Additional Texts", rara: true },
   { k: "publisher", rotulo: "Publisher" },
-  { k: "year", rotulo: "Year" },
-  { k: "language", rotulo: "Language" },
-  { k: "pages", rotulo: "Pages" },
-  { k: "format", rotulo: "Format & Dimensions", rara: true, dica: "Ex.: Paperback, 14 × 21 cm" },
+  { k: "year", rotulo: "Year", imp: true, modo: "numeric" },
+  { k: "language", rotulo: "Language", imp: true, lista: "idiomas" },
+  { k: "pages", rotulo: "Pages", imp: true, modo: "numeric", dica: "sem isso, a lombada usa 192 páginas" },
+  { k: "tipo", rotulo: "Format", imp: true, lista: "tipos", dica: "Paperback, Hardcover, Magazine" },
+  { k: "medida", rotulo: "Dimensions (cm)", imp: true, dica: "largura × altura, ex.: 14 × 21 cm · sem isso, usa 14 × 21" },
   { k: "art", rotulo: "Cover & Illustrations", rara: true },
 ];
+const MEDIDAS = ["11 × 18", "12 × 18", "13.5 × 20", "14 × 21", "15 × 21", "16 × 23", "20 × 24"];
 let chave = localStorage.getItem(LS_CHAVE) || "";
 if (!chave) { const s = localStorage.getItem("gira-slides-chave"); if (s && s !== "-") chave = s; }
 
@@ -129,36 +136,63 @@ $("isbn").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); })
 
 function mostrar(d, digitado) {
   const achou = Object.keys(d.campos).length > 0;
-  $("estado").textContent = achou ? `encontrado em: ${d.fontes.join(", ")}` : "nenhuma base encontrou este ISBN. Dá para preencher à mão.";
+  $("estado").innerHTML = (d.consultas || []).map(c => `${esc(c.base)}: <b>${esc(c.estado)}</b>`).join(" · ");
   const campos = { ...d.campos, isbn: { v: /-/.test(digitado) ? digitado : d.isbn, fonte: "digitado" } };
   const dup = d.duplicado ? `<p class="aviso">Este ISBN já está na biblioteca: <strong>${esc(d.duplicado.id)}</strong> · ${esc(d.duplicado.titulo)}</p>` : "";
+  const nada = achou ? "" : `<p class="aviso">Nenhuma base encontrou este ISBN. Preencha à mão: só o título é obrigatório.</p>`;
   const linhas = CAMPOS.map(c => {
     const f = campos[c.k], vazio = !f || !f.v;
-    const selo = vazio ? `<span class="fonte nada">${c.rara ? "preencher" : "não veio"}</span>` : `<span class="fonte${f.fonte === "digitado" ? " manual" : ""}">${esc(f.fonte)}</span>`;
+    const selo = vazio ? `<span class="fonte nada">${c.obrig ? "obrigatório" : c.imp ? "importante · não veio" : c.rara ? "preencher" : "não veio"}</span>` : `<span class="fonte${f.fonte === "digitado" ? " manual" : ""}">${esc(f.fonte)}</span>`;
     const outras = f && f.outras && f.outras.length ? `<div class="outras">${f.outras.map(o => `<button type="button" data-troca="${c.k}" data-v="${esc(o.v)}" data-f="${esc(o.fonte)}">${esc(o.fonte)}: ${esc(o.v)}</button>`).join("")}</div>` : "";
-    return `<div class="campo${vazio ? " vazio" : ""}" data-campo="${c.k}"><label for="f-${c.k}">${esc(c.rotulo)} ${selo}</label><input id="f-${c.k}" value="${esc(f ? f.v : "")}" placeholder="${esc(c.dica || "")}">${outras}</div>`;
+    const atalhos = c.k === "medida" ? `<div class="outras">${MEDIDAS.map(m => `<button type="button" data-medida="${m}">${m}</button>`).join("")}</div>`
+      : c.k === "tipo" ? `<div class="outras">${["Paperback", "Hardcover", "Magazine"].map(m => `<button type="button" data-tipo="${m}">${m}</button>`).join("")}</div>` : "";
+    return `<div class="campo${vazio ? " vazio" : ""}${c.imp ? " imp" : ""}" data-campo="${c.k}"><label for="f-${c.k}">${esc(c.rotulo)} ${selo}</label><input id="f-${c.k}" value="${esc(f ? f.v : "")}" placeholder="${esc(c.dica || "")}"${c.modo ? ` inputmode="${c.modo}"` : ""}${c.lista ? ` list="${c.lista}"` : ""}>${outras}${atalhos}</div>`;
   }).join("");
   const capa = d.capa ? `<img src="${esc(d.capa)}" alt="Capa encontrada" referrerpolicy="no-referrer" loading="lazy">` : "";
-  $("resultado").innerHTML = `${dup}
+  $("resultado").innerHTML = `${dup}${nada}
+<datalist id="idiomas"><option>Portuguese</option><option>English</option><option>Spanish</option><option>French</option><option>Italian</option><option>German</option></datalist>
+<datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label></div>
 <aside>
+<div class="bloco"><h2>Na estante</h2><div class="previa" id="previa"></div><p class="mono" id="previa-txt"></p></div>
 <div class="bloco"><h2>Sinopse encontrada</h2>${capa}<p>${esc(d.sinopse || "Nenhuma sinopse nas bases. A IA vai precisar de mais contexto (você pode colar a quarta capa).")}</p>
 ${d.assuntos.length ? `<div class="assuntos">${d.assuntos.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}</div>
 <p class="mono">A sinopse e os assuntos servem de base para a IA propor o corredor, a descrição e as tags. Eles não entram na biblioteca.</p>
 </aside></div>
-<div class="proximas"><span class="mono">Próximas etapas</span><button disabled>Propor corredor, descrição e tags (IA)</button><button disabled>Traduzir para PT-BR</button><button disabled>Salvar na biblioteca</button></div>`;
+<div class="proximas"><span class="mono" id="faltam"></span><button disabled>Propor corredor, descrição e tags (IA)</button><button disabled>Traduzir para PT-BR</button><button disabled>Salvar na biblioteca</button></div>`;
+  atualizar();
 }
+// lombada proporcional (mesmas regras da estante: sem páginas = 192, sem medida = 14 × 21) e o que falta, sem travar nada
+function atualizar() {
+  const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
+  const pg = parseInt(val("pages"), 10), m = val("medida").replace(",", ".").match(/([\d.]+)\s*[x×]\s*([\d.]+)/i);
+  const w = m ? Math.min(+m[1], +m[2]) : 14, h = m ? Math.max(+m[1], +m[2]) : 21, p = pg > 0 ? pg : 192;
+  const esc_ = 3.2, esp = Math.max(4, p * 0.006 * esc_ * 3), alt = h * esc_ * 4.2, larg = w * esc_ * 4.2;
+  const pv = $("previa"); if (pv) pv.innerHTML = `<svg viewBox="0 0 ${Math.ceil(esp + larg + 30)} ${Math.ceil(alt + 6)}" width="100%" style="max-height:220px"><rect x="2" y="${4 + 0}" width="${esp}" height="${alt}" fill="#5530c4"/><rect x="${esp + 18}" y="4" width="${larg}" height="${alt}" fill="none" stroke="#141414"/></svg>`;
+  const t = $("previa-txt"); if (t) t.textContent = `lombada ${p} p.${pg > 0 ? "" : " (padrão)"} · capa ${w} × ${h} cm${m ? "" : " (padrão)"}`;
+  const faltam = CAMPOS.filter(c => (c.imp || c.obrig) && !val(c.k)).map(c => c.rotulo);
+  const f = $("faltam"); if (f) f.textContent = !val("title") ? "Falta o título (o único obrigatório)." : faltam.length ? `Pode seguir. Vazios, para completar quando quiser: ${faltam.join(", ")}.` : "Tudo certo para seguir.";
+}
+// "Paperback, 14 × 21 cm" para o books.csv / banco
+function formatoFinal() { const t = ($("f-tipo") || {}).value || "", m = ($("f-medida") || {}).value || ""; return [t.trim(), m.trim() && (/cm$/.test(m.trim()) ? m.trim() : m.trim() + " cm")].filter(Boolean).join(", "); }
+window.formatoFinal = formatoFinal;
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-medida],[data-tipo]"); if (!a) return;
+  const k = a.dataset.medida ? "medida" : "tipo", inp = $("f-" + k);
+  inp.value = a.dataset.medida ? a.dataset.medida + " cm" : a.dataset.tipo; inp.dispatchEvent(new Event("input", { bubbles: true }));
+});
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-troca]"); if (!b) return;
   const box = document.querySelector(`[data-campo="${b.dataset.troca}"]`), inp = box.querySelector("input"), selo = box.querySelector(".fonte");
   const antigo = { v: inp.value, f: selo.textContent };
   inp.value = b.dataset.v; selo.textContent = b.dataset.f; selo.className = "fonte"; box.classList.remove("vazio");
+  atualizar();
   if (antigo.v) { b.dataset.v = antigo.v; b.dataset.f = antigo.f; b.textContent = antigo.f + ": " + antigo.v; } else b.remove();
 });
 document.addEventListener("input", e => {
   const box = e.target.closest(".campo"); if (!box) return;
-  const selo = box.querySelector(".fonte"); selo.textContent = "editado"; selo.className = "fonte manual"; box.classList.toggle("vazio", !e.target.value.trim());
+  const selo = box.querySelector(".fonte"); selo.textContent = "editado"; selo.className = "fonte manual"; box.classList.toggle("vazio", !e.target.value.trim()); atualizar();
 });
 
 if (chave) entrar(); else telaEntrar();
