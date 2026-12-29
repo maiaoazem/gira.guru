@@ -291,7 +291,11 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .leitura-btn.st-para-ler{background:var(--rosa,#ffc4e1);color:#141414;border-color:#141414}
 .leitura-en{opacity:.65}
 .leitura-so{opacity:.6;margin-left:6px}
-.leitura-ano{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.leitura-menu{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.leitura-op{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px}
+.leitura-op:hover,.leitura-op:focus-visible{background:var(--papel);color:var(--tinta)}
+.leitura-op.atual{outline:2px solid currentColor;outline-offset:2px}
+.leitura-ano{flex-basis:100%;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
 .leitura-ano input{width:76px;padding:6px 8px;font:inherit;border:1px solid currentColor;background:var(--papel);color:var(--tinta)}
 .leitura-ano button{padding:6px 10px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px}
 .leitura-ano button:hover{background:var(--papel);color:var(--tinta)}
@@ -1049,22 +1053,27 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     "em-leitura": { label: "em leitura", en: "reading", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.5 3.3 4.2 3 2 3.3v9c2.2-.3 4.5 0 6 1.2 1.5-1.2 3.8-1.5 6-1.2v-9c-2.2-.3-4.5 0-6 1.2Zm0 0v9"/></svg>' },
     "lido": { label: "lido", en: "read", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></svg>' },
   };
-  const ORDEM_LEITURA = ["nao-lido", "para-ler", "em-leitura", "lido"];
+  const ORDEM_LEITURA = ["nao-lido", "para-ler", "em-leitura", "lido"];   // ordem das opções no menu
   let leituras = null, chaveLeitura = "";
   try { chaveLeitura = localStorage.getItem("gira-biblioteca-chave") || localStorage.getItem("gira-slides-chave") || ""; } catch {}
   if (chaveLeitura && chaveLeitura !== "-") {
     fetch("/api/biblioteca/leitura", { headers: { Authorization: "Bearer " + chaveLeitura }, cache: "no-store" })
       .then(r => r.ok ? r.json() : null).then(d => { if (d && d.livros) { leituras = d.livros; if (currentView === "detail" && currentBook) drawLeitura(currentBook); } }).catch(() => {});
   }
-  function drawLeitura(b, pedirAno = false) {
+  // modo: "" (só o status) | "menu" (as 4 opções) | "ano" (pede o ano do lido)
+  function drawLeitura(b, modo = "") {
     const box = $("leitura"); if (!box) return;
     if (!leituras) { box.hidden = true; return; }
     const l = leituras[b.id] || { status: "nao-lido", ano: null }, info = LEITURA[l.status] || LEITURA["nao-lido"];
+    const rot = (st, ano) => `${esc(LEITURA[st].label)}${st === "lido" && ano ? " em " + esc(ano) : ""} <span class="leitura-en" lang="en">· ${esc(LEITURA[st].en)}${st === "lido" && ano ? " in " + esc(ano) : ""}</span>`;
+    const hoje = new Date().getFullYear();
     box.hidden = false;
     box.innerHTML = `<span class="versal">Leitura · Reading <span class="leitura-so">só você vê · only you</span></span>
-<button class="leitura-btn st-${l.status}" data-leitura-proximo title="Clique para trocar · Click to change">${info.icon}<span>${esc(info.label)}${l.status === "lido" && l.ano ? " em " + esc(l.ano) : ""} <span class="leitura-en" lang="en">· ${esc(info.en)}${l.status === "lido" && l.ano ? " in " + esc(l.ano) : ""}</span></span></button>
-${pedirAno ? `<span class="leitura-ano"><label>Lido em · Read in <input type="number" id="leitura-ano" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}"></label><button data-leitura-ano>Salvar · Save</button><button data-leitura-sem-ano>Sem ano · No year</button><button data-leitura-cancelar>Cancelar · Cancel</button></span>` : ""}`;
-    if (pedirAno) { const i = $("leitura-ano"); i.focus(); i.select(); i.addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("[data-leitura-ano]").click(); }); }
+<button class="leitura-btn st-${l.status}" data-leitura-abrir aria-expanded="${modo ? "true" : "false"}" title="Trocar · Change">${info.icon}<span>${rot(l.status, l.ano)}</span></button>
+${modo === "menu" ? `<span class="leitura-menu" role="group" aria-label="Status de leitura · Reading status">${ORDEM_LEITURA.map(st => `<button class="leitura-op st-${st}${st === l.status ? " atual" : ""}" data-leitura-escolha="${st}">${LEITURA[st].icon}<span>${rot(st)}</span></button>`).join("")}<button class="leitura-op" data-leitura-cancelar>Cancelar · Cancel</button></span>` : ""}
+${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input type="number" id="leitura-ano" min="1900" max="${hoje + 1}" value="${l.status === "lido" && l.ano ? l.ano : hoje}"></label><button data-leitura-ano>Salvar · Save</button><button data-leitura-sem-ano>Sem ano · No year</button><button data-leitura-abrir>Voltar · Back</button></span>` : ""}`;
+    if (modo === "ano") { const i = $("leitura-ano"); i.focus(); i.select(); i.addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("[data-leitura-ano]").click(); if (e.key === "Escape") drawLeitura(b); }); }
+    if (modo === "menu") box.querySelector(".leitura-op.atual")?.focus();
   }
   async function salvarLeitura(b, status, ano = null) {
     const antes = leituras[b.id]; leituras[b.id] = { status, ano }; drawLeitura(b);
@@ -1077,11 +1086,8 @@ ${pedirAno ? `<span class="leitura-ano"><label>Lido em · Read in <input type="n
   /* ---------- cliques ---------- */
   root.addEventListener("click", e => {
     const el = e.target.closest("button"); if (!el) return; const d = el.dataset;
-    if (el.hasAttribute("data-leitura-proximo") && currentBook && leituras) {
-      const atual = (leituras[currentBook.id] || {}).status || "nao-lido", prox = ORDEM_LEITURA[(ORDEM_LEITURA.indexOf(atual) + 1) % ORDEM_LEITURA.length];
-      if (prox === "lido") drawLeitura(currentBook, true); else salvarLeitura(currentBook, prox);
-      return;
-    }
+    if (el.hasAttribute("data-leitura-abrir") && currentBook && leituras) { drawLeitura(currentBook, el.getAttribute("aria-expanded") === "true" ? "" : "menu"); return; }
+    if (d.leituraEscolha && currentBook && leituras) { if (d.leituraEscolha === "lido") drawLeitura(currentBook, "ano"); else salvarLeitura(currentBook, d.leituraEscolha); return; }
     if (el.hasAttribute("data-leitura-ano")) { const v = parseInt($("leitura-ano").value, 10); if (v >= 1900 && v <= new Date().getFullYear() + 1) salvarLeitura(currentBook, "lido", v); return; }
     if (el.hasAttribute("data-leitura-sem-ano")) { salvarLeitura(currentBook, "lido", null); return; }
     if (el.hasAttribute("data-leitura-cancelar")) { drawLeitura(currentBook); return; }
