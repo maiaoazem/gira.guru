@@ -43,6 +43,9 @@ main{max-width:1080px;margin:0 auto;padding:28px var(--g) 80px}
 .campo.imp.vazio .fonte.nada{background:var(--rosa)}
 .estado b{font-weight:500;color:var(--tinta)}
 .previa{margin-bottom:8px}
+.cand{display:block;width:100%;text-align:left;margin-top:6px;font-size:14px;padding:8px 10px;background:#fff}
+.cand:hover .fonte{color:var(--tinta)}
+#f-sinopse{width:100%;border:1px solid var(--linha);padding:9px 11px;font-size:14px;line-height:1.45;border-radius:0;resize:vertical}
 .pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
 .pick input{width:20px;height:20px;accent-color:var(--tinta)}
 aside .bloco{border:1px solid var(--tinta);padding:16px;margin-bottom:16px;background:#fff}
@@ -169,12 +172,59 @@ async function googleNoNavegador(d) {
   } catch (e) { c.estado += " · sem resposta pelo navegador"; }
 }
 
+// busca por título direto do navegador (Google Books e Open Library), para quando o ISBN não está em nenhuma base
+async function buscarTitulo() {
+  const q = ($("bt-titulo-q").value || "").trim(); if (!q) return;
+  const box = $("candidatos"); box.innerHTML = '<p class="mono">buscando…</p>';
+  const lista = [];
+  try {
+    const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=6&q=" + encodeURIComponent(q));
+    if (r.ok) for (const it of ((await r.json()).items || [])) { const v = it.volumeInfo || {}; lista.push({ fonte: "Google Books", title: v.subtitle ? v.title + ": " + v.subtitle : v.title, author: (v.authors || []).join(", "), publisher: v.publisher || "", year: (String(v.publishedDate || "").match(/\d{4}/) || [""])[0], pages: v.printedPageCount || v.pageCount || "", language: IDIOMAS[(v.language || "").toLowerCase()] || "", sinopse: String(v.description || "").replace(/<[^>]+>/g, " ") }); }
+  } catch {}
+  try {
+    const r = await fetch("https://openlibrary.org/search.json?limit=6&fields=title,subtitle,author_name,publisher,first_publish_year,number_of_pages_median,language&q=" + encodeURIComponent(q));
+    if (r.ok) for (const v of ((await r.json()).docs || [])) lista.push({ fonte: "Open Library", title: v.subtitle ? v.title + ": " + v.subtitle : v.title, author: (v.author_name || []).join(", "), publisher: (v.publisher || [])[0] || "", year: String(v.first_publish_year || ""), pages: v.number_of_pages_median || "", language: (v.language || []).includes("por") ? "Portuguese" : "", sinopse: "" });
+  } catch {}
+  candidatos = lista;
+  box.innerHTML = lista.length ? lista.map((c, i) => `<button type="button" class="cand" data-cand="${i}"><b>${esc(c.title)}</b> · ${esc(c.author)} · ${esc([c.publisher, c.year, c.pages && c.pages + " p.", c.language].filter(Boolean).join(" · "))} <span class="fonte">${esc(c.fonte)}</span></button>`).join("") + '<p class="mono">Clique para preencher os campos vazios com essa edição. Confira ano, páginas e editora: podem ser de outra edição.</p>' : '<p class="mono">Nada encontrado pelo título também. Preencha à mão.</p>';
+}
+let candidatos = [];
+document.addEventListener("click", e => {
+  if (e.target.closest("#bt-titulo")) return buscarTitulo();
+  const c = e.target.closest("[data-cand]");
+  if (c) {
+    const d = candidatos[+c.dataset.cand];
+    for (const k of ["title", "author", "publisher", "year", "pages", "language"]) {
+      const i = $("f-" + k); if (!i || !d[k] || i.value.trim()) continue;
+      i.value = d[k]; const sl = i.closest(".campo").querySelector(".fonte"); sl.textContent = d.fonte + " · pelo título"; sl.className = "fonte"; i.closest(".campo").classList.remove("vazio");
+    }
+    const si = $("f-sinopse"); if (si && !si.value.trim() && d.sinopse) si.value = d.sinopse.trim();
+    atualizar(); return;
+  }
+  if (e.target.closest("#bt-linha")) linhaCSV();
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "bt-titulo-q") buscarTitulo(); });
+// linha no formato do books.csv, com o próximo código. Corredor, descrição e tags ficam vazios até a etapa da IA.
+async function linhaCSV() {
+  const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
+  if (!val("title")) { $("faltam").textContent = "Falta o título (o único obrigatório)."; return; }
+  let prox = "B-???";
+  try { const t = await (await fetch("/lab/biblioteca/books.csv", { cache: "no-store" })).text(); const n = Math.max(0, ...[...t.matchAll(/^B-(\d+),/gm)].map(m => +m[1])); prox = "B-" + String(n + 1).padStart(3, "0"); } catch {}
+  const q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const cols = [prox, val("isbn"), val("title"), val("author"), val("translator"), val("extra"), val("publisher"), val("year"), val("language"), val("pages"), formatoFinal(), val("art"), "", "", "", $("f-main").checked ? "TRUE" : "FALSE"];
+  const linha = cols.map(q).join(","), ta = $("linha-csv");
+  ta.hidden = false; ta.value = linha; ta.select();
+  try { await navigator.clipboard.writeText(linha); $("faltam").textContent = `Linha ${prox} copiada. Cole no fim do books.csv. Corredor, descrição e tags ficam vazios até a etapa da IA.`; }
+  catch { $("faltam").textContent = "Selecionei a linha abaixo: copie e cole no fim do books.csv."; }
+}
+
 function mostrar(d, digitado) {
   const achou = Object.keys(d.campos).length > 0;
   $("estado").innerHTML = (d.consultas || []).map(c => `${esc(c.base)}: <b>${esc(c.estado)}</b>`).join(" · ");
   const campos = { ...d.campos, isbn: { v: /-/.test(digitado) ? digitado : d.isbn, fonte: "digitado" } };
   const dup = d.duplicado ? `<p class="aviso">Este ISBN já está na biblioteca: <strong>${esc(d.duplicado.id)}</strong> · ${esc(d.duplicado.titulo)}</p>` : "";
-  const nada = achou ? "" : `<p class="aviso">Nenhuma base encontrou este ISBN. Preencha à mão: só o título é obrigatório.</p>`;
+  const nada = achou ? "" : `<div class="aviso"><p style="margin:0 0 10px">Nenhuma base encontrou este ISBN (edições antigas ou pequenas às vezes não estão cadastradas). Tente pelo título e autor, ou preencha à mão: só o título é obrigatório.</p>
+<div class="busca"><input id="bt-titulo-q" placeholder="Título (e autor, se quiser)" style="font-size:16px"><button type="button" id="bt-titulo">Buscar pelo título</button></div><div id="candidatos"></div></div>`;
   const linhas = CAMPOS.map(c => {
     const f = campos[c.k], vazio = !f || !f.v;
     const selo = vazio ? `<span class="fonte nada">${c.obrig ? "obrigatório" : c.imp ? "importante · não veio" : c.rara ? "preencher" : "não veio"}</span>` : `<span class="fonte${f.fonte === "digitado" ? " manual" : ""}">${esc(f.fonte)}</span>`;
@@ -191,11 +241,12 @@ function mostrar(d, digitado) {
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label></div>
 <aside>
 <div class="bloco"><h2>Na estante</h2><div class="previa" id="previa"></div><p class="mono" id="previa-txt"></p></div>
-<div class="bloco"><h2>Sinopse encontrada</h2>${capa}<p>${esc(d.sinopse || "Nenhuma sinopse nas bases. A IA vai precisar de mais contexto (você pode colar a quarta capa).")}</p>
-${d.assuntos.length ? `<div class="assuntos">${d.assuntos.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}</div>
-<p class="mono">A sinopse e os assuntos servem de base para a IA propor o corredor, a descrição e as tags. Eles não entram na biblioteca.</p>
+<div class="bloco"><h2>Sinopse ou quarta capa</h2>${capa}<textarea id="f-sinopse" rows="7" placeholder="Nenhuma base trouxe sinopse. Cole aqui a quarta capa ou escreva duas linhas sobre o livro (opcional).">${esc(d.sinopse || "")}</textarea>
+${d.assuntos.length ? `<div class="assuntos">${d.assuntos.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
+<p class="mono" style="margin-top:8px">Base para a IA propor corredor, descrição e tags. Não entra na biblioteca. Opcional.</p></div>
 </aside></div>
-<div class="proximas"><span class="mono" id="faltam"></span><button disabled>Propor corredor, descrição e tags (IA)</button><button disabled>Traduzir para PT-BR</button><button disabled>Salvar na biblioteca</button></div>`;
+<div class="proximas"><span class="mono" id="faltam"></span><button type="button" id="bt-linha">Copiar linha para o books.csv</button><button disabled title="próxima etapa">Propor corredor, descrição e tags (IA) · em breve</button><button disabled title="próxima etapa">Traduzir para PT-BR · em breve</button></div>
+<textarea id="linha-csv" class="mono" rows="3" readonly hidden style="width:100%;margin-top:10px"></textarea>`;
   atualizar();
 }
 // lombada proporcional (mesmas regras da estante: sem páginas = 192, sem medida = 14 × 21) e o que falta, sem travar nada
