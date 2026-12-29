@@ -1175,19 +1175,113 @@ async function bibConsultaIsbn(isbn, env) {
   if (capa) capa = capa.replace(/^http:\/\//, 'https://');
   return { campos, fontes: [...new Set(fontes)], consultas, sinopse: sinopse.slice(0, 4000), assuntos, capa: /^https:\/\//.test(capa) ? capa : '' };
 }
+// ---------- banco da biblioteca (tabela biblioteca_livros) ----------
+// dados = o livro com as MESMAS colunas do books.csv (a estante, o mapa e o oráculo leem esse formato).
+// Na primeira leitura com a tabela vazia, os livros do books.csv entram no banco já com as trocas de tags aprovadas (2026-12-29).
+const BIB_COLUNAS = ['#', 'ISBN / ISSN', 'Title', 'Author', 'Translator', 'Additional Texts', 'Publisher', 'Year', 'Language', 'Pages', 'Format & Dimensions', 'Cover & Illustrations', 'What and when to read it?', 'Category', 'Tags', 'Main'];
+const BIB_CORREDORES = ['Futures and Other Imaginations', 'Social Transformation and Other Forms of Organization', 'Ancestry and Other Relationships with the Land', 'Other Human Relationships', 'Identity and Other Subjectivities', 'Technology and Other Extensions', 'Creation and Other Ways of Seeing'];
+// trocas aprovadas pela Maia (ver doc biblioteca-regras); por livro quando a troca vale só para ele
+const BIB_TROCAS = { 'Class Struggle': 'Class Divide', 'Governance': 'Social Governance', 'Collective Existence': 'Interdependence', 'Eurocentrism': 'Decolonization', 'Creative Expression': 'Creativity', 'Gender-Based Violence': 'Gender Justice', 'Science Fiction': 'Speculative Fiction' };
+const BIB_TROCAS_LIVRO = { 'B-023': { 'Ethics': 'Temporality' }, 'B-011': { 'Technology': 'Political Economy' }, 'B-017': { 'Science': 'Psychology' } };
+let bibSchemaPronto = false;
+async function bibSchema(env, url) {
+  if (bibSchemaPronto) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS biblioteca_livros (id TEXT PRIMARY KEY, isbn TEXT, dados TEXT NOT NULL, criado TEXT NOT NULL, atualizado TEXT NOT NULL)').run();
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM biblioteca_livros').first();
+  if (!n || !n.n) await bibSemear(env, url);
+  bibSchemaPronto = true;
+}
+function bibLerCSV(texto) {
+  const t = String(texto).replace(/^\uFEFF/, ''), linhas = []; let linha = [], campo = '', aspas = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (aspas) { if (c === '"' && t[i + 1] === '"') { campo += '"'; i++; } else if (c === '"') aspas = false; else campo += c; }
+    else if (c === '"' && campo === '') aspas = true;
+    else if (c === ',') { linha.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; linha.push(campo); if (linha.some(x => x.trim())) linhas.push(linha); linha = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo || linha.length) { linha.push(campo); if (linha.some(x => x.trim())) linhas.push(linha); }
+  const cab = (linhas.shift() || []).map(s => s.trim());
+  return linhas.map(l => Object.fromEntries(cab.map((h, i) => [h, l[i] ?? ''])));
+}
+const bibCelula = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function bibTrocarTags(id, tags) {
+  const porLivro = BIB_TROCAS_LIVRO[id] || {};
+  return [...new Set(String(tags || '').split(',').map(t => t.trim()).filter(Boolean).map(t => porLivro[t] || BIB_TROCAS[t] || t))].join(', ');
+}
+async function bibSemear(env, url) {
+  const csv = await (await env.ASSETS.fetch(new Request(new URL('/lab/biblioteca/books.csv', url)))).text();
+  const agora = new Date().toISOString(), ops = [];
+  for (const r of bibLerCSV(csv)) {
+    const id = String(r['#'] || '').trim(); if (!/^B-\d{3,}$/.test(id) || !String(r.Title || '').trim()) continue;
+    const dados = Object.fromEntries(BIB_COLUNAS.map(c => [c, String(r[c] ?? '').trim()]));
+    dados.Tags = bibTrocarTags(id, dados.Tags);
+    ops.push(env.DB.prepare('INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?)').bind(id, bibIsbn13(dados['ISBN / ISSN']) || '', JSON.stringify(dados), agora, agora));
+  }
+  for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
+}
+async function bibTodos(env) {
+  const { results } = await env.DB.prepare('SELECT id, dados FROM biblioteca_livros ORDER BY id').all();
+  return results.map(l => { try { return JSON.parse(l.dados); } catch (e) { return null; } }).filter(Boolean);
+}
+function bibParaCSV(livros) {
+  return [BIB_COLUNAS.map(bibCelula).join(','), ...livros.map(l => BIB_COLUNAS.map(c => bibCelula(l[c])).join(','))].join('\n') + '\n';
+}
+// livro novo vindo do /add: só colunas conhecidas, só texto, tamanhos limitados; o código B-NNN é do servidor
+function bibLimpaLivro(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { erro: 'livro inválido' };
+  const out = {};
+  for (const c of BIB_COLUNAS) {
+    if (c === '#') continue;
+    const v = d[c]; if (v != null && typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') return { erro: 'campo inválido: ' + c };
+    out[c] = bibLimpa(v).slice(0, c === 'What and when to read it?' ? 2000 : 400);
+  }
+  if (!out.Title) return { erro: 'falta o título' };
+  if (out.Category && !BIB_CORREDORES.includes(out.Category)) return { erro: 'corredor desconhecido' };
+  const tags = out.Tags.split(',').map(t => t.trim()).filter(Boolean);
+  if (tags.length > 5) return { erro: 'no máximo 5 tags' };
+  out.Tags = tags.join(', ');
+  out.Main = /^(true|sim|1|yes)$/i.test(String(d.Main)) ? 'TRUE' : 'FALSE';
+  return { livro: out };
+}
+async function bibSalvar(env, d) {
+  const { livro, erro } = bibLimpaLivro(d); if (erro) return { status: 400, corpo: { erro } };
+  const isbn = livro['ISBN / ISSN'] ? bibIsbn13(livro['ISBN / ISSN']) || '' : '';
+  if (isbn) {
+    const ja = await env.DB.prepare('SELECT id FROM biblioteca_livros WHERE isbn = ?').bind(isbn).first();
+    if (ja) return { status: 409, corpo: { erro: 'este ISBN já está na biblioteca: ' + ja.id, id: ja.id } };
+  }
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const m = await env.DB.prepare("SELECT MAX(CAST(SUBSTR(id, 3) AS INTEGER)) AS n FROM biblioteca_livros WHERE id LIKE 'B-%'").first();
+    const id = 'B-' + String(((m && m.n) || 0) + 1).padStart(3, '0'), agora = new Date().toISOString();
+    const dados = { '#': id, ...livro };
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?)').bind(id, isbn, JSON.stringify(dados), agora, agora).run();
+    if (r.meta && r.meta.changes) return { status: 200, corpo: { ok: true, id } };
+  }
+  return { status: 409, corpo: { erro: 'não consegui reservar o código; tente de novo' } };
+}
 async function bibDuplicado(env, url, isbn) {
   try {
-    const csv = await (await env.ASSETS.fetch(new Request(new URL('/lab/biblioteca/books.csv', url)))).text();
-    for (const linha of csv.split(/\r?\n/).slice(1)) {
-      const m = linha.match(/^(B-\d+),([^,]*),("?)([^,"]*)/);
-      if (m && bibIsbn13(m[2]) === isbn) return { id: m[1], titulo: m[4] };
-    }
-  } catch (e) {}
+    await bibSchema(env, url);
+    const l = await env.DB.prepare('SELECT id, dados FROM biblioteca_livros WHERE isbn = ?').bind(isbn).first();
+    if (l) return { id: l.id, titulo: (JSON.parse(l.dados).Title || '') };
+  } catch (e) { console.error('biblioteca duplicado', e); }
   return null;
 }
 async function apiBiblioteca(request, env, url) {
   const rota = url.pathname.slice('/api/biblioteca/'.length).replace(/\/+$/, '');
   try {
+    // aberto: a tabela pública de livros, no formato do books.csv (estante, mapa e oráculo)
+    if (request.method === 'GET' && rota === 'books.csv') {
+      try {
+        await bibSchema(env, url);
+        return new Response(bibParaCSV(await bibTodos(env)), { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' } });
+      } catch (e) {
+        console.error('biblioteca csv', e);
+        return env.ASSETS.fetch(new Request(new URL('/lab/biblioteca/books.csv', url)));
+      }
+    }
     if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
     if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
     if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true, ia: !!env.AI, banco: !!env.DB });
@@ -1196,6 +1290,14 @@ async function apiBiblioteca(request, env, url) {
       if (!isbn) return slidesJson({ erro: 'ISBN inválido (confira os dígitos)' }, 400);
       const [dados, duplicado] = await Promise.all([bibConsultaIsbn(isbn, env), bibDuplicado(env, url, isbn)]);
       return slidesJson({ isbn, duplicado, ...dados });
+    }
+    if (request.method === 'POST' && rota === 'livro') {
+      if (!/application\/json/.test(request.headers.get('content-type') || '')) return slidesJson({ erro: 'envie JSON' }, 415);
+      const corpo = await request.text(); if (corpo.length > 20000) return slidesJson({ erro: 'livro grande demais' }, 413);
+      let d; try { d = JSON.parse(corpo); } catch (e) { return slidesJson({ erro: 'JSON inválido' }, 400); }
+      await bibSchema(env, url);
+      const r = await bibSalvar(env, d && d.livro);
+      return slidesJson(r.corpo, r.status);
     }
     return slidesJson({ erro: 'rota desconhecida' }, 404);
   } catch (e) {

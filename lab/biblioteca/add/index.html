@@ -46,6 +46,13 @@ main{max-width:1080px;margin:0 auto;padding:28px var(--g) 80px}
 .cand{display:block;width:100%;text-align:left;margin-top:6px;font-size:14px;padding:8px 10px;background:#fff}
 .cand:hover .fonte{color:var(--tinta)}
 #f-sinopse{width:100%;border:1px solid var(--linha);padding:9px 11px;font-size:14px;line-height:1.45;border-radius:0;resize:vertical}
+.sec{margin:28px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.sec .mono{text-transform:none;letter-spacing:0;color:var(--suave);font-weight:400}
+.campo select{width:100%;border:1px solid var(--linha);background:#fff;padding:9px 11px;font-size:15px;border-radius:0}
+.campo textarea#f-what{min-height:110px}
+button.forte{background:var(--tinta);color:var(--papel)}
+button.forte:hover{background:var(--papel);color:var(--tinta)}
+.aviso a{color:inherit}
 .pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
 .pick input{width:20px;height:20px;accent-color:var(--tinta)}
 aside .bloco{border:1px solid var(--tinta);padding:16px;margin-bottom:16px;background:#fff}
@@ -200,22 +207,55 @@ document.addEventListener("click", e => {
     const si = $("f-sinopse"); if (si && !si.value.trim() && d.sinopse) si.value = d.sinopse.trim();
     atualizar(); return;
   }
-  if (e.target.closest("#bt-linha")) linhaCSV();
+  if (e.target.closest("#bt-salvar")) salvar();
+  const tg = e.target.closest("[data-tag]"); if (tg) addTag(tg.dataset.tag);
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "bt-titulo-q") buscarTitulo(); });
-// linha no formato do books.csv, com o próximo código. Corredor, descrição e tags ficam vazios até a etapa da IA.
-async function linhaCSV() {
-  const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
-  if (!val("title")) { $("faltam").textContent = "Falta o título (o único obrigatório)."; return; }
-  let prox = "B-???";
-  try { const t = await (await fetch("/lab/biblioteca/books.csv", { cache: "no-store" })).text(); const n = Math.max(0, ...[...t.matchAll(/^B-(\d+),/gm)].map(m => +m[1])); prox = "B-" + String(n + 1).padStart(3, "0"); } catch {}
-  const q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  const cols = [prox, val("isbn"), val("title"), val("author"), val("translator"), val("extra"), val("publisher"), val("year"), val("language"), val("pages"), formatoFinal(), val("art"), "", "", "", $("f-main").checked ? "TRUE" : "FALSE"];
-  const linha = cols.map(q).join(","), ta = $("linha-csv");
-  ta.hidden = false; ta.value = linha; ta.select();
-  try { await navigator.clipboard.writeText(linha); $("faltam").textContent = `Linha ${prox} copiada. Cole no fim do books.csv. Corredor, descrição e tags ficam vazios até a etapa da IA.`; }
-  catch { $("faltam").textContent = "Selecionei a linha abaixo: copie e cole no fim do books.csv."; }
+
+// corredores e tags existentes, lidos da biblioteca pública (para a lista de sugestões)
+const CORREDORES = ["Futures and Other Imaginations", "Social Transformation and Other Forms of Organization", "Ancestry and Other Relationships with the Land", "Other Human Relationships", "Identity and Other Subjectivities", "Technology and Other Extensions", "Creation and Other Ways of Seeing"];
+let TAGS = [], CONTAGEM = {};
+function lerCSV(t) {
+  t = t.replace(/^\uFEFF/, ""); const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"' && f === "") q = true; else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(f); if (row.some(x => x.trim())) rows.push(row); row = []; f = ""; } else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const h = (rows.shift() || []).map(x => x.trim()); return rows.map(r => Object.fromEntries(h.map((k, i) => [k, r[i] ?? ""])));
 }
+fetch("/api/biblioteca/books.csv", { cache: "no-cache" }).then(r => r.ok ? r.text() : "").then(t => {
+  for (const l of lerCSV(t)) for (const x of String(l.Tags || "").split(",").map(y => y.trim()).filter(Boolean)) CONTAGEM[x] = (CONTAGEM[x] || 0) + 1;
+  TAGS = Object.keys(CONTAGEM).sort((a, b) => CONTAGEM[b] - CONTAGEM[a] || a.localeCompare(b));
+}).catch(() => {});
+function tagsAtuais() { return ($("f-tags").value || "").split(",").map(x => x.trim()).filter(Boolean); }
+function addTag(t) { const a = tagsAtuais(); if (a.includes(t) || a.length >= 5) return; a.push(t); $("f-tags").value = a.join(", "); sugerirTags(); atualizar(); }
+function sugerirTags() {
+  const box = $("tags-sug"); if (!box) return; const a = tagsAtuais();
+  box.innerHTML = TAGS.filter(t => !a.includes(t)).slice(0, 24).map(t => `<button type="button" data-tag="${esc(t)}">${esc(t)} · ${CONTAGEM[t]}</button>`).join("");
+}
+document.addEventListener("input", e => { if (e.target.id === "f-tags") sugerirTags(); });
+document.addEventListener("change", e => { if (e.target.id === "f-cat") e.target.closest(".campo").classList.toggle("vazio", !e.target.value); });
+async function salvar() {
+  const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
+  const msg = $("salvo"); msg.hidden = false; msg.className = "aviso";
+  if (!val("title")) { msg.className = "aviso erro"; msg.textContent = "Falta o título (o único obrigatório)."; return; }
+  const tags = tagsAtuais(); if (tags.length > 5) { msg.className = "aviso erro"; msg.textContent = "No máximo 5 tags."; return; }
+  const livro = {
+    "ISBN / ISSN": val("isbn"), "Title": val("title"), "Author": val("author"), "Translator": val("translator"), "Additional Texts": val("extra"),
+    "Publisher": val("publisher"), "Year": val("year"), "Language": val("language"), "Pages": val("pages"), "Format & Dimensions": formatoFinal(),
+    "Cover & Illustrations": val("art"), "What and when to read it?": val("what"), "Category": val("cat"), "Tags": tags.join(", "), "Main": $("f-main").checked,
+  };
+  $("bt-salvar").disabled = true; msg.textContent = "salvando…";
+  try {
+    const r = await fetch("/api/biblioteca/livro", { method: "POST", headers: { Authorization: "Bearer " + chave, "content-type": "application/json" }, body: JSON.stringify({ livro }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) return telaEntrar("A chave mudou ou expirou.");
+    if (!r.ok) throw Error(d.erro || "erro " + r.status);
+    msg.innerHTML = `Salvo como <strong>${esc(d.id)}</strong>. <a href="/lab/biblioteca/#${esc(d.id)}">Ver na biblioteca</a> · <button type="button" id="bt-outro">Adicionar outro livro</button>`;
+  } catch (e) { msg.className = "aviso erro"; msg.textContent = e.message; $("bt-salvar").disabled = false; }
+}
+document.addEventListener("click", e => { if (e.target.closest("#bt-outro")) { $("resultado").innerHTML = ""; $("estado").textContent = ""; $("isbn").value = ""; $("isbn").focus(); scrollTo(0, 0); } });
 
 function mostrar(d, digitado) {
   const achou = Object.keys(d.campos).length > 0;
@@ -236,15 +276,25 @@ function mostrar(d, digitado) {
 <datalist id="idiomas"><option>Portuguese</option><option>English</option><option>Spanish</option><option>French</option><option>Italian</option><option>German</option></datalist>
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
-<label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label></div>
+<label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label>
+<h2 class="sec">Na biblioteca <span class="mono">(por enquanto à mão; a IA vai propor na próxima etapa)</span></h2>
+<div class="campo imp${d._cat ? "" : " vazio"}" data-campo="cat"><label for="f-cat">Category (corredor) <span class="fonte nada">sem corredor = Unclassified</span></label>
+<select id="f-cat"><option value="">— escolher —</option>${CORREDORES.map(c => `<option>${esc(c)}</option>`).join("")}</select></div>
+<div class="campo" data-campo="tags"><label for="f-tags">Tags <span class="fonte manual">até 5, separadas por vírgula</span></label>
+<input id="f-tags" list="tags-existentes" placeholder="Ex.: Worldmaking, Interdependence"><div class="outras" id="tags-sug"></div>
+<datalist id="tags-existentes">${TAGS.map(t => `<option>${esc(t)}</option>`).join("")}</datalist></div>
+<div class="campo" data-campo="what"><label for="f-what">What and when to read it? <span class="fonte manual">EN · 3 frases; a 3ª começa com “Read it when…”</span></label>
+<textarea id="f-what" rows="5" placeholder="This book… It explores… Read it when seeking…, or when exploring human questions about…"></textarea></div>
+</div>
 <aside>
 <div class="bloco"><h2>Na estante</h2><div class="previa" id="previa"></div><p class="mono" id="previa-txt"></p></div>
 <div class="bloco"><h2>Sinopse ou quarta capa</h2><textarea id="f-sinopse" rows="7" placeholder="Nenhuma base trouxe sinopse. Cole aqui a quarta capa ou escreva duas linhas sobre o livro (opcional).">${esc(d.sinopse || "")}</textarea>
 ${d.assuntos.length ? `<div class="assuntos">${d.assuntos.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
 <p class="mono" style="margin-top:8px">Base para a IA propor corredor, descrição e tags. Não entra na biblioteca. Opcional.</p></div>
 </aside></div>
-<div class="proximas"><span class="mono" id="faltam"></span><button type="button" id="bt-linha">Copiar linha para o books.csv</button><button disabled title="próxima etapa">Propor corredor, descrição e tags (IA) · em breve</button><button disabled title="próxima etapa">Traduzir para PT-BR · em breve</button></div>
-<textarea id="linha-csv" class="mono" rows="3" readonly hidden style="width:100%;margin-top:10px"></textarea>`;
+<div class="proximas"><span class="mono" id="faltam"></span><button type="button" id="bt-salvar" class="forte">Salvar na biblioteca</button><button disabled title="próxima etapa">Propor corredor, descrição e tags (IA) · em breve</button><button disabled title="próxima etapa">Traduzir para PT-BR · em breve</button></div>
+<p id="salvo" class="aviso" hidden></p>`;
+  sugerirTags();
   atualizar();
 }
 // lombada proporcional (mesmas regras da estante: sem páginas = 192, sem medida = 14 × 21) e o que falta, sem travar nada

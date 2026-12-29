@@ -1,6 +1,6 @@
 /* =====================================================================
    Módulo de livros · Biblioteca · Outra Coisa é Possível
-   Arquivo único: estilo e comportamento. Os dados vêm de books.csv.
+   Arquivo único: estilo e comportamento. Os dados vêm do banco (/api/biblioteca/books.csv); books.csv é a reserva.
 
    Uso em qualquer página da gira.:
 
@@ -44,7 +44,7 @@ if (!document.getElementById("ocp-livros-fontes")) {
 
 /* ================= CONFIG ================= */
 const CONFIG = {
-  csv: BASE + "books.csv", matter: BASE + "matter.min.js", fetchTimeout: 9000,
+  csv: "/api/biblioteca/books.csv", csvReserva: BASE + "books.csv", matter: BASE + "matter.min.js", fetchTimeout: 9000,
   defaultDimensionsCm: { width: 14, height: 21 }, defaultPages: 192,
   minSpineWidth: 24, maxSpineWidth: 96, pageWidthFactor: .145, spineBase: 20,
   desktopPxPerCm: 15.5, mobilePxPerCm: 11.8, maxShelfFill: .8, desktopShelfMax: 9, mobileShelfMax: 6,
@@ -153,6 +153,12 @@ function normalize(r, i) {
   b.haystack = fold([b.title, b.author, b.tags.join(" ")].join(" "));
   b.words = new Set(fold(full).split(/[^a-z0-9]+/).filter(Boolean));   // palavras inteiras da descrição
   return b;
+}
+
+// a tabela vem do banco (/api/biblioteca/books.csv); se o banco falhar, usa o books.csv ao lado deste arquivo
+function lerTabela(url) {
+  const ler = u => fetch(u, { cache: "no-cache", signal: AbortSignal.timeout ? AbortSignal.timeout(CONFIG.fetchTimeout) : undefined }).then(r => { if (!r.ok) throw Error("HTTP " + r.status); return r.text(); }).then(t => { if (!/^\uFEFF?#,/.test(t) && !/Title/.test(t.split("\n")[0])) throw Error("not a CSV"); return t; });
+  return ler(url).catch(err => { if (url === CONFIG.csvReserva) throw err; console.warn("biblioteca: banco indisponível, usando books.csv", err); return ler(CONFIG.csvReserva); });
 }
 
 let matterLoading = null;
@@ -1078,7 +1084,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     const url = host.getAttribute("csv") || CONFIG.csv;
     try {
       const [text, M] = await Promise.all([
-        fetch(url, { cache: "no-cache", signal: AbortSignal.timeout ? AbortSignal.timeout(CONFIG.fetchTimeout) : undefined }).then(r => { if (!r.ok) throw Error("HTTP " + r.status); return r.text(); }),
+        lerTabela(url),
         loadMatter(),
       ]);
       Matter = M;

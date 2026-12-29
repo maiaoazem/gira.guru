@@ -41,7 +41,7 @@ if (!document.getElementById("ocp-mapa-fontes")) {
 
 /* ================= CONFIG ================= */
 const CONFIG = {
-  csv: BASE + "books.csv",
+  csv: "/api/biblioteca/books.csv", csvReserva: BASE + "books.csv",
   mono: '"Courier Prime","Courier New",monospace',
   raio: .4,             // raio da esfera, em fração do lado menor da área do globo
   giro: .04,            // rotação automática (rad/s)
@@ -481,8 +481,11 @@ function mount(host) {
   async function init() {
     resize(); ro.observe(box); io.observe(box);
     try {
-      const r = await fetch(host.getAttribute("csv") || CONFIG.csv, { cache: "no-cache" }); if (!r.ok) throw Error("HTTP " + r.status);
-      G = buildGraph(parseCSV(await r.text())); if (!G.nodes.length) throw Error("No tags");
+      // a tabela vem do banco; se ele falhar, usa o books.csv ao lado deste arquivo
+      const ler = async u => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw Error("HTTP " + r.status); return r.text(); };
+      const url = host.getAttribute("csv") || CONFIG.csv;
+      const texto = await ler(url).catch(e => { if (url === CONFIG.csvReserva) throw e; console.warn("mapa: banco indisponível, usando books.csv", e); return ler(CONFIG.csvReserva); });
+      G = buildGraph(parseCSV(texto)); if (!G.nodes.length) throw Error("No tags");
     } catch (err) { console.warn("mapa:", err); $("carregando").textContent = "[ the map could not be loaded ]"; return; }
     maxCount = G.nodes[0].count;
     await document.fonts?.load(`400 12px ${CONFIG.mono}`).catch(() => {});
