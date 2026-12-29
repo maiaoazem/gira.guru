@@ -255,6 +255,12 @@ fetch("/api/biblioteca/books.csv", { cache: "no-cache" }).then(r => r.ok ? r.tex
   for (const l of lerCSV(t)) for (const x of String(l.Tags || "").split(",").map(y => y.trim()).filter(Boolean)) CONTAGEM[x] = (CONTAGEM[x] || 0) + 1;
   TAGS = Object.keys(CONTAGEM).sort((a, b) => CONTAGEM[b] - CONTAGEM[a] || a.localeCompare(b));
 }).catch(() => {});
+// faixas do vocabulário pelo número de livros: topo = do percentil 75 para cima (e 2+ livros); média = 2 livros até abaixo do topo; raras = 1 livro
+function faixas() {
+  const v = Object.values(CONTAGEM).sort((a, b) => a - b); if (!v.length) return { corte: 0, topo: [], media: [], raras: [] };
+  const corte = Math.max(2, v[Math.floor(.75 * (v.length - 1))]);
+  return { corte, topo: TAGS.filter(t => CONTAGEM[t] >= corte), media: TAGS.filter(t => CONTAGEM[t] >= 2 && CONTAGEM[t] < corte), raras: TAGS.filter(t => CONTAGEM[t] === 1) };
+}
 function tagsAtuais() { return ($("f-tags").value || "").split(",").map(x => x.trim()).filter(Boolean); }
 function addTag(t) { const a = tagsAtuais(); if (a.includes(t) || a.length >= 5) return; a.push(t); $("f-tags").value = a.join(", "); sugerirTags(); atualizar(); }
 function sugerirTags() {
@@ -267,7 +273,11 @@ document.addEventListener("change", e => { if (e.target.id === "f-cat") e.target
 // Regras: doc biblioteca-regras (What and when em 3 frases; 5 tags reusando o vocabulário; no máximo 3 novas, cada uma com mãe).
 function pedidoIA() {
   const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
-  const vocab = TAGS.map(t => `${t} (${CONTAGEM[t]})`).join(", ");
+  const F = faixas(), lista = arr => arr.map(t => `${t} (${CONTAGEM[t]})`).join(", ");
+  const vocab = TAGS.length ? `
+  TOP tier (${F.corte}+ books): ${lista(F.topo)}
+  MIDDLE tier (2 to ${F.corte - 1} books): ${lista(F.media)}
+  RARE (1 book; usable, but they do not count for the tiers): ${lista(F.raras)}` : "";
   const livro = { title: val("title"), author: val("author"), translator: val("translator"), publisher: val("publisher"), year: val("year"), language: val("language"), isbn: val("isbn") };
   const sin = val("sinopse");
   return `You are cataloguing one book for Maia Oazem's library (gira.guru/lab/biblioteca). Answer ONLY with the JSON at the end.
@@ -287,9 +297,10 @@ ${livro.isbn ? "" : "This edition has NO ISBN (older or small edition). Identify
 - Order: the 1st is the book's central axis; then from most central to most peripheral.
 - Reuse the existing vocabulary below by MEANING, not by identical words. Prefer the right specific tag over a vague broad one; if the exact subject of the book is a specific tag, keep the specific one.
 - Do not force existing tags: the path may be exploratory. But a new tag must never be loose: each one needs a parent ("mae") from the vocabulary or from the tree.
-- New tags: at most 3 (1 if it is far enough from all existing ones; 2 if still far; 3 only at the limit). Never a near-synonym of an existing tag at the same level.
+- Composition of the 5 tags (MANDATORY): at least 2 from the TOP tier, at least 1 from the MIDDLE tier, and at most 2 new tags (a tag is NEW if it is not in the vocabulary below, even if it sounds familiar). The remaining slot, if any, can be any existing tag. Never a near-synonym of an existing tag at the same level.
+- Every tag that is not in the vocabulary below MUST be listed in "tags_novas" with its parent ("mae") and reason. An undeclared new tag is an error.
 - Never as tags: genre or format (novel, essay), author names, movements or places (unless as a concept), or terms too generic to say anything about the book ("Ethics", "Science", "Society"). "Speculative Fiction" is accepted as a concept.
-- Existing vocabulary (books using each): ${vocab || "(could not load; propose freely, following the rules)"}
+- Existing vocabulary, by tier (books using each): ${vocab || "(could not load; propose freely, following the rules)"}
 - Tree (parent → children), for choosing parents: Hope and Fear (base roots) · Critique of Capitalism → Political Economy, Historical Materialism, Class Divide · Political Thought → Democracy, Social Governance, Micropolitics, Geopolitics, Power Structures · Collective Organization → Autonomy, Political Resistance, Collective Liberation, Social Transformation · Decolonization → Land Rights · Alternative Cosmologies → Ancestral Knowledge, Spirituality (→ Symbolism) · Interdependence → More-than-Human Relationships, Ecology, Ethics of Care · Feminist Thought → Gender Justice (→ Reproductive Rights), Intersectionality · Racial Identity → Anti-Racism · Technology → Artificial Intelligence, Digital Culture, Transhumanism, Biotechnology · Science (tree only) → Psychology, Biotechnology · Subjectivity → Psychology, Professional Identity · Worldmaking → Storytelling (→ Narrative Structures, Speculative Fiction), Temporality · Creativity → Play, Design (→ Innovation), Visual Culture, Cultural Representation.
 
 2b) Tag quality checks (these override anything above)
@@ -347,7 +358,11 @@ function aplicarIA() {
   }
   const novas = tags.filter(t => !CONTAGEM[t]);
   const info = (Array.isArray(d.tags_novas) ? d.tags_novas : []).reduce((m, x) => (x && x.tag ? (m[x.tag] = x, m) : m), {});
-  if (novas.length > 3) avisos.push(`${novas.length} tags novas (o máximo são 3)`);
+  if (novas.length > 2) avisos.push(`${novas.length} tags novas (o máximo são 2)`);
+  const naoDecl = novas.filter(t => !info[t]); if (TAGS.length && naoDecl.length) avisos.push(`tag nova sem aviso em tags_novas (sem mãe): ${naoDecl.join(", ")}`);
+  if (TAGS.length) { const F = faixas(), nt = tags.filter(t => F.topo.includes(t)).length, nm = tags.filter(t => F.media.includes(t)).length;
+    if (nt < 2) avisos.push(`só ${nt} tag(s) do topo (${F.corte}+ livros); o certo são 2 ou mais`);
+    if (nm < 1) avisos.push(`nenhuma tag da média (2 a ${F.corte - 1} livros); o certo é 1 ou mais`); }
   const MAE = { "Political Economy": "Critique of Capitalism", "Historical Materialism": "Critique of Capitalism", "Class Divide": "Critique of Capitalism", "Democracy": "Political Thought", "Social Governance": "Political Thought", "Micropolitics": "Political Thought", "Geopolitics": "Political Thought", "Power Structures": "Political Thought", "Autonomy": "Collective Organization", "Political Resistance": "Collective Organization", "Collective Liberation": "Collective Organization", "Social Transformation": "Collective Organization", "Land Rights": "Decolonization", "Ancestral Knowledge": "Alternative Cosmologies", "Spirituality": "Alternative Cosmologies", "Symbolism": "Spirituality", "More-than-Human Relationships": "Interdependence", "Ecology": "Interdependence", "Ethics of Care": "Interdependence", "Gender Justice": "Feminist Thought", "Reproductive Rights": "Gender Justice", "Intersectionality": "Feminist Thought", "Anti-Racism": "Racial Identity", "Artificial Intelligence": "Technology", "Digital Culture": "Technology", "Transhumanism": "Technology", "Biotechnology": "Technology", "Psychology": "Subjectivity", "Professional Identity": "Subjectivity", "Storytelling": "Worldmaking", "Narrative Structures": "Storytelling", "Speculative Fiction": "Storytelling", "Temporality": "Worldmaking", "Play": "Creativity", "Design": "Creativity", "Innovation": "Design", "Visual Culture": "Creativity", "Cultural Representation": "Creativity" };
   for (const t of tags) if (MAE[t] && tags.includes(MAE[t])) avisos.push(`"${t}" e a mãe dela, "${MAE[t]}", estão juntas`);
   const raiz = t => { let r = t, n = 0; while (MAE[r] && n++ < 5) r = MAE[r]; return r; };
