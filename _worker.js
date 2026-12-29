@@ -16,6 +16,7 @@ export default {
     if (url.pathname.startsWith('/api/sinais/') && !SUBDOMINIOS[url.hostname]) return apiSinais(request, env, url);
     if (url.pathname.startsWith('/api/hq/') && !SUBDOMINIOS[url.hostname]) return apiHQ(request, env, url);
     if (url.pathname.startsWith('/api/sistema/') && !SUBDOMINIOS[url.hostname]) return apiSistema(request, env, url);
+    if (url.pathname.startsWith('/api/biblioteca/') && !SUBDOMINIOS[url.hostname]) return apiBiblioteca(request, env, url);
     if (url.pathname.startsWith('/api/os/') && !SUBDOMINIOS[url.hostname]) return apiOS(request, env, url);
     if ((url.pathname === '/OS' || url.pathname === '/OS/' || url.pathname === '/os') && !SUBDOMINIOS[url.hostname]) return Response.redirect(url.origin + '/os/' + url.search, 301);
     const pasta = SUBDOMINIOS[url.hostname];
@@ -1003,6 +1004,119 @@ async function snPublico(db) {
   const listas = {};
   for (const l of (await db.prepare('SELECT id, dados FROM sinais_listas').all()).results) listas[l.id] = JSON.parse(l.dados);
   return { schema: 'gira-sinais', version: 1, listas, blocos, relacoes };
+}
+
+// ===================================================================
+// Biblioteca (/lab/biblioteca/add): cadastro de livros por ISBN.
+// Etapa 1 (2026-12-29): só a busca. Banco, IA e tradução vêm depois.
+//   GET /api/biblioteca/ping          -> confere a chave
+//   GET /api/biblioteca/isbn/<isbn>   -> { isbn, duplicado, campos: {campo: {v, fonte}}, fontes, sinopse, assuntos, capa }
+// Tudo só com a chave (EDITOR_CHAVE). Os hosts consultados são fixos; o ISBN só passa se for 10 ou 13 dígitos válidos.
+// ===================================================================
+function bibIsbn13(bruto) {
+  const s = String(bruto || '').toUpperCase().replace(/[^0-9X]/g, '');
+  if (/^\d{13}$/.test(s)) {
+    const soma = [...s.slice(0, 12)].reduce((t, d, i) => t + Number(d) * (i % 2 ? 3 : 1), 0);
+    return (10 - soma % 10) % 10 === Number(s[12]) ? s : null;
+  }
+  if (/^\d{9}[\dX]$/.test(s)) {
+    const soma = [...s].reduce((t, d, i) => t + (d === 'X' ? 10 : Number(d)) * (10 - i), 0);
+    if (soma % 11) return null;
+    const base = '978' + s.slice(0, 9), c = [...base].reduce((t, d, i) => t + Number(d) * (i % 2 ? 3 : 1), 0);
+    return base + ((10 - c % 10) % 10);
+  }
+  return null;
+}
+async function bibBuscar(u, ms = 7000) {
+  try {
+    const r = await fetch(u, { signal: AbortSignal.timeout(ms), headers: { 'accept': 'application/json', 'user-agent': 'gira.guru biblioteca' }, cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+const BIB_IDIOMAS = { pt: 'Portuguese', por: 'Portuguese', en: 'English', eng: 'English', es: 'Spanish', spa: 'Spanish', fr: 'French', fre: 'French', fra: 'French', it: 'Italian', ita: 'Italian', de: 'German', ger: 'German', deu: 'German' };
+const bibLimpa = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+const bibAno = s => (String(s || '').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1] || '';
+async function bibConsultaIsbn(isbn) {
+  const [ba, gb, ol] = await Promise.all([
+    bibBuscar('https://brasilapi.com.br/api/isbn/v1/' + isbn),
+    bibBuscar('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn),
+    bibBuscar('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data'),
+  ]);
+  const fontes = [], cand = {}; // campo -> [{v, fonte}] em ordem de prioridade
+  const poe = (campo, v, fonte) => { v = bibLimpa(v); if (v) (cand[campo] ||= []).push({ v, fonte }); };
+  let sinopse = '', assuntos = [], capa = '';
+  if (ba && ba.title) {
+    const f = ({ cbl: 'CBL', 'mercado-editorial': 'Mercado Editorial', 'open-library': 'Open Library', 'google-books': 'Google Books' })[ba.provider] || 'BrasilAPI';
+    fontes.push(f);
+    poe('title', ba.subtitle ? ba.title + ': ' + ba.subtitle : ba.title, f);
+    poe('author', (ba.authors || []).join(', '), f);
+    poe('publisher', ba.publisher, f);
+    poe('year', bibAno(ba.year), f);
+    poe('pages', ba.page_count > 0 ? String(ba.page_count) : '', f);
+    const d = ba.dimensions, un = d && (d.unit === 'CENTIMETER' ? 'cm' : d.unit === 'INCH' ? 'in' : (d.unit || '').toLowerCase());
+    const medida = d && d.width && d.height ? `${d.width} × ${d.height} ${un || 'cm'}` : '';
+    const fmt = ba.format === 'PHYSICAL' ? '' : bibLimpa(ba.format);
+    poe('format', [fmt, medida].filter(Boolean).join(', '), f);
+    sinopse ||= bibLimpa(ba.synopsis); if (Array.isArray(ba.subjects)) assuntos.push(...ba.subjects); capa ||= ba.cover_url || '';
+  }
+  const g = gb && gb.items && gb.items[0] && gb.items[0].volumeInfo;
+  if (g) {
+    fontes.push('Google Books');
+    poe('title', g.subtitle ? g.title + ': ' + g.subtitle : g.title, 'Google Books');
+    poe('author', (g.authors || []).join(', '), 'Google Books');
+    poe('publisher', g.publisher, 'Google Books');
+    poe('year', bibAno(g.publishedDate), 'Google Books');
+    poe('pages', g.pageCount > 0 ? String(g.pageCount) : '', 'Google Books');
+    poe('language', BIB_IDIOMAS[(g.language || '').toLowerCase()] || '', 'Google Books');
+    if (g.dimensions && g.dimensions.height) poe('format', [g.dimensions.width, g.dimensions.height].filter(Boolean).join(' × '), 'Google Books');
+    sinopse ||= bibLimpa(String(g.description || '').replace(/<[^>]+>/g, ' ')); if (Array.isArray(g.categories)) assuntos.push(...g.categories);
+    capa ||= (g.imageLinks && (g.imageLinks.thumbnail || g.imageLinks.smallThumbnail)) || '';
+  }
+  const o = ol && ol['ISBN:' + isbn];
+  if (o) {
+    fontes.push('Open Library');
+    poe('title', o.subtitle ? o.title + ': ' + o.subtitle : o.title, 'Open Library');
+    poe('author', (o.authors || []).map(a => a.name).join(', '), 'Open Library');
+    poe('publisher', (o.publishers || []).map(p => p.name).join(', '), 'Open Library');
+    poe('year', bibAno(o.publish_date), 'Open Library');
+    poe('pages', o.number_of_pages > 0 ? String(o.number_of_pages) : '', 'Open Library');
+    if (Array.isArray(o.subjects)) assuntos.push(...o.subjects.map(s => s.name || s));
+    capa ||= (o.cover && (o.cover.medium || o.cover.large)) || '';
+  }
+  const campos = {};
+  for (const [k, lista] of Object.entries(cand)) campos[k] = { v: lista[0].v, fonte: lista[0].fonte, outras: lista.slice(1).filter(x => x.v !== lista[0].v) };
+  assuntos = [...new Set(assuntos.map(bibLimpa).filter(Boolean))].slice(0, 20);
+  if (capa && !/^https:\/\//.test(capa)) capa = capa.replace(/^http:\/\//, 'https://');
+  return { campos, fontes: [...new Set(fontes)], sinopse: sinopse.slice(0, 4000), assuntos, capa: /^https:\/\//.test(capa) ? capa : '' };
+}
+async function bibDuplicado(env, url, isbn) {
+  try {
+    const csv = await (await env.ASSETS.fetch(new Request(new URL('/lab/biblioteca/books.csv', url)))).text();
+    for (const linha of csv.split(/\r?\n/).slice(1)) {
+      const m = linha.match(/^(B-\d+),([^,]*),("?)([^,"]*)/);
+      if (m && bibIsbn13(m[2]) === isbn) return { id: m[1], titulo: m[4] };
+    }
+  } catch (e) {}
+  return null;
+}
+async function apiBiblioteca(request, env, url) {
+  const rota = url.pathname.slice('/api/biblioteca/'.length).replace(/\/+$/, '');
+  try {
+    if (!env.EDITOR_CHAVE) return slidesJson({ erro: 'chave de edição não configurada no Worker' }, 503);
+    if (!(await slidesChaveOk(request, env))) return slidesJson({ erro: 'chave inválida' }, 401);
+    if (request.method === 'GET' && rota === 'ping') return slidesJson({ ok: true, ia: !!env.AI, banco: !!env.DB });
+    if (request.method === 'GET' && rota.startsWith('isbn/')) {
+      const isbn = bibIsbn13(decodeURIComponent(rota.slice(5)));
+      if (!isbn) return slidesJson({ erro: 'ISBN inválido (confira os dígitos)' }, 400);
+      const [dados, duplicado] = await Promise.all([bibConsultaIsbn(isbn), bibDuplicado(env, url, isbn)]);
+      return slidesJson({ isbn, duplicado, ...dados });
+    }
+    return slidesJson({ erro: 'rota desconhecida' }, 404);
+  } catch (e) {
+    console.error('biblioteca', e);
+    return slidesJson({ erro: 'falha na biblioteca' }, 500);
+  }
 }
 
 async function apiSinais(request, env, url) {

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Biblioteca · adicionar livro</title>
+<style>
+@font-face{font-family:"Instrument Sans";src:url("/lab/biblioteca/fonts/InstrumentSans-Variable.woff2") format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Cormorant Garamond";src:url("/lab/biblioteca/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("/lab/biblioteca/fonts/CourierPrime-Regular.woff2") format("woff2");font-display:swap}
+:root{--papel:#fbf8f4;--tinta:#141414;--suave:#5c5852;--linha:#d9d2c8;--rosa:#ffc4e1;--ouro:#ffe78f;--turquesa:#9ff4ef;--violeta:#e0c9ff;--sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--serif:"Cormorant Garamond",Georgia,serif;--mono:"Courier Prime","Courier New",monospace;--g:clamp(16px,3vw,40px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--tinta);background:var(--papel);padding:10px 16px;border-radius:0}
+button:hover{background:var(--tinta);color:var(--papel)}
+button:disabled{opacity:.35;cursor:default;background:var(--papel);color:var(--tinta)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+.topo{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding:18px var(--g);border-bottom:1px solid var(--tinta)}
+.topo h1{margin:0;font-size:clamp(28px,4vw,48px);font-weight:500;letter-spacing:-.045em;line-height:1}
+.topo h1 em{font-family:var(--serif);font-weight:400;letter-spacing:-.02em}
+.topo a{color:inherit;font-size:13px}
+.mono{font-family:var(--mono);font-size:12px}
+main{max-width:1080px;margin:0 auto;padding:28px var(--g) 80px}
+.busca{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.busca input{flex:1 1 260px;border:1px solid var(--tinta);background:#fff;padding:12px 14px;font-size:20px;letter-spacing:.02em;border-radius:0}
+.estado{margin:14px 0 0;min-height:1.4em;font-family:var(--mono);font-size:13px;color:var(--suave)}
+.aviso{margin:18px 0 0;padding:12px 14px;border:1px solid var(--tinta);background:var(--ouro)}
+.aviso.erro{background:var(--rosa)}
+.grade{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:28px}
+.campo{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--linha)}
+.campo label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.campo input,.campo textarea{width:100%;border:1px solid var(--linha);background:#fff;padding:9px 11px;border-radius:0;font-size:15px}
+.campo textarea{min-height:70px;resize:vertical}
+.campo.vazio input{border-color:var(--tinta);background:#fffbea}
+.fonte{font-family:var(--mono);font-size:11px;letter-spacing:0;text-transform:none;font-weight:400;padding:2px 7px;background:var(--turquesa)}
+.fonte.nada{background:var(--ouro)}
+.fonte.manual{background:var(--violeta)}
+.outras{display:flex;flex-wrap:wrap;gap:6px}
+.outras button{padding:3px 8px;font-size:12px;border-color:var(--linha)}
+.pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
+.pick input{width:20px;height:20px;accent-color:var(--tinta)}
+aside .bloco{border:1px solid var(--tinta);padding:16px;margin-bottom:16px;background:#fff}
+aside h2{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+aside p{margin:0;font-size:14px;line-height:1.5}
+aside img{display:block;max-width:140px;border:1px solid var(--linha);margin-bottom:10px}
+.assuntos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.assuntos span{font-family:var(--mono);font-size:11px;border:1px solid var(--linha);padding:3px 7px}
+.proximas{margin-top:28px;padding-top:16px;border-top:1px solid var(--tinta);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.proximas .mono{color:var(--suave);flex-basis:100%;margin-bottom:4px}
+.entrar{max-width:420px;margin:12vh auto;padding:0 var(--g);display:grid;gap:12px}
+.entrar input{border:1px solid var(--tinta);padding:12px;background:#fff;border-radius:0}
+[hidden]{display:none!important}
+@media(max-width:760px){.grade{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="topo"><h1>Biblioteca <em>· adicionar livro</em></h1><a href="/lab/biblioteca/">ver a biblioteca</a></header>
+
+<!-- Etapa 1 (2026-12-29): busca por ISBN e conferência dos campos. IA, tradução e salvar no banco vêm nas próximas etapas.
+     Regras do cadastro: doc "biblioteca-regras.md" (privado). API: /api/biblioteca/* (só com a chave de edição). -->
+
+<section class="entrar" id="entrar" hidden>
+  <p>Para buscar livros, entre com a chave de edição.</p>
+  <input type="password" id="chave" autocomplete="current-password" placeholder="Chave de edição">
+  <button id="bt-entrar">Entrar</button>
+  <p class="mono" id="entrar-msg"></p>
+</section>
+
+<main id="app" hidden>
+  <div class="busca">
+    <input id="isbn" inputmode="numeric" autocomplete="off" placeholder="ISBN (10 ou 13 dígitos)" aria-label="ISBN">
+    <button id="bt-buscar">Buscar</button>
+  </div>
+  <p class="estado" id="estado" aria-live="polite"></p>
+  <div id="resultado"></div>
+  <p class="mono" style="margin-top:40px"><button id="bt-sair" style="padding:4px 10px;font-size:12px">sair</button></p>
+</main>
+
+<script>
+(() => {
+"use strict";
+const LS_CHAVE = "gira-biblioteca-chave";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// colunas do books.csv, na ordem; "rara" = quase nunca vem das bases e precisa da Maia
+const CAMPOS = [
+  { k: "isbn", rotulo: "ISBN / ISSN" },
+  { k: "title", rotulo: "Title" },
+  { k: "author", rotulo: "Author" },
+  { k: "translator", rotulo: "Translator", rara: true },
+  { k: "extra", rotulo: "Additional Texts", rara: true },
+  { k: "publisher", rotulo: "Publisher" },
+  { k: "year", rotulo: "Year" },
+  { k: "language", rotulo: "Language" },
+  { k: "pages", rotulo: "Pages" },
+  { k: "format", rotulo: "Format & Dimensions", rara: true, dica: "Ex.: Paperback, 14 × 21 cm" },
+  { k: "art", rotulo: "Cover & Illustrations", rara: true },
+];
+let chave = localStorage.getItem(LS_CHAVE) || "";
+if (!chave) { const s = localStorage.getItem("gira-slides-chave"); if (s && s !== "-") chave = s; }
+
+async function api(rota) {
+  const r = await fetch("/api/biblioteca/" + rota, { headers: { Authorization: "Bearer " + chave } });
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(d.erro || ("erro " + r.status)); e.status = r.status; throw e; }
+  return d;
+}
+function telaEntrar(msg = "") { $("app").hidden = true; $("entrar").hidden = false; $("entrar-msg").textContent = msg; $("chave").focus(); }
+async function entrar() {
+  try { await api("ping"); localStorage.setItem(LS_CHAVE, chave); $("entrar").hidden = true; $("app").hidden = false; $("isbn").focus(); }
+  catch (e) { telaEntrar(e.status === 401 ? "Chave inválida." : e.message); chave = ""; }
+}
+$("bt-entrar").addEventListener("click", () => { chave = $("chave").value.trim(); if (chave) entrar(); });
+$("chave").addEventListener("keydown", e => { if (e.key === "Enter") $("bt-entrar").click(); });
+$("bt-sair").addEventListener("click", () => { localStorage.removeItem(LS_CHAVE); chave = ""; telaEntrar(); });
+
+async function buscar() {
+  const bruto = $("isbn").value.trim(); if (!bruto) return;
+  $("estado").textContent = "buscando nas bases (CBL, Mercado Editorial, Google Books, Open Library)…"; $("resultado").innerHTML = "";
+  $("bt-buscar").disabled = true;
+  try { mostrar(await api("isbn/" + encodeURIComponent(bruto)), bruto); }
+  catch (e) { if (e.status === 401) return telaEntrar("A chave mudou ou expirou."); $("estado").textContent = ""; $("resultado").innerHTML = `<p class="aviso erro">${esc(e.message)}</p>`; }
+  finally { $("bt-buscar").disabled = false; }
+}
+$("bt-buscar").addEventListener("click", buscar);
+$("isbn").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+function mostrar(d, digitado) {
+  const achou = Object.keys(d.campos).length > 0;
+  $("estado").textContent = achou ? `encontrado em: ${d.fontes.join(", ")}` : "nenhuma base encontrou este ISBN. Dá para preencher à mão.";
+  const campos = { ...d.campos, isbn: { v: /-/.test(digitado) ? digitado : d.isbn, fonte: "digitado" } };
+  const dup = d.duplicado ? `<p class="aviso">Este ISBN já está na biblioteca: <strong>${esc(d.duplicado.id)}</strong> · ${esc(d.duplicado.titulo)}</p>` : "";
+  const linhas = CAMPOS.map(c => {
+    const f = campos[c.k], vazio = !f || !f.v;
+    const selo = vazio ? `<span class="fonte nada">${c.rara ? "preencher" : "não veio"}</span>` : `<span class="fonte${f.fonte === "digitado" ? " manual" : ""}">${esc(f.fonte)}</span>`;
+    const outras = f && f.outras && f.outras.length ? `<div class="outras">${f.outras.map(o => `<button type="button" data-troca="${c.k}" data-v="${esc(o.v)}" data-f="${esc(o.fonte)}">${esc(o.fonte)}: ${esc(o.v)}</button>`).join("")}</div>` : "";
+    return `<div class="campo${vazio ? " vazio" : ""}" data-campo="${c.k}"><label for="f-${c.k}">${esc(c.rotulo)} ${selo}</label><input id="f-${c.k}" value="${esc(f ? f.v : "")}" placeholder="${esc(c.dica || "")}">${outras}</div>`;
+  }).join("");
+  const capa = d.capa ? `<img src="${esc(d.capa)}" alt="Capa encontrada" referrerpolicy="no-referrer" loading="lazy">` : "";
+  $("resultado").innerHTML = `${dup}
+<div class="grade"><div>${linhas}
+<label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label></div>
+<aside>
+<div class="bloco"><h2>Sinopse encontrada</h2>${capa}<p>${esc(d.sinopse || "Nenhuma sinopse nas bases. A IA vai precisar de mais contexto (você pode colar a quarta capa).")}</p>
+${d.assuntos.length ? `<div class="assuntos">${d.assuntos.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}</div>
+<p class="mono">A sinopse e os assuntos servem de base para a IA propor o corredor, a descrição e as tags. Eles não entram na biblioteca.</p>
+</aside></div>
+<div class="proximas"><span class="mono">Próximas etapas</span><button disabled>Propor corredor, descrição e tags (IA)</button><button disabled>Traduzir para PT-BR</button><button disabled>Salvar na biblioteca</button></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-troca]"); if (!b) return;
+  const box = document.querySelector(`[data-campo="${b.dataset.troca}"]`), inp = box.querySelector("input"), selo = box.querySelector(".fonte");
+  const antigo = { v: inp.value, f: selo.textContent };
+  inp.value = b.dataset.v; selo.textContent = b.dataset.f; selo.className = "fonte"; box.classList.remove("vazio");
+  if (antigo.v) { b.dataset.v = antigo.v; b.dataset.f = antigo.f; b.textContent = antigo.f + ": " + antigo.v; } else b.remove();
+});
+document.addEventListener("input", e => {
+  const box = e.target.closest(".campo"); if (!box) return;
+  const selo = box.querySelector(".fonte"); selo.textContent = "editado"; selo.className = "fonte manual"; box.classList.toggle("vazio", !e.target.value.trim());
+});
+
+if (chave) entrar(); else telaEntrar();
+})();
+</script>
+</body>
+</html>
