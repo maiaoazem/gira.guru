@@ -1070,7 +1070,7 @@ async function bibConsultaIsbn(isbn, env) {
   const consultas = [
     { base: 'BrasilAPI (CBL, Mercado Editorial)', estado: ba.estado },
     { base: 'Google Books', estado: gb.estado },
-    { base: 'Open Library', estado: ol.estado === 'ok' || oe.estado === 'ok' ? 'ok' : (oe.estado !== 'não encontrou' ? oe.estado : ol.estado) },
+    { base: 'Open Library', estado: (ol.dados && ol.dados['ISBN:' + isbn]) || (oe.dados && oe.dados.title) ? 'ok' : (oe.estado === 'ok' || oe.estado === 'não encontrou') && (ol.estado === 'ok' || ol.estado === 'não encontrou') ? 'não encontrou' : (oe.estado !== 'ok' && oe.estado !== 'não encontrou' ? oe.estado : ol.estado) },
   ];
   const b = ba.dados;
   if (b && b.title) {

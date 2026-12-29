@@ -127,12 +127,47 @@ async function buscar() {
   const bruto = $("isbn").value.trim(); if (!bruto) return;
   $("estado").textContent = "buscando nas bases (CBL, Mercado Editorial, Google Books, Open Library)…"; $("resultado").innerHTML = "";
   $("bt-buscar").disabled = true;
-  try { mostrar(await api("isbn/" + encodeURIComponent(bruto)), bruto); }
+  try { const d = await api("isbn/" + encodeURIComponent(bruto)); await googleNoNavegador(d); mostrar(d, bruto); }
   catch (e) { if (e.status === 401) return telaEntrar("A chave mudou ou expirou."); $("estado").textContent = ""; $("resultado").innerHTML = `<p class="aviso erro">${esc(e.message)}</p>`; }
   finally { $("bt-buscar").disabled = false; }
 }
 $("bt-buscar").addEventListener("click", buscar);
 $("isbn").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+// O Google Books recusa (429) pedidos sem chave vindos do servidor da Cloudflare, que divide IP com muita gente.
+// Do navegador da Maia ele responde: a página consulta direto e junta o que faltar.
+const IDIOMAS = { pt: "Portuguese", en: "English", es: "Spanish", fr: "French", it: "Italian", de: "German" };
+async function googleNoNavegador(d) {
+  const c = (d.consultas || []).find(x => x.base === "Google Books");
+  if (!c || c.estado === "ok" || c.estado === "não encontrou") return;
+  try {
+    const r = await fetch("https://www.googleapis.com/books/v1/volumes?q=isbn:" + d.isbn);
+    if (!r.ok) { c.estado = "erro " + r.status + " (também pelo navegador)"; return; }
+    let g = ((await r.json()).items || [])[0];
+    if (!g) { c.estado = "não encontrou (pelo navegador)"; return; }
+    if (/^https:\/\/www\.googleapis\.com\/books\/v1\/volumes\/[\w-]+$/.test(g.selfLink || "")) { try { const f = await fetch(g.selfLink); if (f.ok) { const j = await f.json(); if (j.volumeInfo) g = j; } } catch {} }
+    const v = g.volumeInfo || {}, F = "Google Books";
+    const num = x => { const n = parseFloat(String(x || "").replace(",", ".")); return n > 0 && n < 100 ? Math.round(n * 10) / 10 : 0; };
+    let medida = "";
+    if (v.dimensions) { let a = num(v.dimensions.width), b = num(v.dimensions.height); if (/in/.test(v.dimensions.height || "")) { a = Math.round(a * 25.4) / 10; b = Math.round(b * 25.4) / 10; } if (a && b) medida = `${Math.min(a, b)} × ${Math.max(a, b)} cm`; }
+    const novos = {
+      title: v.subtitle ? v.title + ": " + v.subtitle : v.title, author: (v.authors || []).join(", "), publisher: v.publisher,
+      year: (String(v.publishedDate || "").match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1], pages: v.printedPageCount || v.pageCount || "",
+      language: IDIOMAS[(v.language || "").toLowerCase()], medida, tipo: v.printType === "MAGAZINE" ? "Magazine" : "",
+    };
+    for (const [k, val] of Object.entries(novos)) {
+      const t = String(val || "").replace(/\s+/g, " ").trim(); if (!t) continue;
+      const atual = d.campos[k];
+      if (!atual || atual.fonte === "prefixo do ISBN") d.campos[k] = { v: t, fonte: F, outras: atual && atual.v !== t ? [atual] : [] };
+      else if (atual.v !== t && !(atual.outras || []).some(o => o.v === t)) (atual.outras ||= []).push({ v: t, fonte: F });
+    }
+    if (!d.sinopse && v.description) d.sinopse = String(v.description).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (Array.isArray(v.categories)) d.assuntos = [...new Set([...(d.assuntos || []), ...v.categories])];
+    if (!d.capa && v.imageLinks) d.capa = String(v.imageLinks.thumbnail || v.imageLinks.smallThumbnail || "").replace(/^http:\/\//, "https://");
+    if (!d.fontes.includes(F)) d.fontes.push(F);
+    c.estado = "ok (pelo navegador)";
+  } catch (e) { c.estado += " · sem resposta pelo navegador"; }
+}
 
 function mostrar(d, digitado) {
   const achou = Object.keys(d.campos).length > 0;
