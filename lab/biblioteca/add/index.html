@@ -271,7 +271,19 @@ ${sin ? "SYNOPSIS / BACK COVER (given):\n" + sin : "No synopsis was found. If yo
 - Existing vocabulary (books using each): ${vocab || "(could not load; propose freely, following the rules)"}
 - Tree (parent → children), for choosing parents: Hope and Fear (base roots) · Critique of Capitalism → Political Economy, Historical Materialism, Class Divide · Political Thought → Democracy, Social Governance, Micropolitics, Geopolitics, Power Structures · Collective Organization → Autonomy, Political Resistance, Collective Liberation, Social Transformation · Decolonization → Land Rights · Alternative Cosmologies → Ancestral Knowledge, Spirituality (→ Symbolism) · Interdependence → More-than-Human Relationships, Ecology, Ethics of Care · Feminist Thought → Gender Justice (→ Reproductive Rights), Intersectionality · Racial Identity → Anti-Racism · Technology → Artificial Intelligence, Digital Culture, Transhumanism, Biotechnology · Science (tree only) → Psychology, Biotechnology · Subjectivity → Psychology, Professional Identity · Worldmaking → Storytelling (→ Narrative Structures, Speculative Fiction), Temporality · Creativity → Play, Design (→ Innovation), Visual Culture, Cultural Representation.
 
+2b) Tag quality checks (these override anything above)
+- Tag 1 is the book's own axis: broad enough to link at least one other possible book, precise enough to say what THIS book is about. Not a one-book label (e.g. "Valuation of Human Life") and not a vague umbrella (e.g. "Political Economy"). Example: "Commodification" for a book about pricing human life.
+- Every new tag must pass the test: "would it also fit at least one other real book?" If not, use a broader one.
+- At most 2 tags from the same branch of the tree, and never a parent together with its own child (not "Critique of Capitalism" + "Political Economy"; not "Storytelling" + "Narrative Structures").
+- Every tag must be supported by the synopsis; do not add a tag only because it is nearby. If one is weak, say so in "porque" or pick another.
+- Sentence 2 of what_and_when names the book's themes in your own words; it must not just repeat the tag names.
+
 3) category_suggestion: exactly one of: ${CORREDORES.join(" | ")}. Maia confirms it.
+
+4) Synopsis, sources and confidence
+- "sinopse": what the book is about only. Remove praise, prizes, press quotes and marketing lines ("winner of…", "'Riveting' – The Guardian"), even if they came in the given synopsis.
+- Check that the edition matches the ISBN (hardcover vs paperback, year, pages). If sources mix editions, say so in "sinopse" or lower the confidence.
+- "confianca": "high" only with 2 or more real sources listed in "fontes"; 1 source = "medium"; none = "low".
 
 Return ONLY this JSON (no comments):
 {
@@ -315,6 +327,14 @@ function aplicarIA() {
   const novas = tags.filter(t => !CONTAGEM[t]);
   const info = (Array.isArray(d.tags_novas) ? d.tags_novas : []).reduce((m, x) => (x && x.tag ? (m[x.tag] = x, m) : m), {});
   if (novas.length > 3) avisos.push(`${novas.length} tags novas (o máximo são 3)`);
+  const MAE = { "Political Economy": "Critique of Capitalism", "Historical Materialism": "Critique of Capitalism", "Class Divide": "Critique of Capitalism", "Democracy": "Political Thought", "Social Governance": "Political Thought", "Micropolitics": "Political Thought", "Geopolitics": "Political Thought", "Power Structures": "Political Thought", "Autonomy": "Collective Organization", "Political Resistance": "Collective Organization", "Collective Liberation": "Collective Organization", "Social Transformation": "Collective Organization", "Land Rights": "Decolonization", "Ancestral Knowledge": "Alternative Cosmologies", "Spirituality": "Alternative Cosmologies", "Symbolism": "Spirituality", "More-than-Human Relationships": "Interdependence", "Ecology": "Interdependence", "Ethics of Care": "Interdependence", "Gender Justice": "Feminist Thought", "Reproductive Rights": "Gender Justice", "Intersectionality": "Feminist Thought", "Anti-Racism": "Racial Identity", "Artificial Intelligence": "Technology", "Digital Culture": "Technology", "Transhumanism": "Technology", "Biotechnology": "Technology", "Psychology": "Subjectivity", "Professional Identity": "Subjectivity", "Storytelling": "Worldmaking", "Narrative Structures": "Storytelling", "Speculative Fiction": "Storytelling", "Temporality": "Worldmaking", "Play": "Creativity", "Design": "Creativity", "Innovation": "Design", "Visual Culture": "Creativity", "Cultural Representation": "Creativity" };
+  for (const t of tags) if (MAE[t] && tags.includes(MAE[t])) avisos.push(`"${t}" e a mãe dela, "${MAE[t]}", estão juntas`);
+  const raiz = t => { let r = t, n = 0; while (MAE[r] && n++ < 5) r = MAE[r]; return r; };
+  const ramos = {}; for (const t of tags) { const r = raiz(t); ramos[r] = (ramos[r] || 0) + 1; }
+  for (const [r, n] of Object.entries(ramos)) if (n > 2 && MAE[tags.find(t => raiz(t) === r)] !== undefined) avisos.push(`${n} tags do ramo ${r} (o máximo são 2)`);
+  if (/orwell prize|winner of|book of the week|[‘'"]\s*[A-Z][^'"’]{2,60}[’'"]\s*[-–—]\s*(the )?[A-Z]/i.test(String(d.sinopse || ""))) avisos.push("a sinopse parece ter elogios ou prêmios: limpe antes de usar");
+  const nf = (Array.isArray(d.fontes) ? d.fontes : []).filter(u => /^https?:\/\//.test(u)).length;
+  if (/high|alta/i.test(String(d.confianca || "")) && nf < 2) avisos.push(`confiança "high" com ${nf} fonte(s) (pede 2 ou mais)`);
   if (d.category_suggestion && CORREDORES.includes(d.category_suggestion) && !$("f-cat").value) { $("f-cat").value = d.category_suggestion; $("f-cat").closest(".campo").classList.remove("vazio"); }
   if (d.sinopse && !$("f-sinopse").value.trim()) $("f-sinopse").value = String(d.sinopse).trim();
   const fontes = (Array.isArray(d.fontes) ? d.fontes : []).filter(u => /^https?:\/\//.test(u));
