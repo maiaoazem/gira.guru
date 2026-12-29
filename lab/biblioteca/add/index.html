@@ -53,6 +53,12 @@ main{max-width:1080px;margin:0 auto;padding:28px var(--g) 80px}
 button.forte{background:var(--tinta);color:var(--papel)}
 button.forte:hover{background:var(--papel);color:var(--tinta)}
 .aviso a{color:inherit}
+.ia{border:1px solid var(--tinta);background:#fff;padding:12px 14px;margin:10px 0 6px}
+.ia p{margin:0 0 8px;font-size:14px;line-height:1.45}
+.ia textarea{width:100%;border:1px solid var(--linha);padding:8px 10px;font-family:var(--mono);font-size:12px;margin-top:8px;border-radius:0}
+#ia-msg{margin-top:8px;line-height:1.6}
+#ia-msg a{color:inherit}
+.alerta{background:var(--rosa);padding:0 4px}
 .pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
 .pick input{width:20px;height:20px;accent-color:var(--tinta)}
 aside .bloco{border:1px solid var(--tinta);padding:16px;margin-bottom:16px;background:#fff}
@@ -236,6 +242,90 @@ function sugerirTags() {
 }
 document.addEventListener("input", e => { if (e.target.id === "f-tags") sugerirTags(); });
 document.addEventListener("change", e => { if (e.target.id === "f-cat") e.target.closest(".campo").classList.toggle("vazio", !e.target.value); });
+// ---------- pedido para a IA e resposta em JSON ("gira-biblioteca") ----------
+// Regras: doc biblioteca-regras (What and when em 3 frases; 5 tags reusando o vocabulário; no máximo 3 novas, cada uma com mãe).
+function pedidoIA() {
+  const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
+  const vocab = TAGS.map(t => `${t} (${CONTAGEM[t]})`).join(", ");
+  const livro = { title: val("title"), author: val("author"), translator: val("translator"), publisher: val("publisher"), year: val("year"), language: val("language"), isbn: val("isbn") };
+  const sin = val("sinopse");
+  return `You are cataloguing one book for Maia Oazem's library (gira.guru/lab/biblioteca). Answer ONLY with the JSON at the end.
+
+BOOK
+${JSON.stringify(livro, null, 1)}
+${sin ? "SYNOPSIS / BACK COVER (given):\n" + sin : "No synopsis was found. If you can search the web, find the publisher's synopsis or back cover of this edition (publisher site, bookstores, library catalogues) and list the sources. Never invent plot, thesis or facts; if sources are weak, set confidence to \"low\"."}
+
+1) what_and_when (English)
+- Exactly 3 sentences, 60–100 words in total.
+- Sentence 1: what the book does ("This book / essay / collection…").
+- Sentence 2: its sociocultural themes ("It explores / touches on themes of…").
+- Sentence 3 MUST start with "Read it when seeking…, or when exploring human questions about…".
+- Descriptive, technical-library tone: no review adjectives ("brilliant", "essential"), no spoilers, only what the synopsis supports. Weak synopsis = shorter text and confidence "low".
+
+2) tags (English): exactly 5, Title Case, nouns or noun phrases.
+- Order: the 1st is the book's central axis; then from most central to most peripheral.
+- Reuse the existing vocabulary below by MEANING, not by identical words. Prefer the right specific tag over a vague broad one; if the exact subject of the book is a specific tag, keep the specific one.
+- Do not force existing tags: the path may be exploratory. But a new tag must never be loose: each one needs a parent ("mae") from the vocabulary or from the tree.
+- New tags: at most 3 (1 if it is far enough from all existing ones; 2 if still far; 3 only at the limit). Never a near-synonym of an existing tag at the same level.
+- Never as tags: genre or format (novel, essay), author names, movements or places (unless as a concept), or terms too generic to say anything about the book ("Ethics", "Science", "Society"). "Speculative Fiction" is accepted as a concept.
+- Existing vocabulary (books using each): ${vocab || "(could not load; propose freely, following the rules)"}
+- Tree (parent → children), for choosing parents: Hope and Fear (base roots) · Critique of Capitalism → Political Economy, Historical Materialism, Class Divide · Political Thought → Democracy, Social Governance, Micropolitics, Geopolitics, Power Structures · Collective Organization → Autonomy, Political Resistance, Collective Liberation, Social Transformation · Decolonization → Land Rights · Alternative Cosmologies → Ancestral Knowledge, Spirituality (→ Symbolism) · Interdependence → More-than-Human Relationships, Ecology, Ethics of Care · Feminist Thought → Gender Justice (→ Reproductive Rights), Intersectionality · Racial Identity → Anti-Racism · Technology → Artificial Intelligence, Digital Culture, Transhumanism, Biotechnology · Science (tree only) → Psychology, Biotechnology · Subjectivity → Psychology, Professional Identity · Worldmaking → Storytelling (→ Narrative Structures, Speculative Fiction), Temporality · Creativity → Play, Design (→ Innovation), Visual Culture, Cultural Representation.
+
+3) category_suggestion: exactly one of: ${CORREDORES.join(" | ")}. Maia confirms it.
+
+Return ONLY this JSON (no comments):
+{
+  "formato": "gira-biblioteca", "versao": 1,
+  "isbn": "${livro.isbn}",
+  "title": "${livro.title.replace(/"/g, "'")}",
+  "what_and_when": "…",
+  "tags": ["Central Axis", "…", "…", "…", "…"],
+  "tags_novas": [{ "tag": "…", "mae": "…", "porque": "why no existing tag fits" }],
+  "category_suggestion": "…",
+  "sinopse": "the synopsis you used (in its original language)",
+  "fontes": ["https://…"],
+  "confianca": "high | medium | low"
+}`;
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("#bt-pedido")) {
+    const t = pedidoIA();
+    try { await navigator.clipboard.writeText(t); $("ia-msg").textContent = "Pedido copiado. Cole na IA e traga a resposta."; }
+    catch { $("ia-json").value = t; $("ia-json").select(); $("ia-msg").textContent = "Não consegui copiar sozinho: o pedido está na caixa, copie de lá (e depois apague para colar a resposta)."; }
+  }
+  if (e.target.closest("#bt-aplicar")) aplicarIA();
+});
+function aplicarIA() {
+  const msg = $("ia-msg"), bruto = $("ia-json").value;
+  const a = bruto.indexOf("{"), b = bruto.lastIndexOf("}");
+  let d; try { d = JSON.parse(bruto.slice(a, b + 1)); } catch { msg.textContent = "Não achei um JSON válido na resposta. Peça à IA para responder só com o JSON."; return; }
+  if (d.formato && d.formato !== "gira-biblioteca") { msg.textContent = "Esse JSON não é do formato gira-biblioteca."; return; }
+  const titulo = ($("f-title").value || "").trim().toLowerCase();
+  const avisos = [];
+  if (d.title && titulo && !titulo.startsWith(String(d.title).trim().toLowerCase().slice(0, 12))) avisos.push(`a resposta é de "${d.title}", confira se é este livro`);
+  if (typeof d.what_and_when === "string" && d.what_and_when.trim()) {
+    $("f-what").value = d.what_and_when.trim();
+    if (!/Read it when/i.test(d.what_and_when)) avisos.push('o What and when não tem "Read it when…" (o oráculo usa esse trecho)');
+  }
+  const tags = (Array.isArray(d.tags) ? d.tags : String(d.tags || "").split(",")).map(x => String(x).trim()).filter(Boolean);
+  if (tags.length) {
+    if (tags.length !== 5) avisos.push(`vieram ${tags.length} tags (o certo são 5)`);
+    $("f-tags").value = tags.slice(0, 5).join(", "); sugerirTags();
+  }
+  const novas = tags.filter(t => !CONTAGEM[t]);
+  const info = (Array.isArray(d.tags_novas) ? d.tags_novas : []).reduce((m, x) => (x && x.tag ? (m[x.tag] = x, m) : m), {});
+  if (novas.length > 3) avisos.push(`${novas.length} tags novas (o máximo são 3)`);
+  if (d.category_suggestion && CORREDORES.includes(d.category_suggestion) && !$("f-cat").value) { $("f-cat").value = d.category_suggestion; $("f-cat").closest(".campo").classList.remove("vazio"); }
+  if (d.sinopse && !$("f-sinopse").value.trim()) $("f-sinopse").value = String(d.sinopse).trim();
+  const fontes = (Array.isArray(d.fontes) ? d.fontes : []).filter(u => /^https?:\/\//.test(u));
+  msg.innerHTML = `Aplicado${d.confianca ? ` · confiança: <b>${esc(d.confianca)}</b>` : ""}.`
+    + (novas.length ? `<br>Tags novas: ${novas.map(t => `<b>${esc(t)}</b>${info[t] && info[t].mae ? ` (mãe: ${esc(info[t].mae)})` : " (sem mãe indicada)"}${info[t] && info[t].porque ? ` · ${esc(info[t].porque)}` : ""}`).join("; ")}` : "<br>Todas as tags já existem na biblioteca.")
+    + (d.category_suggestion ? `<br>Corredor sugerido: ${esc(d.category_suggestion)}` : "")
+    + (fontes.length ? `<br>Fontes: ${fontes.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 50))}</a>`).join(" · ")}` : "")
+    + (avisos.length ? `<br><span class="alerta">Atenção: ${avisos.map(esc).join("; ")}.</span>` : "");
+  atualizar();
+}
+
 async function salvar() {
   const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
   const msg = $("salvo"); msg.hidden = false; msg.className = "aviso";
@@ -277,7 +367,14 @@ function mostrar(d, digitado) {
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label>
-<h2 class="sec">Na biblioteca <span class="mono">(por enquanto à mão; a IA vai propor na próxima etapa)</span></h2>
+<h2 class="sec">Na biblioteca</h2>
+<div class="ia">
+<p><b>Com uma IA</b> (Claude, Gemini, ChatGPT…): 1. copie o pedido, que já leva o livro, as regras e as tags atuais; 2. cole na IA; 3. cole aqui a resposta (JSON) e aplique. Os campos abaixo se preenchem e você confere.</p>
+<div class="outras"><button type="button" id="bt-pedido">1 · Copiar pedido para a IA</button></div>
+<textarea id="ia-json" rows="4" placeholder='3 · Cole aqui a resposta da IA (o JSON "gira-biblioteca", pode vir com texto em volta)'></textarea>
+<div class="outras"><button type="button" id="bt-aplicar">Aplicar resposta</button></div>
+<div id="ia-msg" class="mono"></div>
+</div>
 <div class="campo imp${d._cat ? "" : " vazio"}" data-campo="cat"><label for="f-cat">Category (corredor) <span class="fonte nada">sem corredor = Unclassified</span></label>
 <select id="f-cat"><option value="">— escolher —</option>${CORREDORES.map(c => `<option>${esc(c)}</option>`).join("")}</select></div>
 <div class="campo" data-campo="tags"><label for="f-tags">Tags <span class="fonte manual">até 5, separadas por vírgula</span></label>
