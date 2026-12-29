@@ -166,7 +166,6 @@ async function googleNoNavegador(d) {
     }
     if (!d.sinopse && v.description) d.sinopse = String(v.description).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (Array.isArray(v.categories)) d.assuntos = [...new Set([...(d.assuntos || []), ...v.categories])];
-    if (!d.capa && v.imageLinks) d.capa = String(v.imageLinks.thumbnail || v.imageLinks.smallThumbnail || "").replace(/^http:\/\//, "https://");
     if (!d.fontes.includes(F)) d.fontes.push(F);
     c.estado = "ok (pelo navegador)";
   } catch (e) { c.estado += " · sem resposta pelo navegador"; }
@@ -233,7 +232,6 @@ function mostrar(d, digitado) {
       : c.k === "tipo" ? `<div class="outras">${["Paperback", "Hardcover", "Magazine"].map(m => `<button type="button" data-tipo="${m}">${m}</button>`).join("")}</div>` : "";
     return `<div class="campo${vazio ? " vazio" : ""}${c.imp ? " imp" : ""}" data-campo="${c.k}"><label for="f-${c.k}">${esc(c.rotulo)} ${selo}</label><input id="f-${c.k}" value="${esc(f ? f.v : "")}" placeholder="${esc(c.dica || "")}"${c.modo ? ` inputmode="${c.modo}"` : ""}${c.lista ? ` list="${c.lista}"` : ""}>${outras}${atalhos}</div>`;
   }).join("");
-  const capa = d.capa ? `<img src="${esc(d.capa)}" alt="Capa encontrada" referrerpolicy="no-referrer" loading="lazy">` : "";
   $("resultado").innerHTML = `${dup}${nada}
 <datalist id="idiomas"><option>Portuguese</option><option>English</option><option>Spanish</option><option>French</option><option>Italian</option><option>German</option></datalist>
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
@@ -241,7 +239,7 @@ function mostrar(d, digitado) {
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label></div>
 <aside>
 <div class="bloco"><h2>Na estante</h2><div class="previa" id="previa"></div><p class="mono" id="previa-txt"></p></div>
-<div class="bloco"><h2>Sinopse ou quarta capa</h2>${capa}<textarea id="f-sinopse" rows="7" placeholder="Nenhuma base trouxe sinopse. Cole aqui a quarta capa ou escreva duas linhas sobre o livro (opcional).">${esc(d.sinopse || "")}</textarea>
+<div class="bloco"><h2>Sinopse ou quarta capa</h2><textarea id="f-sinopse" rows="7" placeholder="Nenhuma base trouxe sinopse. Cole aqui a quarta capa ou escreva duas linhas sobre o livro (opcional).">${esc(d.sinopse || "")}</textarea>
 ${d.assuntos.length ? `<div class="assuntos">${d.assuntos.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
 <p class="mono" style="margin-top:8px">Base para a IA propor corredor, descrição e tags. Não entra na biblioteca. Opcional.</p></div>
 </aside></div>
