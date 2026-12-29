@@ -363,6 +363,18 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .trilha-nova{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#9c978f;padding:6px 0}
 .trilha-nova:hover{color:var(--papel)}
 .trilha-figura{position:relative}
+.trilha-explica{margin:0 0 18px;max-width:62ch;font-size:13px;line-height:1.5;color:#b9b4ac}
+.sk-rolagem{overflow-x:auto;padding-bottom:6px}
+.sk-figura{position:relative}
+.sk-figura svg{display:block;overflow:visible}
+.sk-figura .fluxo{transition:fill .2s}
+.sk-figura .fluxo:hover{fill:rgba(255,196,20,.55)}
+.sk-rot{position:absolute;transform:translateY(-50%);display:flex;flex-direction:column;gap:1px;max-width:170px;padding:1px 4px;background:none;border:0;color:var(--papel);text-align:left;font-size:12px;font-weight:500;line-height:1.15;text-shadow:0 0 3px var(--tinta),0 0 6px var(--tinta),0 0 10px var(--tinta)}
+.sk-rot .mono{font-size:10px;font-weight:400;color:#9c978f}
+button.sk-rot:hover{color:var(--ouro-vivo)}
+.sk-c1{text-transform:uppercase;letter-spacing:.05em;font-size:11px;color:#f6b4d0}
+.sk-c3{text-transform:uppercase;letter-spacing:.05em;font-size:11px}
+.sk-self{font-size:14px;max-width:150px}
 .trilha-figura svg{display:block;width:100%;overflow:visible}
 .trilha-tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--papel);text-align:center;font-size:12px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;padding:2px 4px;text-shadow:0 0 3px var(--tinta),0 0 6px var(--tinta),0 0 10px var(--tinta)}
 .trilha-tag.abaixo{transform:translate(-50%,0);flex-direction:column-reverse}
@@ -726,7 +738,8 @@ function mount(host) {
       // no computador os nomes alternam acima e abaixo da seta, para caberem; no celular ficam sobre ela
       const pos = vertical ? "vertical" : i % 2 ? "abaixo" : "acima", top = vertical ? y : i % 2 ? y + 12 : y - 12;
       return `<button class="trilha-tag ${pos} tg" data-trail-tag="${esc(t)}" style="--t:${T(i)};left:${x}px;top:${top}px;max-width:${Math.max(110, band * (vertical ? 3.2 : 1.9))}px"><span class="mono">0${i + 1}</span>${esc(t)}</button>`; }).join("");
-    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new="${k}">${ICON.again} Another connection</button></div><div class="trilha-figura${TR.played ? " pronta" : ""}" id="${TR.fig}">${svg}${labels}</div>`;
+    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connection<span class="mono">${trail.name}</span></p><button class="trilha-nova" data-trail-new="${k}">${ICON.again} Another connection</button></div>
+<p class="trilha-explica">A tree path through the library: it starts at one tag and moves, circle by circle, to tags it meets in other books. Each pink number is the strength of that link (how many books carry both tags, counting double across different aisles); the path always moves toward weaker, less obvious links.</p><div class="trilha-figura${TR.played ? " pronta" : ""}" id="${TR.fig}">${svg}${labels}</div>`;
     if (!TR.played) playTrailIfVisible();
   }
   // toca a animação só quando a trilha entra na tela (uma vez por trilha sorteada)
@@ -739,6 +752,74 @@ function mount(host) {
     }
   }
   const trailIO = new IntersectionObserver(() => playTrailIfVisible(), { threshold: [0, .2, .4, .5, .6, .8, 1] });
+  /* ---------- fluxo do livro (Sankey) ----------
+     Embaixo de cada livro: livro → as tags dele → os outros livros que dividem essas tags → as tags novas
+     que esses livros abrem. Espessura = quantidade (cada tag em comum com um livro vale 1). Até 12 livros
+     e 10 tags novas; o resto vira "+N". */
+  function drawSankey(b) {
+    const box = $("trilha-livro"); if (!box) return;
+    const outros = books.filter(x => x !== b);
+    const meus = b.tags;
+    // livros ligados: quantas tags em comum
+    let ligados = outros.map(x => ({ x, comuns: meus.filter(t => x.tags.includes(t)) })).filter(o => o.comuns.length)
+      .sort((p, q) => q.comuns.length - p.comuns.length || p.x.title.localeCompare(q.x.title));
+    const MAXL = 12, resto = ligados.slice(MAXL); ligados = ligados.slice(0, MAXL);
+    // tags novas que os livros mostrados abrem
+    const novas = new Map(); for (const o of ligados) for (const t of o.x.tags) if (!meus.includes(t)) novas.set(t, (novas.get(t) || 0) + 1);
+    let colNovas = [...novas].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]));
+    const MAXN = 10, restoN = colNovas.slice(MAXN); colNovas = colNovas.slice(0, MAXN);
+    // nós e fluxos
+    const N = [], L = [];
+    const no = (col, id, label, kind, ref) => { const n = { col, id, label, kind, ref, inV: 0, outV: 0 }; N.push(n); return n; };
+    const liga = (a, c, v) => { if (v > 0) { L.push({ a, c, v }); a.outV += v; c.inV += v; } };
+    const nLivro = no(0, "livro", b.short, "self", b);
+    const nTags = new Map(meus.map(t => [t, no(1, "t:" + t, t, "tag", t)]));
+    const nLig = ligados.map(o => no(2, "b:" + o.x.id, o.x.short, "book", o.x));
+    const nResto = resto.length ? no(2, "b:+", `+${resto.length} books`, "more") : null;
+    for (const [i, o] of ligados.entries()) for (const t of o.comuns) liga(nTags.get(t), nLig[i], 1);
+    if (nResto) for (const o of resto) for (const t of o.comuns) liga(nTags.get(t), nResto, 1);
+    for (const t of meus) { const n = nTags.get(t); liga(nLivro, n, Math.max(n.outV, .6)); if (!n.outV) n.so = true; }
+    const nNovas = new Map(colNovas.map(([t]) => [t, no(3, "n:" + t, t, "tag", t)]));
+    const nRestoN = restoN.length ? no(3, "n:+", `+${restoN.length} tags`, "more") : null;
+    for (const [i, o] of ligados.entries()) for (const t of o.x.tags) if (!meus.includes(t)) liga(nLig[i], nNovas.get(t) || nRestoN, 1);
+    // layout
+    const W = Math.max(720, box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2);
+    const cols = [0, 1, 2, 3].map(c => N.filter(n => n.col === c));
+    const valor = n => Math.max(n.inV, n.outV, .6);
+    // altura mínima por nó, para os nomes não se sobreporem; o fluxo ocupa só a parte proporcional do nó
+    const GAP = 10, MINH = 26, maxV = Math.max(...cols.filter(c => c.length).map(c => c.reduce((s, n) => s + valor(n), 0)));
+    const unit = clamp(520 / maxV, 6, 26), alt = n => Math.max(MINH, valor(n) * unit);
+    const H = Math.max(...cols.map(c => c.reduce((s, n) => s + alt(n), 0) + GAP * Math.max(0, c.length - 1)));
+    const BAR = 10, X = [0, .27, .55, .82].map(f => Math.round(f * (W - 190)));
+    for (const [c, lista] of cols.entries()) {
+      const tot = lista.reduce((s, n) => s + alt(n), 0) + GAP * Math.max(0, lista.length - 1);
+      let y = (H - tot) / 2;
+      for (const n of lista) { n.x = X[c]; n.y = y; n.h = alt(n); const f = valor(n) * unit; n.oy = y + (n.h - Math.min(f, n.h)) / 2; n.iy = n.oy; y += n.h + GAP; }
+    }
+    const cor = n => n.kind === "self" || n.kind === "tag" && n.col === 1 ? "#f6b4d0" : "#fbf8f4";
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Flow from ${esc(b.short)} through its tags to other books and new tags">`;
+    // fluxos (ordem estável: de cima para baixo)
+    L.sort((p, q) => p.a.y - q.a.y || p.c.y - q.c.y);
+    for (const l of L) {
+      const h = l.v * unit, x1 = l.a.x + BAR, x2 = l.c.x, y1 = l.a.oy, y2 = l.c.iy; l.a.oy += h; l.c.iy += h;
+      const mx = (x1 + x2) / 2;
+      const ids = `${l.a.id}|${l.c.id}`;
+      svg += `<path class="fluxo" data-de="${esc(l.a.id)}" data-para="${esc(l.c.id)}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}L${x2} ${y2 + h}C${mx} ${y2 + h} ${mx} ${y1 + h} ${x1} ${y1 + h}Z" fill="${l.a.col === 0 ? "rgba(246,180,208,.35)" : "rgba(251,248,244,.16)"}"><title>${esc(l.a.label)} → ${esc(l.c.label)}</title></path>`;
+    }
+    for (const n of N) { const f = Math.max(3, Math.min(valor(n) * unit, n.h)), y = n.y + (n.h - f) / 2;
+      svg += `<rect x="${n.x}" y="${y}" width="${BAR}" height="${f}" fill="${n.so ? "transparent" : cor(n)}" stroke="${cor(n)}" stroke-width="${n.so ? 1 : 0}"/>`; }
+    svg += "</svg>";
+    const labels = N.map(n => {
+      const attrs = n.kind === "tag" ? `data-trail-tag="${esc(n.ref)}"` : n.kind === "book" ? `data-sk-book="${esc(n.ref.id)}"` : "";
+      const tag = n.kind === "tag" || n.kind === "book" ? "button" : "span";
+      const extra = n.so ? `<span class="mono">only here</span>` : n.kind === "tag" && n.col === 1 ? `<span class="mono">${n.outV} book${n.outV === 1 ? "" : "s"}</span>` : n.kind === "book" ? `<span class="mono">${esc(n.ref.author.split(",")[0])}</span>` : n.col === 3 && n.kind === "tag" ? `<span class="mono">${n.inV}</span>` : "";
+      return `<${tag} class="sk-rot sk-c${n.col}${n.kind === "self" ? " sk-self" : ""}" ${attrs} style="left:${n.x + BAR + 8}px;top:${n.y + n.h / 2}px">${esc(n.label)}${extra}</${tag}>`;
+    }).join("");
+    box.innerHTML = `<div class="trilha-topo"><p class="trilha-nome">Connections<span class="mono">${esc(b.id)}</span></p></div>
+<p class="trilha-explica">How this book branches out: from its own tags (pink) to the other books that share them, and on to the new tags those books open. The thicker the flow, the more books in common. Click a tag to search it, or a book to open it.</p>
+<div class="sk-rolagem"><div class="sk-figura" style="width:${W}px;height:${H}px">${svg}${labels}</div></div>`;
+  }
+
   /* ---------- oráculo: um livro por dia, como carta de tarô ----------
      Duas rodas de tags (cada tag na passagem do corredor onde mais aparece). Escolher uma tag deixa
      na outra roda só as que fazem par (estão juntas em algum livro). Com as duas escolhidas, os livros
@@ -962,7 +1043,7 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
 </div></div>
 <div class="trilha trilha-livro" id="trilha-livro" aria-label="Connections from this book's tags"></div>`;
     show("detail", scroll); initMarquee($("detail-view").querySelector(".marquee"), b.tags); drawLeitura(b);
-    if (b.tags.length) { newTrail("book", bookStartTag(b)); drawTrail("book"); trailIO.observe($("trilha-livro")); }
+    if (b.tags.length) drawSankey(b);
     updateHash(encodeURIComponent(b.id)); announce(`${b.title}, ${b.author}`);
   }
   function initMarquee(el, tags) {
@@ -1127,6 +1208,7 @@ ${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input t
     else if (d.bookAisle !== undefined) setAisle(d.bookAisle, true);
     else if (el.hasAttribute("data-back")) previousView === "search" ? openSearch({ keep: true }) : goShelf({ resample: false });
     else if (el.hasAttribute("data-back-shelf")) goShelf({ resample: false });
+    else if (d.skBook) openBook(books.find(b => b.id === d.skBook), { from: "detail" });
     else if (d.neighbor) openBook(books.find(b => b.id === d.neighbor), { from: "detail", scroll: false });
     else if (d.result) openBook(books.find(b => b.id === d.result), { from: "search" });
     else if (d.tag) openSearch({ tag: d.tag });
@@ -1166,7 +1248,7 @@ ${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input t
   const onHash = () => { if (books.length) readHash(); };
   const ro = new ResizeObserver(() => {
     if (currentView === "shelf" && books.length && Math.abs(scroller.clientWidth - lastWidth) > 25) { makeShelf(false); drawTrail(); }
-    if (currentView === "detail" && TRILHAS.book.t) drawTrail("book");
+    if (currentView === "detail" && currentBook) drawSankey(currentBook);
     if (currentView === "oracle" && $("oraculo")) { const c = $("oraculo").className; $("roda-a").className = "roda-tags " + wheelGeo("a").cls; $("roda-b").className = "roda-tags " + wheelGeo("b").cls; placeWheel("a"); placeWheel("b"); }
   });
 
