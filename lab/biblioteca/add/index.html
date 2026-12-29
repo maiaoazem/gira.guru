@@ -104,6 +104,7 @@ aside img{display:block;max-width:140px;border:1px solid var(--linha);margin-bot
   <div class="busca">
     <input id="isbn" inputmode="numeric" autocomplete="off" placeholder="ISBN (10 ou 13 dígitos)" aria-label="ISBN">
     <button id="bt-buscar">Buscar</button>
+    <button id="bt-sem-isbn" type="button" title="Para livros antigos ou sem ISBN">Sem ISBN</button>
   </div>
   <p class="estado" id="estado" aria-live="polite"></p>
   <div id="resultado"></div>
@@ -160,6 +161,11 @@ async function buscar() {
   finally { $("bt-buscar").disabled = false; }
 }
 $("bt-buscar").addEventListener("click", buscar);
+$("bt-sem-isbn").addEventListener("click", () => {
+  $("isbn").value = ""; $("estado").textContent = "cadastro sem ISBN";
+  mostrar({ isbn: "", duplicado: null, campos: {}, fontes: [], consultas: [], sinopse: "", assuntos: [], capa: "" }, "");
+  const q = $("bt-titulo-q"); if (q) q.focus();
+});
 $("isbn").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
 // O Google Books recusa (429) pedidos sem chave vindos do servidor da Cloudflare, que divide IP com muita gente.
@@ -268,7 +274,7 @@ function pedidoIA() {
 
 BOOK
 ${JSON.stringify(livro, null, 1)}
-${sin ? "SYNOPSIS / BACK COVER (given):\n" + sin : "No synopsis was found. If you can search the web, find the publisher's synopsis or back cover of this edition (publisher site, bookstores, library catalogues) and list the sources. Never invent plot, thesis or facts; if sources are weak, set confidence to \"low\"."}
+${livro.isbn ? "" : "This edition has NO ISBN (older or small edition). Identify it by title, author, publisher and year; the synopsis may come from another edition of the same work, but say which edition the sources refer to. Leave \"isbn\" empty.\n"}${sin ? "SYNOPSIS / BACK COVER (given):\n" + sin : "No synopsis was found. If you can search the web, find the publisher's synopsis or back cover of this edition (publisher site, bookstores, library catalogues) and list the sources. Never invent plot, thesis or facts; if sources are weak, set confidence to \"low\"."}
 
 1) what_and_when (English)
 - Exactly 3 sentences, 60–100 words in total.
@@ -403,9 +409,10 @@ document.addEventListener("click", e => { if (e.target.closest("#bt-outro")) { $
 function mostrar(d, digitado) {
   const achou = Object.keys(d.campos).length > 0;
   $("estado").innerHTML = (d.consultas || []).map(c => `${esc(c.base)}: <b>${esc(c.estado)}</b>`).join(" · ");
-  const campos = { ...d.campos, isbn: { v: /-/.test(digitado) ? digitado : d.isbn, fonte: "digitado" } };
+  const semIsbn = !d.isbn;
+  const campos = { ...d.campos, isbn: { v: semIsbn ? "" : /-/.test(digitado) ? digitado : d.isbn, fonte: semIsbn ? "sem ISBN" : "digitado" } };
   const dup = d.duplicado ? `<p class="aviso">Este ISBN já está na biblioteca: <strong>${esc(d.duplicado.id)}</strong> · ${esc(d.duplicado.titulo)}</p>` : "";
-  const nada = achou ? "" : `<div class="aviso"><p style="margin:0 0 10px">Nenhuma base encontrou este ISBN (edições antigas ou pequenas às vezes não estão cadastradas). Tente pelo título e autor, ou preencha à mão: só o título é obrigatório.</p>
+  const nada = achou ? "" : `<div class="aviso"><p style="margin:0 0 10px">${semIsbn ? "Cadastro sem ISBN: busque pelo título e autor para puxar os dados de alguma edição (confira ano, editora e páginas da sua), ou preencha à mão. Só o título é obrigatório. Na IA, use o botão do pedido: ele leva título, autor, editora e ano." : "Nenhuma base encontrou este ISBN (edições antigas ou pequenas às vezes não estão cadastradas). Tente pelo título e autor, ou preencha à mão: só o título é obrigatório."}</p>
 <div class="busca"><input id="bt-titulo-q" placeholder="Título (e autor, se quiser)" style="font-size:16px"><button type="button" id="bt-titulo">Buscar pelo título</button></div><div id="candidatos"></div></div>`;
   const linhas = CAMPOS.map(c => {
     const f = campos[c.k], vazio = !f || !f.v;
@@ -415,7 +422,7 @@ function mostrar(d, digitado) {
       : c.k === "tipo" ? `<div class="outras">${["Paperback", "Hardcover", "Magazine"].map(m => `<button type="button" data-tipo="${m}">${m}</button>`).join("")}</div>` : "";
     return `<div class="campo${vazio ? " vazio" : ""}${c.imp ? " imp" : ""}" data-campo="${c.k}"><label for="f-${c.k}">${esc(c.rotulo)} ${selo}</label><input id="f-${c.k}" value="${esc(f ? f.v : "")}" placeholder="${esc(c.dica || "")}"${c.modo ? ` inputmode="${c.modo}"` : ""}${c.lista ? ` list="${c.lista}"` : ""}>${outras}${atalhos}</div>`;
   }).join("");
-  $("resultado").innerHTML = `<p class="isbn-barra"><button type="button" data-copiar-isbn="${esc(d.isbn)}">Copiar ISBN ${esc(d.isbn)}</button> <span class="mono" id="isbn-copiado"></span></p>${dup}${nada}
+  $("resultado").innerHTML = `${semIsbn ? "" : `<p class="isbn-barra"><button type="button" data-copiar-isbn="${esc(d.isbn)}">Copiar ISBN ${esc(d.isbn)}</button> <span class="mono" id="isbn-copiado"></span></p>`}${dup}${nada}
 <datalist id="idiomas"><option>Portuguese</option><option>English</option><option>Spanish</option><option>French</option><option>Italian</option><option>German</option></datalist>
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
