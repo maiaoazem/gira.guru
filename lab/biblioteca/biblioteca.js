@@ -291,6 +291,11 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .leitura-btn.st-para-ler{background:var(--rosa,#ffc4e1);color:#141414;border-color:#141414}
 .leitura-en{opacity:.65}
 .leitura-so{opacity:.6;margin-left:6px}
+.apagar-btn{margin-left:auto;opacity:.6}
+.apagar-btn:hover{opacity:1}
+.leitura-apagar{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:var(--rosa);color:#141414}
+.leitura-apagar button{padding:5px 10px;border:1px solid #141414;background:var(--papel);color:#141414;font-size:12px}
+.leitura-apagar button:hover{background:#141414;color:var(--papel)}
 .leitura-menu{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
 .leitura-op{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px}
 .leitura-op:hover,.leitura-op:focus-visible{background:var(--papel);color:var(--tinta)}
@@ -1072,6 +1077,8 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
 <button class="leitura-btn st-${l.status}" data-leitura-abrir aria-expanded="${modo ? "true" : "false"}" title="Trocar · Change">${info.icon}<span>${rot(l.status, l.ano)}</span></button>
 ${modo === "menu" ? `<span class="leitura-menu" role="group" aria-label="Status de leitura · Reading status">${ORDEM_LEITURA.map(st => `<button class="leitura-op st-${st}${st === l.status ? " atual" : ""}" data-leitura-escolha="${st}">${LEITURA[st].icon}<span>${rot(st)}</span></button>`).join("")}<button class="leitura-op" data-leitura-cancelar>Cancelar · Cancel</button></span>` : ""}
 ${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input type="number" id="leitura-ano" min="1900" max="${hoje + 1}" value="${l.status === "lido" && l.ano ? l.ano : hoje}"></label><button data-leitura-ano>Salvar · Save</button><button data-leitura-sem-ano>Sem ano · No year</button><button data-leitura-abrir>Voltar · Back</button></span>` : ""}`;
+    if (modo === "apagar") box.insertAdjacentHTML("beforeend", `<span class="leitura-apagar">Apagar <b>${esc(b.id)} · ${esc(b.short)}</b> da biblioteca? Não dá para desfazer. · Delete this book? This cannot be undone. <button data-livro-apagar-sim>Apagar · Delete</button><button data-leitura-cancelar>Cancelar · Cancel</button></span>`);
+    else if (!modo) box.insertAdjacentHTML("beforeend", `<button class="leitura-op apagar-btn" data-livro-apagar>Apagar livro · Delete book</button>`);
     if (modo === "ano") { const i = $("leitura-ano"); i.focus(); i.select(); i.addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("[data-leitura-ano]").click(); if (e.key === "Escape") drawLeitura(b); }); }
     if (modo === "menu") box.querySelector(".leitura-op.atual")?.focus();
   }
@@ -1088,6 +1095,14 @@ ${modo === "ano" ? `<span class="leitura-ano"><label>Lido em · Read in <input t
     const el = e.target.closest("button"); if (!el) return; const d = el.dataset;
     if (el.hasAttribute("data-leitura-abrir") && currentBook && leituras) { drawLeitura(currentBook, el.getAttribute("aria-expanded") === "true" ? "" : "menu"); return; }
     if (d.leituraEscolha && currentBook && leituras) { if (d.leituraEscolha === "lido") drawLeitura(currentBook, "ano"); else salvarLeitura(currentBook, d.leituraEscolha); return; }
+    if (el.hasAttribute("data-livro-apagar") && currentBook) { drawLeitura(currentBook, "apagar"); return; }
+    if (el.hasAttribute("data-livro-apagar-sim") && currentBook) {
+      const b = currentBook; el.disabled = true;
+      fetch("/api/biblioteca/apagar", { method: "POST", headers: { Authorization: "Bearer " + chaveLeitura, "content-type": "application/json" }, body: JSON.stringify({ id: b.id }) })
+        .then(async r => { if (!r.ok) throw Error((await r.json().catch(() => ({}))).erro || "HTTP " + r.status); location.hash = ""; location.reload(); })
+        .catch(err => { console.warn("apagar:", err); el.disabled = false; announce("Could not delete the book"); const box = $("leitura"); box.insertAdjacentHTML("beforeend", `<span class="leitura-apagar">Não consegui apagar: ${esc(err.message)}</span>`); });
+      return;
+    }
     if (el.hasAttribute("data-leitura-ano")) { const v = parseInt($("leitura-ano").value, 10); if (v >= 1900 && v <= new Date().getFullYear() + 1) salvarLeitura(currentBook, "lido", v); return; }
     if (el.hasAttribute("data-leitura-sem-ano")) { salvarLeitura(currentBook, "lido", null); return; }
     if (el.hasAttribute("data-leitura-cancelar")) { drawLeitura(currentBook); return; }

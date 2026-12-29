@@ -1337,6 +1337,18 @@ async function apiBiblioteca(request, env, url) {
       if (!r.meta || !r.meta.changes) return slidesJson({ erro: 'livro não encontrado' }, 404);
       return slidesJson({ ok: true, id, ...l });
     }
+    // apagar um livro (definitivo; a confirmação fica na página). O código fica livre: se era o último, o próximo cadastro reusa.
+    if (request.method === 'POST' && rota === 'apagar') {
+      if (!/application\/json/.test(request.headers.get('content-type') || '')) return slidesJson({ erro: 'envie JSON' }, 415);
+      let d; try { d = JSON.parse((await request.text()).slice(0, 500)); } catch (e) { return slidesJson({ erro: 'JSON inválido' }, 400); }
+      const id = String((d && d.id) || ''); if (!/^B-\d{3,6}$/.test(id)) return slidesJson({ erro: 'livro inválido' }, 400);
+      await bibSchema(env, url);
+      const l = await env.DB.prepare('SELECT dados FROM biblioteca_livros WHERE id = ?').bind(id).first();
+      if (!l) return slidesJson({ erro: 'livro não encontrado' }, 404);
+      console.log('biblioteca apagou', id, l.dados.slice(0, 300));
+      await env.DB.prepare('DELETE FROM biblioteca_livros WHERE id = ?').bind(id).run();
+      return slidesJson({ ok: true, id });
+    }
     if (request.method === 'POST' && rota === 'livro') {
       if (!/application\/json/.test(request.headers.get('content-type') || '')) return slidesJson({ erro: 'envie JSON' }, 415);
       const corpo = await request.text(); if (corpo.length > 20000) return slidesJson({ erro: 'livro grande demais' }, 413);
