@@ -283,6 +283,16 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .tag-btn{padding:6px 10px;background:var(--papel);color:var(--tinta);font-size:12px;white-space:nowrap;border:1px solid var(--tinta)}
 .tag-btn:hover,.tag-btn:focus-visible{background:var(--ouro-vivo);color:var(--mata)}
 .facts{display:grid}
+.leitura{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 0;border-bottom:1px dashed #777e73;font-size:13px}
+.leitura-btn{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid currentColor;background:transparent;color:inherit;font-size:13px}
+.leitura-btn:hover,.leitura-btn:focus-visible{background:var(--papel);color:var(--tinta)}
+.leitura-btn.st-lido{background:var(--turquesa,#9ff4ef);color:#141414;border-color:#141414}
+.leitura-btn.st-em-leitura{background:var(--ouro,#ffe78f);color:#141414;border-color:#141414}
+.leitura-btn.st-para-ler{background:var(--rosa,#ffc4e1);color:#141414;border-color:#141414}
+.leitura-ano{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.leitura-ano input{width:76px;padding:6px 8px;font:inherit;border:1px solid currentColor;background:var(--papel);color:var(--tinta)}
+.leitura-ano button{padding:6px 10px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px}
+.leitura-ano button:hover{background:var(--papel);color:var(--tinta)}
 .fact{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:baseline;border-top:1px solid #777e73;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
 .fact:last-child{border-bottom:1px solid #777e73}
 
@@ -923,8 +933,9 @@ ${b.main ? `<button class="pick" data-pick-open aria-label="Maia’s Pick: see a
 ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder-tab">02 / READ IT WHEN</div><div class="folder-body"><h2>read it when</h2><p lang="en">${esc(b.when)}</p></div></article>` : ""}
 <div><div class="section-label"><span class="versal">03 / Tags</span></div><div class="marquee" tabindex="0" aria-label="Book tags; drag to browse"><div class="marquee-track"></div></div></div>
 <div class="facts">${facts.map(([k, v]) => `<div class="fact"><span class="versal">${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
+<div class="leitura" id="leitura" hidden></div>
 </div></div>`;
-    show("detail", scroll); initMarquee($("detail-view").querySelector(".marquee"), b.tags);
+    show("detail", scroll); initMarquee($("detail-view").querySelector(".marquee"), b.tags); drawLeitura(b);
     updateHash(encodeURIComponent(b.id)); announce(`${b.title}, ${b.author}`);
   }
   function initMarquee(el, tags) {
@@ -1029,9 +1040,49 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     updateHash(searchHash());
   }
 
+  /* ---------- status de leitura (privado: só aparece com a chave de edição neste navegador) ---------- */
+  const LEITURA = {
+    "nao-lido": { label: "não lido", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>' },
+    "para-ler": { label: "para ler", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2h7v12L8 11l-3.5 3Z"/></svg>' },
+    "em-leitura": { label: "em leitura", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.5 3.3 4.2 3 2 3.3v9c2.2-.3 4.5 0 6 1.2 1.5-1.2 3.8-1.5 6-1.2v-9c-2.2-.3-4.5 0-6 1.2Zm0 0v9"/></svg>' },
+    "lido": { label: "lido", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></svg>' },
+  };
+  const ORDEM_LEITURA = ["nao-lido", "para-ler", "em-leitura", "lido"];
+  let leituras = null, chaveLeitura = "";
+  try { chaveLeitura = localStorage.getItem("gira-biblioteca-chave") || localStorage.getItem("gira-slides-chave") || ""; } catch {}
+  if (chaveLeitura && chaveLeitura !== "-") {
+    fetch("/api/biblioteca/leitura", { headers: { Authorization: "Bearer " + chaveLeitura }, cache: "no-store" })
+      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.livros) { leituras = d.livros; if (currentView === "detail" && currentBook) drawLeitura(currentBook); } }).catch(() => {});
+  }
+  function drawLeitura(b, pedirAno = false) {
+    const box = $("leitura"); if (!box) return;
+    if (!leituras) { box.hidden = true; return; }
+    const l = leituras[b.id] || { status: "nao-lido", ano: null }, info = LEITURA[l.status] || LEITURA["nao-lido"];
+    box.hidden = false;
+    box.innerHTML = `<span class="versal">Leitura · só você vê</span>
+<button class="leitura-btn st-${l.status}" data-leitura-proximo title="Clique para trocar">${info.icon}<span>${esc(info.label)}${l.status === "lido" && l.ano ? " em " + esc(l.ano) : ""}</span></button>
+${pedirAno ? `<span class="leitura-ano"><label>Lido em <input type="number" id="leitura-ano" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}"></label><button data-leitura-ano>Salvar</button><button data-leitura-sem-ano>Sem ano</button><button data-leitura-cancelar>Cancelar</button></span>` : ""}`;
+    if (pedirAno) { const i = $("leitura-ano"); i.focus(); i.select(); i.addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("[data-leitura-ano]").click(); }); }
+  }
+  async function salvarLeitura(b, status, ano = null) {
+    const antes = leituras[b.id]; leituras[b.id] = { status, ano }; drawLeitura(b);
+    try {
+      const r = await fetch("/api/biblioteca/leitura", { method: "POST", headers: { Authorization: "Bearer " + chaveLeitura, "content-type": "application/json" }, body: JSON.stringify({ id: b.id, status, ano }) });
+      if (!r.ok) throw Error((await r.json().catch(() => ({}))).erro || "HTTP " + r.status);
+    } catch (err) { console.warn("leitura:", err); leituras[b.id] = antes; drawLeitura(b); announce("Could not save the reading status"); }
+  }
+
   /* ---------- cliques ---------- */
   root.addEventListener("click", e => {
     const el = e.target.closest("button"); if (!el) return; const d = el.dataset;
+    if (el.hasAttribute("data-leitura-proximo") && currentBook && leituras) {
+      const atual = (leituras[currentBook.id] || {}).status || "nao-lido", prox = ORDEM_LEITURA[(ORDEM_LEITURA.indexOf(atual) + 1) % ORDEM_LEITURA.length];
+      if (prox === "lido") drawLeitura(currentBook, true); else salvarLeitura(currentBook, prox);
+      return;
+    }
+    if (el.hasAttribute("data-leitura-ano")) { const v = parseInt($("leitura-ano").value, 10); if (v >= 1900 && v <= new Date().getFullYear() + 1) salvarLeitura(currentBook, "lido", v); return; }
+    if (el.hasAttribute("data-leitura-sem-ano")) { salvarLeitura(currentBook, "lido", null); return; }
+    if (el.hasAttribute("data-leitura-cancelar")) { drawLeitura(currentBook); return; }
     if (el.hasAttribute("data-open-search")) openSearch();
     else if (d.aisle) { setAisle(d.aisle); $("aisle-grid").querySelector(`[data-aisle="${CSS.escape(d.aisle)}"]`)?.focus({ preventScroll: true }); }
     else if (d.bookAisle !== undefined) setAisle(d.bookAisle, true);

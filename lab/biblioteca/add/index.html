@@ -59,6 +59,9 @@ button.forte:hover{background:var(--papel);color:var(--tinta)}
 #ia-msg{margin-top:8px;line-height:1.6}
 #ia-msg a{color:inherit}
 .alerta{background:var(--rosa);padding:0 4px}
+#leitura-op button.on{background:var(--tinta);color:var(--papel)}
+.ano-lido{display:block;margin-top:8px;font-size:14px}
+.ano-lido input{border:1px solid var(--linha);padding:6px 8px}
 .pick{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--linha);font-weight:500}
 .pick input{width:20px;height:20px;accent-color:var(--tinta)}
 aside .bloco{border:1px solid var(--tinta);padding:16px;margin-bottom:16px;background:#fff}
@@ -214,6 +217,8 @@ document.addEventListener("click", e => {
     atualizar(); return;
   }
   if (e.target.closest("#bt-salvar")) salvar();
+  const lb = e.target.closest("[data-leitura]");
+  if (lb) { document.querySelectorAll("[data-leitura]").forEach(x => x.classList.toggle("on", x === lb)); $("ano-lido").hidden = lb.dataset.leitura !== "lido"; }
   const tg = e.target.closest("[data-tag]"); if (tg) addTag(tg.dataset.tag);
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "bt-titulo-q") buscarTitulo(); });
@@ -346,6 +351,11 @@ function aplicarIA() {
   atualizar();
 }
 
+function leituraEscolhida() {
+  const st = (document.querySelector("[data-leitura].on") || {}).dataset?.leitura || "nao-lido";
+  const ano = parseInt(($("f-ano-lido") || {}).value, 10);
+  return { status: st, ano: st === "lido" && ano >= 1900 ? ano : null };
+}
 async function salvar() {
   const val = k => { const i = $("f-" + k); return i ? i.value.trim() : ""; };
   const msg = $("salvo"); msg.hidden = false; msg.className = "aviso";
@@ -358,7 +368,7 @@ async function salvar() {
   };
   $("bt-salvar").disabled = true; msg.textContent = "salvando…";
   try {
-    const r = await fetch("/api/biblioteca/livro", { method: "POST", headers: { Authorization: "Bearer " + chave, "content-type": "application/json" }, body: JSON.stringify({ livro }) });
+    const r = await fetch("/api/biblioteca/livro", { method: "POST", headers: { Authorization: "Bearer " + chave, "content-type": "application/json" }, body: JSON.stringify({ livro, leitura: leituraEscolhida() }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401) return telaEntrar("A chave mudou ou expirou.");
     if (!r.ok) throw Error(d.erro || "erro " + r.status);
@@ -387,6 +397,9 @@ function mostrar(d, digitado) {
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label>
+<div class="campo" data-campo="leitura"><label>Leitura <span class="fonte manual">só você vê</span></label>
+<div class="outras" id="leitura-op">${[["nao-lido", "não lido"], ["para-ler", "para ler"], ["em-leitura", "em leitura"], ["lido", "lido"]].map(([v, t]) => `<button type="button" data-leitura="${v}" class="${v === "nao-lido" ? "on" : ""}">${t}</button>`).join("")}</div>
+<label class="ano-lido" id="ano-lido" hidden>Lido em <input id="f-ano-lido" type="number" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}" style="width:90px"> <span class="mono">(deixe vazio se não lembrar)</span></label></div>
 <h2 class="sec">Na biblioteca</h2>
 <div class="ia">
 <p><b>Com uma IA</b> (Claude, Gemini, ChatGPT…): 1. copie o pedido, que já leva o livro, as regras e as tags atuais; 2. cole na IA; 3. cole aqui a resposta (JSON) e aplique. Os campos abaixo se preenchem e você confere.</p>

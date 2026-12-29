@@ -1187,6 +1187,16 @@ let bibSchemaPronto = false;
 async function bibSchema(env, url) {
   if (bibSchemaPronto) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS biblioteca_livros (id TEXT PRIMARY KEY, isbn TEXT, dados TEXT NOT NULL, criado TEXT NOT NULL, atualizado TEXT NOT NULL)').run();
+  // status de leitura: privado da dona, fora de dados (não vai para o books.csv público)
+  const { results: cols } = await env.DB.prepare('PRAGMA table_info(biblioteca_livros)').all();
+  if (!cols.some(c => c.name === 'leitura')) {
+    try {
+      await env.DB.prepare('ALTER TABLE biblioteca_livros ADD COLUMN leitura TEXT').run();
+      await env.DB.prepare('ALTER TABLE biblioteca_livros ADD COLUMN lido_ano INTEGER').run();
+      // decisão da Maia (2026-12-29): os livros que já estavam na biblioteca contam como lidos, sem ano
+      await env.DB.prepare("UPDATE biblioteca_livros SET leitura = 'lido' WHERE leitura IS NULL").run();
+    } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  }
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM biblioteca_livros').first();
   if (!n || !n.n) await bibSemear(env, url);
   bibSchemaPronto = true;
@@ -1217,7 +1227,7 @@ async function bibSemear(env, url) {
     const id = String(r['#'] || '').trim(); if (!/^B-\d{3,}$/.test(id) || !String(r.Title || '').trim()) continue;
     const dados = Object.fromEntries(BIB_COLUNAS.map(c => [c, String(r[c] ?? '').trim()]));
     dados.Tags = bibTrocarTags(id, dados.Tags);
-    ops.push(env.DB.prepare('INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?)').bind(id, bibIsbn13(dados['ISBN / ISSN']) || '', JSON.stringify(dados), agora, agora));
+    ops.push(env.DB.prepare("INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado, leitura) VALUES (?, ?, ?, ?, ?, 'lido')").bind(id, bibIsbn13(dados['ISBN / ISSN']) || '', JSON.stringify(dados), agora, agora));
   }
   for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
 }
@@ -1245,7 +1255,17 @@ function bibLimpaLivro(d) {
   out.Main = /^(true|sim|1|yes)$/i.test(String(d.Main)) ? 'TRUE' : 'FALSE';
   return { livro: out };
 }
-async function bibSalvar(env, d) {
+const BIB_LEITURA = ['nao-lido', 'para-ler', 'em-leitura', 'lido'];
+function bibLeituraOk(l) {
+  if (l == null) return { status: 'nao-lido', ano: null };
+  if (typeof l !== 'object' || !BIB_LEITURA.includes(l.status)) return null;
+  if (l.status !== 'lido' || l.ano == null || l.ano === '') return { status: l.status, ano: null };
+  const ano = Number(l.ano), hoje = new Date().getUTCFullYear();
+  if (!Number.isInteger(ano) || ano < 1900 || ano > hoje + 1) return null;
+  return { status: 'lido', ano };
+}
+async function bibSalvar(env, d, leituraBruta) {
+  const leitura = bibLeituraOk(leituraBruta); if (!leitura) return { status: 400, corpo: { erro: 'status de leitura inválido' } };
   const { livro, erro } = bibLimpaLivro(d); if (erro) return { status: 400, corpo: { erro } };
   const isbn = livro['ISBN / ISSN'] ? bibIsbn13(livro['ISBN / ISSN']) || '' : '';
   if (isbn) {
@@ -1256,7 +1276,7 @@ async function bibSalvar(env, d) {
     const m = await env.DB.prepare("SELECT MAX(CAST(SUBSTR(id, 3) AS INTEGER)) AS n FROM biblioteca_livros WHERE id LIKE 'B-%'").first();
     const id = 'B-' + String(((m && m.n) || 0) + 1).padStart(3, '0'), agora = new Date().toISOString();
     const dados = { '#': id, ...livro };
-    const r = await env.DB.prepare('INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado) VALUES (?, ?, ?, ?, ?)').bind(id, isbn, JSON.stringify(dados), agora, agora).run();
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado, leitura, lido_ano) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, isbn, JSON.stringify(dados), agora, agora, leitura.status, leitura.ano).run();
     if (r.meta && r.meta.changes) return { status: 200, corpo: { ok: true, id } };
   }
   return { status: 409, corpo: { erro: 'não consegui reservar o código; tente de novo' } };
@@ -1291,12 +1311,29 @@ async function apiBiblioteca(request, env, url) {
       const [dados, duplicado] = await Promise.all([bibConsultaIsbn(isbn, env), bibDuplicado(env, url, isbn)]);
       return slidesJson({ isbn, duplicado, ...dados });
     }
+    // status de leitura (só a dona vê): lido | para-ler | em-leitura | nao-lido, e o ano em que foi lido
+    if (request.method === 'GET' && rota === 'leitura') {
+      await bibSchema(env, url);
+      const { results } = await env.DB.prepare('SELECT id, leitura, lido_ano FROM biblioteca_livros ORDER BY id').all();
+      const livros = {}; for (const l of results) livros[l.id] = { status: BIB_LEITURA.includes(l.leitura) ? l.leitura : 'nao-lido', ano: l.lido_ano ?? null };
+      return slidesJson({ livros }, 200, { 'cache-control': 'no-store' });
+    }
+    if (request.method === 'POST' && rota === 'leitura') {
+      if (!/application\/json/.test(request.headers.get('content-type') || '')) return slidesJson({ erro: 'envie JSON' }, 415);
+      let d; try { d = JSON.parse((await request.text()).slice(0, 2000)); } catch (e) { return slidesJson({ erro: 'JSON inválido' }, 400); }
+      const id = String((d && d.id) || ''); if (!/^B-\d{3,6}$/.test(id)) return slidesJson({ erro: 'livro inválido' }, 400);
+      const l = bibLeituraOk({ status: d.status, ano: d.ano }); if (!l || d.status == null) return slidesJson({ erro: 'status de leitura inválido' }, 400);
+      await bibSchema(env, url);
+      const r = await env.DB.prepare('UPDATE biblioteca_livros SET leitura = ?, lido_ano = ? WHERE id = ?').bind(l.status, l.ano, id).run();
+      if (!r.meta || !r.meta.changes) return slidesJson({ erro: 'livro não encontrado' }, 404);
+      return slidesJson({ ok: true, id, ...l });
+    }
     if (request.method === 'POST' && rota === 'livro') {
       if (!/application\/json/.test(request.headers.get('content-type') || '')) return slidesJson({ erro: 'envie JSON' }, 415);
       const corpo = await request.text(); if (corpo.length > 20000) return slidesJson({ erro: 'livro grande demais' }, 413);
       let d; try { d = JSON.parse(corpo); } catch (e) { return slidesJson({ erro: 'JSON inválido' }, 400); }
       await bibSchema(env, url);
-      const r = await bibSalvar(env, d && d.livro);
+      const r = await bibSalvar(env, d && d.livro, d && d.leitura);
       return slidesJson(r.corpo, r.status);
     }
     return slidesJson({ erro: 'rota desconhecida' }, 404);
