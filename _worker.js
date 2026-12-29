@@ -1193,9 +1193,18 @@ async function bibSchema(env, url) {
     try {
       await env.DB.prepare('ALTER TABLE biblioteca_livros ADD COLUMN leitura TEXT').run();
       await env.DB.prepare('ALTER TABLE biblioteca_livros ADD COLUMN lido_ano INTEGER').run();
-      // decisão da Maia (2026-12-29): os livros que já estavam na biblioteca contam como lidos, sem ano
-      await env.DB.prepare("UPDATE biblioteca_livros SET leitura = 'lido' WHERE leitura IS NULL").run();
+      await env.DB.prepare("UPDATE biblioteca_livros SET leitura = 'nao-lido' WHERE leitura IS NULL").run();
     } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  }
+  // correção da Maia (2026-12-29 15:36): os livros que já estavam na biblioteca são "não lido", não "lido".
+  // Roda uma vez (marca em biblioteca_meta); só mexe em "lido" sem ano, para não desfazer o que ela marcou com ano.
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS biblioteca_meta (chave TEXT PRIMARY KEY, valor TEXT)').run();
+  const feito = await env.DB.prepare("SELECT valor FROM biblioteca_meta WHERE chave = 'leitura-inicial-nao-lido'").first();
+  if (!feito) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE biblioteca_livros SET leitura = 'nao-lido' WHERE leitura = 'lido' AND lido_ano IS NULL"),
+      env.DB.prepare("INSERT OR IGNORE INTO biblioteca_meta (chave, valor) VALUES ('leitura-inicial-nao-lido', ?)").bind(new Date().toISOString()),
+    ]);
   }
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM biblioteca_livros').first();
   if (!n || !n.n) await bibSemear(env, url);
@@ -1227,7 +1236,7 @@ async function bibSemear(env, url) {
     const id = String(r['#'] || '').trim(); if (!/^B-\d{3,}$/.test(id) || !String(r.Title || '').trim()) continue;
     const dados = Object.fromEntries(BIB_COLUNAS.map(c => [c, String(r[c] ?? '').trim()]));
     dados.Tags = bibTrocarTags(id, dados.Tags);
-    ops.push(env.DB.prepare("INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado, leitura) VALUES (?, ?, ?, ?, ?, 'lido')").bind(id, bibIsbn13(dados['ISBN / ISSN']) || '', JSON.stringify(dados), agora, agora));
+    ops.push(env.DB.prepare("INSERT OR IGNORE INTO biblioteca_livros (id, isbn, dados, criado, atualizado, leitura) VALUES (?, ?, ?, ?, ?, 'nao-lido')").bind(id, bibIsbn13(dados['ISBN / ISSN']) || '', JSON.stringify(dados), agora, agora));
   }
   for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
 }
