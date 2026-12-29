@@ -289,6 +289,8 @@ h2,h3,p{margin:0}h2,h3{font-weight:500;letter-spacing:-.045em}
 .leitura-btn.st-lido{background:var(--turquesa,#9ff4ef);color:#141414;border-color:#141414}
 .leitura-btn.st-em-leitura{background:var(--ouro,#ffe78f);color:#141414;border-color:#141414}
 .leitura-btn.st-para-ler{background:var(--rosa,#ffc4e1);color:#141414;border-color:#141414}
+.leitura-en{opacity:.65}
+.leitura-so{opacity:.6;margin-left:6px}
 .leitura-ano{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
 .leitura-ano input{width:76px;padding:6px 8px;font:inherit;border:1px solid currentColor;background:var(--papel);color:var(--tinta)}
 .leitura-ano button{padding:6px 10px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px}
@@ -1042,10 +1044,10 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
 
   /* ---------- status de leitura (privado: só aparece com a chave de edição neste navegador) ---------- */
   const LEITURA = {
-    "nao-lido": { label: "não lido", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>' },
-    "para-ler": { label: "para ler", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2h7v12L8 11l-3.5 3Z"/></svg>' },
-    "em-leitura": { label: "em leitura", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.5 3.3 4.2 3 2 3.3v9c2.2-.3 4.5 0 6 1.2 1.5-1.2 3.8-1.5 6-1.2v-9c-2.2-.3-4.5 0-6 1.2Zm0 0v9"/></svg>' },
-    "lido": { label: "lido", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></svg>' },
+    "nao-lido": { label: "não lido", en: "unread", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>' },
+    "para-ler": { label: "para ler", en: "to read", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2h7v12L8 11l-3.5 3Z"/></svg>' },
+    "em-leitura": { label: "em leitura", en: "reading", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.5 3.3 4.2 3 2 3.3v9c2.2-.3 4.5 0 6 1.2 1.5-1.2 3.8-1.5 6-1.2v-9c-2.2-.3-4.5 0-6 1.2Zm0 0v9"/></svg>' },
+    "lido": { label: "lido", en: "read", icon: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></svg>' },
   };
   const ORDEM_LEITURA = ["nao-lido", "para-ler", "em-leitura", "lido"];
   let leituras = null, chaveLeitura = "";
@@ -1059,9 +1061,9 @@ ${b.when ? `<article class="folder" style="--tab:var(--rosa)"><div class="folder
     if (!leituras) { box.hidden = true; return; }
     const l = leituras[b.id] || { status: "nao-lido", ano: null }, info = LEITURA[l.status] || LEITURA["nao-lido"];
     box.hidden = false;
-    box.innerHTML = `<span class="versal">Leitura · só você vê</span>
-<button class="leitura-btn st-${l.status}" data-leitura-proximo title="Clique para trocar">${info.icon}<span>${esc(info.label)}${l.status === "lido" && l.ano ? " em " + esc(l.ano) : ""}</span></button>
-${pedirAno ? `<span class="leitura-ano"><label>Lido em <input type="number" id="leitura-ano" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}"></label><button data-leitura-ano>Salvar</button><button data-leitura-sem-ano>Sem ano</button><button data-leitura-cancelar>Cancelar</button></span>` : ""}`;
+    box.innerHTML = `<span class="versal">Leitura · Reading <span class="leitura-so">só você vê · only you</span></span>
+<button class="leitura-btn st-${l.status}" data-leitura-proximo title="Clique para trocar · Click to change">${info.icon}<span>${esc(info.label)}${l.status === "lido" && l.ano ? " em " + esc(l.ano) : ""} <span class="leitura-en" lang="en">· ${esc(info.en)}${l.status === "lido" && l.ano ? " in " + esc(l.ano) : ""}</span></span></button>
+${pedirAno ? `<span class="leitura-ano"><label>Lido em · Read in <input type="number" id="leitura-ano" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}"></label><button data-leitura-ano>Salvar · Save</button><button data-leitura-sem-ano>Sem ano · No year</button><button data-leitura-cancelar>Cancelar · Cancel</button></span>` : ""}`;
     if (pedirAno) { const i = $("leitura-ano"); i.focus(); i.select(); i.addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("[data-leitura-ano]").click(); }); }
   }
   async function salvarLeitura(b, status, ano = null) {

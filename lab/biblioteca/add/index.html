@@ -397,9 +397,9 @@ function mostrar(d, digitado) {
 <datalist id="tipos"><option>Paperback</option><option>Hardcover</option><option>Magazine</option></datalist>
 <div class="grade"><div>${linhas}
 <label class="pick"><input type="checkbox" id="f-main"> Maia’s Pick</label>
-<div class="campo" data-campo="leitura"><label>Leitura <span class="fonte manual">só você vê</span></label>
-<div class="outras" id="leitura-op">${[["nao-lido", "não lido"], ["para-ler", "para ler"], ["em-leitura", "em leitura"], ["lido", "lido"]].map(([v, t]) => `<button type="button" data-leitura="${v}" class="${v === "nao-lido" ? "on" : ""}">${t}</button>`).join("")}</div>
-<label class="ano-lido" id="ano-lido" hidden>Lido em <input id="f-ano-lido" type="number" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}" style="width:90px"> <span class="mono">(deixe vazio se não lembrar)</span></label></div>
+<div class="campo" data-campo="leitura"><label>Leitura · Reading <span class="fonte manual">só você vê · only you</span></label>
+<div class="outras" id="leitura-op">${[["nao-lido", "não lido · unread"], ["para-ler", "para ler · to read"], ["em-leitura", "em leitura · reading"], ["lido", "lido · read"]].map(([v, t]) => `<button type="button" data-leitura="${v}" class="${v === "nao-lido" ? "on" : ""}">${t}</button>`).join("")}</div>
+<label class="ano-lido" id="ano-lido" hidden>Lido em · Read in <input id="f-ano-lido" type="number" min="1900" max="${new Date().getFullYear() + 1}" value="${new Date().getFullYear()}" style="width:90px"> <span class="mono">(deixe vazio se não lembrar)</span></label></div>
 <h2 class="sec">Na biblioteca</h2>
 <div class="ia">
 <p><b>Com uma IA</b> (Claude, Gemini, ChatGPT…): 1. copie o pedido, que já leva o livro, as regras e as tags atuais; 2. cole na IA; 3. cole aqui a resposta (JSON) e aplique. Os campos abaixo se preenchem e você confere.</p>
