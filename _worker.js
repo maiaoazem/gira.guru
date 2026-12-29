@@ -1056,13 +1056,28 @@ function bibMedida(a, b, un) {
   const [w, h] = x <= y ? [x, y] : [y, x];
   return `${w} × ${h} cm`;
 }
+// Martins Fontes Paulista: catálogo público da loja (plataforma VTEX), pelo código de barras = ISBN. Sem chave.
+const BIB_MINUSCULAS = new Set(['a', 'o', 'as', 'os', 'e', 'de', 'da', 'do', 'das', 'dos', 'em', 'no', 'na', 'nos', 'nas', 'ao', 'aos', 'à', 'às', 'um', 'uma', 'por', 'para', 'com', 'sem', 'sobre', 'entre', 'the', 'of', 'and', 'in', 'on', 'to', 'for', 'y', 'el', 'la', 'los', 'las', 'del']);
+function bibCaixa(s) {
+  s = bibLimpa(s); if (!s || s !== s.toUpperCase()) return s;
+  return s.toLowerCase().split(' ').map((p, i) => (i && BIB_MINUSCULAS.has(p)) ? p : p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+}
+const bibPessoa = s => bibLimpa(s).split('|').map(n => { n = bibLimpa(n); const m = n.match(/^([^,]+),\s*(.+)$/); return bibCaixa(m ? m[2] + ' ' + m[1] : n); }).filter(Boolean).join(', ');
+async function bibMartinsFontes(isbn) {
+  const r = await bibBuscar('https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search?fq=alternateIds_Ean:' + isbn);
+  const p = Array.isArray(r.dados) ? r.dados[0] : null;
+  if (!p) return { estado: r.estado === 'ok' ? 'não encontrou' : r.estado, p: null };
+  const um = k => { const v = p[k]; return Array.isArray(v) ? v.join(' | ') : (v || ''); };
+  return { estado: 'ok', p, um };
+}
 async function bibConsultaIsbn(isbn, env) {
   const chaveGB = env && env.GOOGLE_BOOKS_CHAVE ? 'key=' + encodeURIComponent(env.GOOGLE_BOOKS_CHAVE) : '';
-  const [ba, gb, ol, oe] = await Promise.all([
+  const [ba, gb, ol, oe, mf] = await Promise.all([
     bibBuscar('https://brasilapi.com.br/api/isbn/v1/' + isbn),
     bibBuscar('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + (chaveGB ? '&' + chaveGB : '')),
     bibBuscar('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data'),
     bibBuscar('https://openlibrary.org/isbn/' + isbn + '.json'),
+    bibMartinsFontes(isbn),
   ]);
   const fontes = [], cand = {};
   const poe = (campo, v, fonte) => { v = bibLimpa(v); if (v) (cand[campo] ||= []).push({ v, fonte }); };
@@ -1071,6 +1086,7 @@ async function bibConsultaIsbn(isbn, env) {
     { base: 'BrasilAPI (CBL, Mercado Editorial)', estado: ba.estado },
     { base: 'Google Books', estado: gb.estado },
     { base: 'Open Library', estado: (ol.dados && ol.dados['ISBN:' + isbn]) || (oe.dados && oe.dados.title) ? 'ok' : (oe.estado === 'ok' || oe.estado === 'não encontrou') && (ol.estado === 'ok' || ol.estado === 'não encontrou') ? 'não encontrou' : (oe.estado !== 'ok' && oe.estado !== 'não encontrou' ? oe.estado : ol.estado) },
+    { base: 'Martins Fontes Paulista', estado: mf.estado },
   ];
   const b = ba.dados;
   if (b && b.title) {
@@ -1085,6 +1101,20 @@ async function bibConsultaIsbn(isbn, env) {
     poe('tipo', bibTipo(b.format), f);
     sinopse ||= bibLimpa(b.synopsis); if (Array.isArray(b.subjects)) assuntos.push(...b.subjects); capa ||= b.cover_url || '';
   } else if (ba.estado === 'ok') consultas[0].estado = 'não encontrou';
+  if (mf.p) {
+    const F = 'Martins Fontes', um = mf.um, p = mf.p;
+    fontes.push(F);
+    poe('year', bibAno(um('Número da edição')) || bibAno(um('Ano')) || bibAno(um('Ano de publicação')), F);
+    const pg = parseInt(um('Número de páginas'), 10); poe('pages', pg > 0 ? String(pg) : '', F);
+    poe('language', ({ 'português': 'Portuguese', 'inglês': 'English', 'espanhol': 'Spanish', 'francês': 'French', 'italiano': 'Italian', 'alemão': 'German' })[um('Idioma').toLowerCase().trim()] || '', F);
+    poe('tipo', bibTipo(um('Acabamento')), F);
+    const ns = (um('Dimensões').match(/[\d.,]+/g) || []).map(bibNum).filter(Boolean).sort((x, y) => y - x);
+    if (ns.length >= 2) poe('medida', bibMedida(ns[0], ns[1], 'cm'), F);
+    poe('translator', bibPessoa(um('Tradutor')), F);
+    poe('art', bibPessoa(um('Ilustrador')), F);
+    sinopse ||= bibLimpa(String(p.description || um('Sinopse')).replace(/<[^>]+>/g, ' '));
+    const img = p.items && p.items[0] && p.items[0].images && p.items[0].images[0]; capa ||= (img && img.imageUrl) || '';
+  }
   let g = gb.dados && gb.dados.items && gb.dados.items[0];
   if (g) {
     // o volume completo traz medidas e tipo, que a busca não traz
@@ -1131,6 +1161,12 @@ async function bibConsultaIsbn(isbn, env) {
       }
       if (!o && Array.isArray(e.subjects)) assuntos.push(...e.subjects);
     }
+  }
+  if (mf.p) {
+    const F = 'Martins Fontes', um = mf.um, sub = bibCaixa(um('Subtítulo'));
+    poe('title', bibCaixa(mf.p.productName) + (sub ? ': ' + sub : ''), F);
+    poe('author', bibPessoa(um('Autor') || um('Organizador')), F);
+    poe('publisher', bibCaixa(um('Editora') || mf.p.brand), F);
   }
   if (!cand.language) { const gr = BIB_GRUPOS.find(([p]) => isbn.startsWith(p)); if (gr) poe('language', gr[1], 'prefixo do ISBN'); }
   const campos = {};

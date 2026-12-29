@@ -128,7 +128,7 @@ $("bt-sair").addEventListener("click", () => { localStorage.removeItem(LS_CHAVE)
 
 async function buscar() {
   const bruto = $("isbn").value.trim(); if (!bruto) return;
-  $("estado").textContent = "buscando nas bases (CBL, Mercado Editorial, Google Books, Open Library)…"; $("resultado").innerHTML = "";
+  $("estado").textContent = "buscando nas bases (CBL, Mercado Editorial, Google Books, Open Library, Martins Fontes Paulista)…"; $("resultado").innerHTML = "";
   $("bt-buscar").disabled = true;
   try { const d = await api("isbn/" + encodeURIComponent(bruto)); await googleNoNavegador(d); mostrar(d, bruto); }
   catch (e) { if (e.status === 401) return telaEntrar("A chave mudou ou expirou."); $("estado").textContent = ""; $("resultado").innerHTML = `<p class="aviso erro">${esc(e.message)}</p>`; }
